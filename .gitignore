@@ -1,0 +1,38 @@
+# Virtual environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Data directories (keep structure but ignore contents)
+data/raw/
+data/interim/
+data/processed/
+data/synthetic/
+# Keep directory structure
+!data/.gitkeep
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+!data/processed/.gitkeep
+!data/synthetic/.gitkeep
+
+# Model checkpoints
+*.pt
+*.pth
+*.ckpt
+
+# Environment variables
+.env
+
+# IDE folders
+.idea/
+.vscode/
+# Except shared settings
+!.vscode/settings.json
+
+# Runs directory
+runs/
+
+# OS artifacts
+.DS_Store
+Thumbs.db

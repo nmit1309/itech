@@ -1,0 +1,17 @@
+# LSTM model configuration
+# TODO(STAGE2): Tune hyperparameters based on validation performance
+
+model_type: lstm
+
+# Architecture parameters
+input_size: 22  # 11 entities * 2 coordinates (x, y)
+hidden_size: 128
+num_layers: 2
+dropout: 0.3
+bidirectional: true
+
+# Output
+num_classes: 4  # pick_and_roll, isolation, motion_offense, fast_break
+
+# Training will override these from train.yaml
+sequence_length: 30  # Will be padded to this length

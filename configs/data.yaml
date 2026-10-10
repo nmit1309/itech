@@ -1,0 +1,32 @@
+# Data configuration
+# TODO(STAGE2): Update paths based on actual data location
+
+# Relative paths from repository root
+data_dir: data/
+raw_data_dir: data/raw/          # SportVU tracking data, play-by-play, etc.
+interim_data_dir: data/interim/  # Intermediate processed data
+processed_data_dir: data/processed/ # Final processed features and labels
+synthetic_data_dir: data/synthetic/ # Synthetic data for testing
+
+# Data splitting (by game to prevent leakage)
+train_ratio: 0.7
+val_ratio: 0.15
+test_ratio: 0.15
+split_by_game: true  # Split by game_id, not by possession
+
+# Random seed for reproducibility
+seed: 42
+
+# Possession parameters
+max_len_possession: 300  # Maximum frames to pad/truncate to
+min_len_possession: 10   # Minimum possession length to consider
+
+# Court normalization (already converted to feet in schema)
+court_length_ft: 94
+court_width_ft: 50
+origin_offset_x: 0.0  # TODO(STAGE2): Offset if needed
+origin_offset_y: 0.0  # TODO(STAGE2): Offset if needed
+
+# Data loading
+num_workers: 4
+pin_memory: true

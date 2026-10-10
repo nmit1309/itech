@@ -1,0 +1,22 @@
+# CNN-LSTM model configuration
+# TODO(STAGE2): Tune hyperparameters based on validation performance
+
+model_type: cnn_lstm
+
+# CNN parameters for spatial feature extraction
+cnn_input_channels: 2  # x, y coordinates
+cnn_out_channels: [32, 64]  # Output channels for each conv layer
+cnn_kernel_size: [3, 3]  # Kernel size for each conv layer
+cnn_dropout: 0.25
+
+# LSTM parameters for temporal processing
+lstm_hidden_size: 128
+lstm_num_layers: 2
+lstm_dropout: 0.3
+lstm_bidirectional: true
+
+# Output
+num_classes: 4  # pick_and_roll, isolation, motion_offense, fast_break
+
+# Training will override these from train.yaml
+sequence_length: 30  # Will be padded to this length

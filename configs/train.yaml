@@ -1,0 +1,37 @@
+# Training configuration
+# TODO(STAGE2): Adjust based on actual data and experiments
+
+# Training parameters
+batch_size: 32
+learning_rate: 0.001
+epochs: 100
+patience: 10  # Early stopping patience
+
+# Optimization
+optimizer: adam
+weight_decay: 1e-4
+gradient_clip_val: 1.0
+
+# Loss function
+loss_function: cross_entropy
+class_weights: auto  # Will be computed automatically from training data
+
+# Metrics to track
+metrics: [accuracy, precision, recall, f1]
+average: macro  # For precision, recall, f1
+
+# Device configuration (auto: use CUDA if available, otherwise CPU)
+device: auto
+
+# Random seeds
+seed: 42
+deterministic: true
+
+# Checkpointing
+save_dir: runs/
+save_top_k: 3
+monitor: val_f1  # Metric to monitor for best model
+mode: max
+
+# Logging
+log_every_n_steps: 50

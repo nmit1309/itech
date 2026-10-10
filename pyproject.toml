@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smartcoach"
+version = "0.1.0"
+description = "SmartCoach AI: Basketball tactic recommendation system"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+  {name = "Vy Nguyen", email = "vy.nguyen@example.com"}
+]
+keywords = ["basketball", "AI", "tactics", "LSTM", "computer vision"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+]
+
+[project.urls]
+Homepage = "https://github.com/nguyenvy/smartcoach-model"
+
+[project.scripts]
+smartcoach-train = "smartcoach.scripts.train:main"
+smartcoach-evaluate = "smartcoach.scripts.evaluate:main"
+smartcoach-predict = "smartcoach.scripts.predict:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-v"]
+python_files = ["test_*.py", "*_test.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]

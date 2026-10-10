@@ -1,0 +1,1 @@
+"""Rule-based advisor and explanation utilities (foundation for Phase 4)."""

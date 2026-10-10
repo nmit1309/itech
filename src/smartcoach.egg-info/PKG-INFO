@@ -1,0 +1,163 @@
+Metadata-Version: 2.4
+Name: smartcoach
+Version: 0.1.0
+Summary: SmartCoach AI: Basketball tactic recommendation system
+Author-email: Vy Nguyen <vy.nguyen@example.com>
+License: MIT
+Project-URL: Homepage, https://github.com/nguyenvy/smartcoach-model
+Keywords: basketball,AI,tactics,LSTM,computer vision
+Classifier: Development Status :: 3 - Alpha
+Classifier: Intended Audience :: Science/Research
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.10
+Classifier: Programming Language :: Python :: 3.11
+Classifier: Programming Language :: Python :: 3.12
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+
+# SmartCoach AI
+
+Basketball tactic recommendation system using AI to analyze player tracking data and suggest offensive strategies.
+
+## Project Overview
+SmartCoach AI analyzes basketball possession data to classify offensive tactics into four categories:
+- Pick-and-roll
+- Isolation  
+- Motion offense
+- Fast break
+
+The system is designed to eventually provide context-aware recommendations (shot clock, score difference, quarter) with natural language explanations.
+
+## Current Status
+**Phase 3.0 Foundation Complete** - Repository structure, dependencies, data schemas, and basic configuration are set up.
+Next phases will implement synthetic data generation, model training, and evaluation capabilities.
+
+## Features
+- ✅ Repository foundation with proper structure
+- ✅ Pydantic schemas for data validation
+- ✅ Configuration management with YAML files
+- ✅ Virtual environment setup
+- ✅ Basic test suite
+- ⏳ Synthetic data generation (Phase 3.1)
+- ⏳ Model implementations (LSTM, CNN-LSTM, XGBoost baseline) (Phase 3.3)
+- ⏳ Training framework (Phase 3.2)
+- ⏳ Evaluation and comparison tools (Phase 3.5)
+- ⏳ Streamlit interface for visualization (Phase 3.6)
+
+## Setup Instructions
+
+### Prerequisites
+- Windows 10/11
+- Python 3.10-3.12 (tested with 3.11.9)
+- Git
+
+### Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone [repository-url]
+   cd smartcoach-model
+   ```
+
+2. **Create virtual environment**
+   ```bash
+   python -m venv .venv
+   ```
+
+3. **Activate virtual environment**
+   - **PowerShell**: `.venv\Scripts\Activate.ps1`
+   - **Bash/Git Bash**: `source .venv/Scripts/activate`
+
+4. **Install PyTorch (CPU version)**
+   ```bash
+   pip install torch --index-url https://download.pytorch.org/whl/cpu
+   ```
+   *Note: For CUDA-capable systems with NVIDIA GPU, use:*
+   ```bash
+   pip install torch --index-url https://download.pytorch.org/whl/cu121  # or appropriate version
+   ```
+
+5. **Install remaining dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+6. **Install package in editable mode**
+   ```bash
+   pip install -e .
+   ```
+
+7. **Verify installation**
+   ```bash
+   pytest -q
+   # Should see all tests passing
+   ```
+
+8. **Test PyTorch installation**
+   ```bash
+   python -c "import torch; print(f'PyTorch version: {torch.__version__}'); print(f'CUDA available: {torch.cuda.is_available()}')"
+   ```
+
+## Directory Structure
+```
+smartcoach-model/
+├── CLAUDE.md          # Project context, TODOs, conventions
+├── README.md          # This file
+├── requirements.txt   # Python dependencies (torch installed separately)
+├── pyproject.toml     # Package configuration
+├── configs/           # YAML configuration files
+│   ├── data.yaml
+│   ├── features.yaml
+│   ├── model_lstm.yaml
+│   ├── model_cnnlstm.yaml
+│   └── train.yaml
+├── data/              # Data directories (gitignored)
+│   ├── raw/
+│   ├── interim/
+│   ├── processed/
+│   └── synthetic/
+├── src/smartcoach/    # Source code
+│   ├── schema.py      # Pydantic data models
+│   ├── config.py      # Configuration loading
+│   ├── data/          # Data handling
+│   ├── features/      # Feature extraction
+│   ├── models/        # Model definitions
+│   ├── training/      # Training utilities
+│   ├── evaluation/    # Evaluation tools
+│   ├── inference/     # Prediction utilities
+│   └── advisor/       # Rule-based advisor (Phase 4 foundation)
+├── app/               # Streamlit application
+├── scripts/           # Utility scripts
+├── tests/             # Unit tests
+└── runs/              # Training outputs, checkpoints, logs
+```
+
+## Configuration
+All configuration files are in the `configs/` directory:
+- `data.yaml`: Data paths, splitting ratios, normalization parameters
+- `features.yaml`: Feature definitions and toggles
+- `model_lstm.yaml`: LSTM architecture hyperparameters
+- `model_cnnlstm.yaml`: CNN-LSTM architecture hyperparameters  
+- `train.yaml`: Training parameters (batch size, learning rate, etc.)
+
+## Usage
+After completing subsequent phases, you'll be able to:
+
+1. Generate synthetic data for testing
+2. Train models (XGBoost baseline, LSTM, CNN-LSTM)
+3. Evaluate model performance
+4. Run inference on possessions
+5. Launch Streamlit interface for visualization
+
+## Development
+- **Testing**: Run `pytest -q` to execute test suite
+- **Code Quality**: Consider using black, flake8, isort (optional)
+- **Documentation**: Update CLAUDE.md with new TODOs as phases progress
+
+## License
+MIT
+
+## Acknowledgments
+- NBA SportVU dataset
+- hoopR package for play-by-play data
+- Basketball Strategy Dataset contributors
