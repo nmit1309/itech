@@ -10,9 +10,10 @@
 - hoopR (event/play-by-play) 
 - Basketball Strategy Dataset
 
-**Current Status**: Phase 3.0 - Foundation (this phase)
+**Current Status**: Phase 3.0 - Foundation (this phase) ✅ COMPLETED
 - Phase 2 (model research, feature definition, label specification) NOT completed
 - Building "foundation layer" first - everything depends on Stage 2 for placeholder configuration
+- Next phase: 3.1 - Synthetic data + Dataset
 - Phase 4 (later): Context-aware tactic recommendations + LLM explanations
 
 ## Repository Structure
@@ -36,6 +37,28 @@ smartcoach-model/
   runs/            (gitignore)
 ```
 
+## Repository Notes
+This repository (`smartcoach-model`) is a **nested git repository** inside the parent repository at `D:\nmit\github\itech`. The parent repository contains the Stage 1 data files which are **read-only** for this project:
+- Only read access to parent directory files
+- No modifications or commits to parent directory data
+- Parent repo maintains its own git history for Stage 1 work
+
+## Tài sản có sẵn ở thư mục cha (Available Assets in Parent Directory)
+The following Stage 1 files are available in the parent directory `D:\nmit\github\itech` (read-only):
+- `tracking_data_clean.csv` - Cleaned tracking data
+- `sequences_raw.pkl` - Raw sequence data
+- `possession_summary.csv` - Possession summaries
+- `tactic_suggestions.csv` - Tactic suggestions
+- `NBA-Player-Movements-master/` - NBA player movement data
+- `data_extracted/` - Extracted data files
+- `[iTECH] _ CODE.ipynb` - Original iTECH notebook
+- `cell13_source.txt`, `cell_22.txt`, `cell_23.txt` - Source code files
+- `possession_summary.csv`, `tactic_suggestions.csv` - Additional CSV files
+- `stage1_visualization.png` - Stage 1 visualization
+- `.gitattributes` - Git attributes file
+
+**Important**: These files are provided for reference and data loading only. Do not modify, add, or commit changes to these files from within the smartcoach-model repository.
+
 ## Stack
 - Python 3.11+ (using 3.11.9)
 - PyTorch (CPU version: 2.14.1+cpu)
@@ -45,9 +68,8 @@ smartcoach-model/
 
 ## Setup Commands
 ```bash
-# Clone and setup
-git clone [repository-url]
-cd smartcoach-model
+# Navigate to smartcoach-model directory (already cloned)
+cd D:\nmit\github\itech\smartcoach-model
 
 # Create and activate virtual environment
 python -m venv .venv
