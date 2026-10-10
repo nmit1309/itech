@@ -3,7 +3,8 @@
 from enum import Enum
 from typing import Optional, Dict, List
 import numpy as np
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
+from pydantic.config import ConfigDict
 
 
 # Court dimensions in feet
@@ -33,7 +34,8 @@ class Context(BaseModel):
     quarter: int = Field(..., ge=1, description="Quarter number (1-4, 5+ for overtime)")
     game_clock_sec: Optional[float] = Field(None, ge=0, description="Game clock seconds remaining")
 
-    @validator('quarter')
+    @field_validator('quarter')
+    @classmethod
     def validate_quarter(cls, v):
         if v < 1:
             raise ValueError('Quarter must be >= 1')
@@ -50,7 +52,8 @@ class Possession(BaseModel):
     context: Optional[Context] = Field(None, description="Game context")
     meta: Dict = Field(default_factory=dict, description="Additional metadata")
 
-    @validator('trajectory')
+    @field_validator('trajectory')
+    @classmethod
     def validate_trajectory_shape(cls, v):
         """Validate trajectory has correct shape [T, 11, 2]."""
         if not isinstance(v, np.ndarray):
@@ -63,22 +66,23 @@ class Possession(BaseModel):
             raise ValueError('Trajectory third dimension must be 2 (x, y coordinates)')
         return v
 
-    @validator('trajectory')
+    @field_validator('trajectory')
+    @classmethod
     def validate_no_nan(cls, v):
         """Check for NaN values."""
         if np.isnan(v).any():
             raise ValueError('Trajectory contains NaN values')
         return v
 
-    @validator('label')
+    @field_validator('label')
+    @classmethod
     def validate_label(cls, v):
         """Validate label is one of the tactic classes or None."""
         if v is not None and v not in TACTIC_CLASSES:
             raise ValueError(f'Label must be one of {TACTIC_CLASSES} or None (got {v})')
         return v
 
-    class Config:
-        arbitrary_types_allowed = True
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
 
 class PredictionResult(BaseModel):
@@ -89,7 +93,8 @@ class PredictionResult(BaseModel):
     model_name: str = Field(..., description="Name of the model used")
     is_synthetic_model: bool = Field(..., description="Whether model was trained on synthetic data")
 
-    @validator('probabilities')
+    @field_validator('probabilities')
+    @classmethod
     def validate_probabilities(cls, v):
         """Validate probabilities sum to approximately 1 and contain all tactic classes."""
         expected_classes = set(TACTIC_CLASSES)
@@ -108,14 +113,16 @@ class PredictionResult(BaseModel):
 
         return v
 
-    @validator('top1')
+    @field_validator('top1')
+    @classmethod
     def validate_top1(cls, v):
         """Validate top1 is a valid tactic class."""
         if v not in TACTIC_CLASSES:
             raise ValueError(f'top1 must be one of {TACTIC_CLASSES} (got {v})')
         return v
 
-    @validator('confidence')
+    @field_validator('confidence')
+    @classmethod
     def validate_confidence(cls, v):
         """Validate confidence matches max probability."""
         # This will be validated in the overall model validation
@@ -128,9 +135,12 @@ class TacticRecommendation(BaseModel):
     score: float = Field(..., ge=0, le=1, description="Recommendation score")
     reasons: List[str] = Field(default_factory=list, description="Explanation for recommendation")
 
-    @validator('tactic')
+    @field_validator('tactic')
+    @classmethod
     def validate_tactic(cls, v):
         """Validate tactic is a valid tactic class."""
         if v not in TACTIC_CLASSES:
             raise ValueError(f'Tactic must be one of {TACTIC_CLASSES} (got {v})')
         return v
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
