@@ -1,0 +1,55 @@
+# Synthetic data generation parameters
+# This file is used to generate synthetic possession data for development and testing.
+# Label: SYNTHETIC - not for reporting
+
+class_distribution:
+  fast_break: 0.15
+  pick_and_roll: 0.30
+  isolation: 0.15
+  motion_offense: 0.40
+
+# Duration in seconds (will be converted to frames based on original_fps and target_fps)
+duration_range:
+  fast_break: [4.0, 8.0]      # shorter possessions
+  pick_and_roll: [8.0, 20.0]
+  isolation: [8.0, 20.0]
+  motion_offense: [8.0, 20.0]
+
+# Original FPS of the data (SportVU)
+original_fps: 25
+
+# Target FPS after downsampling (set to original_fps to keep all frames)
+target_fps: 5
+
+# Noise parameters (Gaussian noise added to positions, in feet)
+position_noise_std: 0.5   # standard deviation of noise in x and y coordinates
+
+# Probability of a possession being a "mixed" label (two classes)
+mixed_label_prob: 0.05   # 5% of possessions will be mixed (label chosen randomly from two classes)
+
+# Mixed label combinations (if mixed, choose one of these pairs)
+mixed_label_combinations:
+  - [fast_break, pick_and_roll]
+  - [isolation, motion_offense]
+  - [fast_break, motion_offense]
+  - [pick_and_roll, isolation]
+
+# Speed parameters (feet per second) for entities
+speed:
+  # Ball-handler in isolation: holds ball, moves slowly
+  isolation_ball_handler: [0.0, 2.0]
+  # Ball-handler in fast break: runs fast
+  fast_break_ball_handler: [15.0, 25.0]
+  # Screener in pick_and_roll: moves to set screen then rolls/pops
+  pick_and_roll_screener: [3.0, 8.0]
+  # Other players: generally stationary or slow moving
+  other_players: [0.0, 2.0]
+  # Ball speed (when being passed or dribbled)
+  ball_speed: [5.0, 15.0]
+
+# Court dimensions (feet) - should match schema.py
+court_length_ft: 94
+court_width_ft: 50
+
+# Seed for reproducibility (optional; if set, overrides the seed passed to generate_dataset)
+# seed: 42

@@ -1,0 +1,225 @@
+"""
+Dataset and DataLoader utilities for SmartCoach AI.
+"""
+
+import torch
+import numpy as np
+from torch.utils.data import Dataset, DataLoader
+from typing import List, Tuple, Dict, Optional
+from smartcoach.schema import Possession, LabelSource
+import yaml
+from pathlib import Path
+
+
+def load_data_config(config_path: str = "configs/data.yaml") -> dict:
+    """Load data configuration."""
+    with open(config_path, 'r') as f:
+        config = yaml.safe_load(f)
+    return config
+
+
+def flip_court(trajectory: np.ndarray, attack_direction: int) -> np.ndarray:
+    """
+    Flip court horizontally so that offense always attacks towards increasing x.
+    Parameters:
+        trajectory: np.ndarray of shape [T, 11, 2] in feet, origin at corner (0,0).
+        attack_direction: 1 for attacking right (increasing x), -1 for attacking left (decreasing x).
+    Returns:
+        Flipped trajectory if attack_direction == -1, else original trajectory.
+    """
+    if attack_direction == -1:
+        # Load court dimensions from config
+        config = load_data_config()
+        court_length_ft = config['court_length_ft']
+        # Flip x coordinates: x' = court_length - x
+        flipped = trajectory.copy()
+        flipped[:, :, 0] = court_length_ft - flipped[:, :, 0]
+        return flipped
+    return trajectory
+
+
+class PossessionDataset(Dataset):
+    """
+    Dataset for basketball possessions.
+    Each item returns a tuple:
+        (trajectory_tensor, label, length, mask, context_vector)
+    where:
+        - trajectory_tensor: torch.Tensor of shape [T, 11, 2] (normalized coordinates)
+        - label: int (tactic class index)
+        - length: int (original sequence length before padding)
+        - mask: torch.BoolTensor of shape [T] (True for valid positions, False for padding)
+        - context_vector: torch.Tensor of shape [3] (shot_clock_normalized, score_diff_normalized, quarter_normalized)
+    """
+
+    def __init__(
+        self,
+        possessions: List[Possession],
+        flip_court_flag: bool = True,
+        normalize_mode: str = "-1_1",  # or "0_1"
+    ):
+        """
+        Args:
+            possessions: list of Possession objects.
+            flip_court_flag: if True, flip court so offense attacks towards increasing x.
+            normalize_mode: "-1_1" to normalize to [-1, 1], "0_1" to normalize to [0, 1].
+        """
+        self.possessions = possessions
+        self.flip_court_flag = flip_court_flag
+        self.normalize_mode = normalize_mode
+        self.label_to_idx = {label: idx for idx, label in enumerate(["pick_and_roll", "isolation", "motion_offense", "fast_break"])}
+        self.config = load_data_config()
+        self.court_length_ft = self.config['court_length_ft']
+        self.court_width_ft = self.config['court_width_ft']
+
+    def __len__(self) -> int:
+        return len(self.possessions)
+
+    def __getitem__(self, idx: int) -> Tuple[torch.Tensor, int, int, torch.BoolTensor, torch.Tensor]:
+        possession = self.possessions[idx]
+        trajectory = possession.trajectory.copy()  # [T, 11, 2] in feet
+
+        # Flip court if needed
+        if self.flip_court_flag:
+            attack_direction = possession.meta.get('attack_direction', 1)
+            trajectory = flip_court(trajectory, attack_direction)
+
+        # Normalize coordinates
+        if self.normalize_mode == "-1_1":
+            # Normalize to [-1, 1]
+            # x: [0, court_length_ft] -> [-1, 1]
+            # y: [0, court_width_ft] -> [-1, 1]
+            trajectory[:, :, 0] = (trajectory[:, :, 0] / self.court_length_ft) * 2 - 1
+            trajectory[:, :, 1] = (trajectory[:, :, 1] / self.court_width_ft) * 2 - 1
+        elif self.normalize_mode == "0_1":
+            # Normalize to [0, 1]
+            trajectory[:, :, 0] = trajectory[:, :, 0] / self.court_length_ft
+            trajectory[:, :, 1] = trajectory[:, :, 1] / self.court_width_ft
+        else:
+            raise ValueError(f"Unknown normalize_mode: {self.normalize_mode}")
+
+        # Clip to valid range to avoid overflow due to noise
+        if self.normalize_mode == "-1_1":
+            trajectory = np.clip(trajectory, -1.0, 1.0)
+        elif self.normalize_mode == "0_1":
+            trajectory = np.clip(trajectory, 0.0, 1.0)
+
+        # Convert to tensor
+        trajectory_tensor = torch.from_numpy(trajectory).float()  # [T, 11, 2]
+
+        # Label to index
+        label_str = possession.label
+        if label_str is None:
+            # For synthetic data, label should not be None, but handle just in case
+            label_idx = 0
+        else:
+            label_idx = self.label_to_idx[label_str]
+
+        # Length (number of frames)
+        length = trajectory.shape[0]
+
+        # Mask (all True for now, padding will be handled in collate_fn)
+        mask = torch.ones(length, dtype=torch.bool)
+
+        # Context vector: normalize shot_clock, score_diff, quarter
+        context = possession.context
+        # shot_clock: [0, 24] -> normalize to [0, 1] by dividing by 24
+        shot_clock_norm = context.shot_clock / 24.0
+        # score_diff: we don't know the range, but we can clip and normalize by a typical value, say 20
+        # Alternatively, we can normalize by the maximum possible score difference? We'll use tanh to squash.
+        # For simplicity, we'll normalize by 20 and clip to [-1, 1]
+        score_diff_norm = np.clip(context.score_diff / 20.0, -1.0, 1.0)
+        # quarter: [1, 4] -> normalize to [0, 1] by (quarter-1)/3
+        quarter_norm = (context.quarter - 1) / 3.0
+        context_vector = torch.tensor([shot_clock_norm, score_diff_norm, quarter_norm], dtype=torch.float32)
+
+        return trajectory_tensor, label_idx, length, mask, context_vector
+
+
+def collate_fn(batch):
+    """
+    Collate function for DataLoader.
+    Pads trajectories to the maximum length in the batch and creates a mask.
+    Returns:
+        trajectories: torch.Tensor of shape [B, T_max, 11, 2]
+        labels: torch.Tensor of shape [B]
+        lengths: torch.Tensor of shape [B] (original lengths)
+        masks: torch.BoolTensor of shape [B, T_max] (True for valid positions)
+        context_vectors: torch.Tensor of shape [B, 3]
+    """
+    trajectories, labels, lengths, masks, context_vectors = zip(*batch)
+    lengths = torch.tensor(lengths, dtype=torch.long)
+    # Pad trajectories
+    padded_trajectories = torch.nn.utils.rnn.pad_sequence(trajectories, batch_first=True, padding_value=0.0)
+    # Pad masks (False for padding)
+    padded_masks = torch.nn.utils.rnn.pad_sequence(masks, batch_first=True, padding_value=False)
+    # Stack labels and context vectors
+    labels = torch.tensor(labels, dtype=torch.long)
+    context_vectors = torch.stack(context_vectors, dim=0)
+    return padded_trajectories, labels, lengths, padded_masks, context_vectors
+
+
+def split_by_game(
+    possessions: List[Possession],
+    ratios: Tuple[float, float, float] = (0.7, 0.15, 0.15),
+    seed: Optional[int] = None
+) -> Tuple[List[Possession], List[Possession], List[Possession]]:
+    """
+    Split possessions by game_id to prevent leakage.
+    Args:
+        possessions: list of Possession objects.
+        ratios: (train_ratio, val_ratio, test_ratio) - must sum to 1.0.
+        seed: random seed for reproducibility.
+    Returns:
+        train_possessions, val_possessions, test_possessions
+    """
+    assert abs(sum(ratios) - 1.0) < 1e-6, "Ratios must sum to 1.0"
+    # Group by game_id
+    game_to_possessions: Dict[str, List[Possession]] = {}
+    for p in possessions:
+        game_to_possessions.setdefault(p.game_id, []).append(p)
+    game_ids = list(game_to_possessions.keys())
+    # Shuffle game_ids
+    rng = np.random.default_rng(seed)
+    rng.shuffle(game_ids)
+    # Compute split indices
+    n_games = len(game_ids)
+    n_train = int(np.floor(n_games * ratios[0]))
+    n_val = int(np.floor(n_games * ratios[1]))
+    # Ensure we have at least one game in each split if possible
+    if n_train == 0:
+        n_train = 1
+    if n_val == 0:
+        n_val = 1
+    n_test = n_games - n_train - n_val
+    if n_test < 0:
+        # Adjust if too many games allocated to train/val
+        n_train = max(1, n_train - 1)
+        n_val = max(1, n_val - 1)
+        n_test = n_games - n_train - n_val
+    # Split
+    train_game_ids = game_ids[:n_train]
+    val_game_ids = game_ids[n_train:n_train + n_val]
+    test_game_ids = game_ids[n_train + n_val:]
+    # Collect possessions
+    train_possessions = [p for gid in train_game_ids for p in game_to_possessions[gid]]
+    val_possessions = [p for gid in val_game_ids for p in game_to_possessions[gid]]
+    test_possessions = [p for gid in test_game_ids for p in game_to_possessions[gid]]
+    return train_possessions, val_possessions, test_possessions
+
+
+def compute_class_weights(labels: List[int]) -> torch.Tensor:
+    """
+    Compute class weights for loss function (inverse frequency).
+    Args:
+        labels: list of integer class labels.
+    Returns:
+        torch.Tensor of shape [num_classes] with weights.
+    """
+    unique, counts = np.unique(labels, return_counts=True)
+    total = len(labels)
+    weights = np.zeros(len(unique))
+    for cls, count in zip(unique, counts):
+        weights[cls] = total / (len(unique) * count)
+    # Normalize so that the average weight is 1
+    weights = weights * (len(unique) / weights.sum())
+    return torch.from_numpy(weights).float()

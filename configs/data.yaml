@@ -26,6 +26,7 @@ court_length_ft: 94
 court_width_ft: 50
 origin_offset_x: 0.0  # TODO(STAGE2): Offset if needed
 origin_offset_y: 0.0  # TODO(STAGE2): Offset if needed
+normalize_mode: "-1_1"  # Options: "-1_1" or "0_1"
 
 # Data loading
 num_workers: 4

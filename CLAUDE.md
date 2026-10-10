@@ -83,6 +83,8 @@ pip install -r requirements.txt
 
 # Install package in editable mode
 pip install -e .
+# Generate synthetic data for sanity check
+python scripts/make_synthetic.py
 
 # Run tests
 pytest -q
@@ -100,7 +102,7 @@ pytest -q
 | Phase | Objective | Status |
 |-------|-----------|--------|
 | 3.0 | Foundation: repo, venv, structure, config, schema, CLAUDE.md, README, pytest | ✅ Complete |
-| 3.1 | Synthetic data + Dataset: possession generation, Dataset/DataLoader, normalization, padding/masking | ⏳ Pending |
+| 3.1 | Synthetic data + Dataset: possession generation, Dataset/DataLoader, normalization, padding/masking | ✅ Complete |
 | 3.2 | Training framework: Trainer class, train/val/test split, class weights, early stopping, metrics | ⏳ Pending |
 | 3.3 | Models: BaseModel interface, registry, baseline XGBoost, LSTM, CNN-LSTM, run on synthetic data | ⏳ Pending |
 | 3.4 | Real data pipeline: SportVU parser, possession splitter, weak labeler, export for manual labeling | ⏳ Pending |
@@ -108,20 +110,18 @@ pytest -q
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
 ## TODO(STAGE2) Items
-The following items depend on Stage 2 completion and will be updated automatically:
-```bash
-# To regenerate this list, run:
-grep -r "# TODO(STAGE2):" . --include="*.py" --include="*.yaml" --include="*.yml" --include="*.md"
-```
-
-Current TODO(STAGE2) items (run the above command to get updated list):
-- configs/data.yaml: All values marked with # TODO(STAGE2): 
-- configs/features.yaml: Feature definitions and enable/disable flags
-- configs/model_lstm.yaml: Hyperparameter tuning notes
-- configs/model_cnnlstm.yaml: Hyperparameter tuning notes
-- configs/train.yaml: Actual hyperparameter values based on experiments
-- src/smartcoach/schema.py: Validation logic notes where assumptions are made
-- Throughout code: Placeholder implementations marked with # TODO(STAGE2):
+./CLAUDE.md:grep -r "# TODO(STAGE2):" . --include="*.py" --include="*.yaml" --include="*.yml" --include="*.md"
+./CLAUDE.md:- configs/data.yaml: All values marked with # TODO(STAGE2): 
+./CLAUDE.md:- Throughout code: Placeholder implementations marked with # TODO(STAGE2):
+./CLAUDE.md:- All config values dependent on Stage 2 are marked with # TODO(STAGE2):
+./configs/data.yaml:# TODO(STAGE2): Update paths based on actual data location
+./configs/data.yaml:origin_offset_x: 0.0  # TODO(STAGE2): Offset if needed
+./configs/data.yaml:origin_offset_y: 0.0  # TODO(STAGE2): Offset if needed
+./configs/features.yaml:# TODO(STAGE2): Define actual feature names and calculations
+./configs/features.yaml:feature_selection_method: none  # TODO(STAGE2): Consider mutual information, etc.
+./configs/model_cnnlstm.yaml:# TODO(STAGE2): Tune hyperparameters based on validation performance
+./configs/model_lstm.yaml:# TODO(STAGE2): Tune hyperparameters based on validation performance
+./configs/train.yaml:# TODO(STAGE2): Adjust based on actual data and experiments
 
 ## Notes
 - Synthetic data results must be clearly labeled as "SYNTHETIC - not for reporting"
