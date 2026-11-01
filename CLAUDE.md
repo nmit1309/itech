@@ -10,11 +10,13 @@
 - hoopR (event/play-by-play) 
 - Basketball Strategy Dataset
 
-**Current Status**: Phase 3.2 - Training framework ✅ COMPLETED (chờ duyệt)
+**Current Status**: Phase 3.3 - Baselines, models, registry ✅ COMPLETED (chờ duyệt)
 - Phase 2 (model research, feature definition, label specification) NOT completed
 - Building "foundation layer" first - everything depends on Stage 2 for placeholder configuration
-- Next phase: 3.3 - Models (chưa bắt đầu)
-- Train: `python scripts/train.py --model dummy --config configs/train.yaml --data data/synthetic/possessions.pkl --seed 42` (SYNTHETIC - not for reporting)
+- Next phase: 3.4 - Real data pipeline (chưa bắt đầu, chờ duyệt 3.3)
+- Train: `python scripts/train.py --model <majority|logreg|xgboost|dummy|lstm|cnnlstm> --seed 42` (SYNTHETIC - not for reporting)
+- Compare: `python scripts/compare_models.py --seeds 42,43,44`, ghi vào `runs/compare_<thời gian>/` (SYNTHETIC - not for reporting)
+- Order sensitivity of a run: `python scripts/eval_shuffle.py runs/<run> --split val`
 - Check Phase 3.1 data with `python scripts/sanity_check.py` (T distribution, split report, TRAIN/TEST accuracy; SYNTHETIC - not for reporting)
 - Phase 4 (later): Context-aware tactic recommendations + LLM explanations
 
@@ -22,19 +24,19 @@
 ```
 smartcoach-model/
   CLAUDE.md, README.md, requirements.txt, pyproject.toml
-  configs/        (data.yaml, features.yaml, model_dummy.yaml, model_lstm.yaml, model_cnnlstm.yaml, train.yaml)
+  configs/        (data.yaml, features.yaml, train.yaml, model_<dummy|majority|logreg|xgboost|lstm|cnnlstm>.yaml)
   data/           (raw/, interim/, processed/, synthetic/)
   src/smartcoach/
     schema.py        (Pydantic: Possession, TrackingFrame, TacticLabel, PredictionResult, Context)
-    data/            (synthetic.py, sportvu_parser.py, possession_splitter.py, weak_labeler.py, dataset.py)
-    features/        (handcrafted.py, sequence.py)
-    models/          (dummy.py, base.py, registry.py, baseline_xgb.py, lstm.py, cnn_lstm.py)
-    training/        (trainer.py, metrics.py, callbacks.py, experiment.py)
-    evaluation/      (report.py, confusion.py, error_analysis.py)
+    data/            (synthetic.py, dataset.py, augment.py; planned: sportvu_parser.py, possession_splitter.py, weak_labeler.py)
+    features/        (sequence.py: per-frame; handcrafted.py: per-possession)
+    models/          (registry.py, dummy.py, baselines.py, baseline_xgb.py, lstm.py, cnn_lstm.py)
+    training/        (trainer.py, tabular.py, metrics.py, callbacks.py, experiment.py)
+    evaluation/      (shuffle.py; planned: report.py, confusion.py, error_analysis.py)
     inference/       (predictor.py)
     advisor/         (rules.py, explainer.py)   # Foundation for Phase 4
   app/streamlit_app.py
-  scripts/         (make_synthetic.py, train.py, evaluate.py, run_app.py)
+  scripts/         (make_synthetic.py, train.py, compare_models.py, eval_shuffle.py, sanity_check.py, evaluate.py, run_app.py)
   tests/
   runs/            (gitignore)
 ```
@@ -106,7 +108,7 @@ pytest -q
 | 3.0 | Foundation: repo, venv, structure, config, schema, CLAUDE.md, README, pytest | ✅ Complete |
 | 3.1 | Synthetic data + Dataset: possession generation, Dataset/DataLoader, normalization, padding/masking | ✅ Complete |
 | 3.2 | Training framework: Trainer class, train/val/test split, class weights, early stopping, metrics | ✅ Complete (chờ duyệt) |
-| 3.3 | Models: BaseModel interface, registry, baseline XGBoost, LSTM, CNN-LSTM, run on synthetic data | ⏳ Pending |
+| 3.3 | Models: registry, invariant features, baselines, XGBoost, LSTM, CNN-LSTM, run on synthetic data | ✅ Complete (chờ duyệt) |
 | 3.4 | Real data pipeline: SportVU parser, possession splitter, weak labeler, export for manual labeling | ⏳ Pending |
 | 3.5 | Training & comparison: train/evaluate scripts, comparison table, error analysis | ⏳ Pending |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
@@ -129,10 +131,13 @@ pytest -q
 `trajectory[T, 11, 2]` (xác nhận từ `src/smartcoach/data/synthetic.py`: docstring dòng 4-5, `OFFENSE = range(5)`, `_add_defense` đặt hậu vệ tại `5 + i`, `BALL = 10`): **0-4 = đội tấn công** (trong synthetic 0 = ball-handler, 1 = screener), **5-9 = đội phòng thủ**, **10 = bóng**. Đo độ bền bằng `scripts/eval_shuffle.py <run_dir> --split val|test`: xáo trong từng đội, bóng giữ nguyên; `test` chỉ đọc số đã lưu vì `Trainer.test()` đo cả gốc và xáo trong cùng một lượt đọc.
 
 ## Rủi ro đã biết
-- **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. Phase 3.3 phải có augmentation hoán vị thứ tự cầu thủ và đo accuracy khi xáo trộn. **Đã đo ở 3.2 (SYNTHETIC - không dùng cho báo cáo)**: model dummy đạt val accuracy 96,5%, giảm còn 70,5% khi xáo thứ tự cầu thủ trong mỗi đội, tức model đang khai thác quy ước này.
-- **`attack_direction` từ meta**: `PossessionDataset` đang đọc `attack_direction` từ `meta`; Phase 3.4 phải tự suy ra từ dữ liệu thật.
+- **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).
+- **Đặc trưng vẫn giả định biết đội**: bất biến chỉ trong từng đội; dữ liệu thật ở 3.4 phải tự xác định 0-4 là đội tấn công.
+- **`attack_direction` từ meta**: `PossessionDataset` đang đọc `attack_direction` từ `meta` nên lstm/cnnlstm/dummy vẫn phụ thuộc gián tiếp; đặc trưng theo possession (xgboost/logreg) không qua đường này. Phase 3.4 phải tự suy ra từ dữ liệu thật.
+- **T gián tiếp**: T không phải đặc trưng, nhưng `ball_path_length` tương quan 0,93 với T trên train, và model chuỗi vẫn thấy độ dài chuỗi. Logreg chỉ dùng T đạt val macro-F1 0,23 trên synthetic (SYNTHETIC - không dùng cho báo cáo), tức rò rỉ yếu ở đây; phải đo lại trên dữ liệu thật.
+- **Synthetic dễ với đặc trưng mới**: logreg đạt test macro-F1 ~92%, nên so sánh giữa các model trên synthetic không có ý nghĩa khoa học.
 - **Accuracy synthetic 84%**: con số này là do chỉnh độ khó, không phải kết quả khoa học.
-- **Test set**: không dùng test để chọn cấu hình. Mỗi run chỉ đánh giá test một lần; run đã có `test_metrics.json` không resume được, muốn train thêm thì tạo run mới.
+- **Test set**: không dùng test để chọn cấu hình. Mỗi run chỉ đánh giá test một lần, gồm cả gốc và xáo trong cùng một lượt; run đã có `test_metrics.json` không resume được, muốn train thêm thì tạo run mới. Chọn epoch/vòng boosting theo `val_macro_f1_shuffled`.
 - **Giá trị float trong YAML**: phải viết có dấu chấm (`1.0e-4`); PyYAML đọc `1e-4` thành chuỗi.
 
 ## Notes
