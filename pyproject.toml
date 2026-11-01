@@ -25,11 +25,6 @@ classifiers = [
 [project.urls]
 Homepage = "https://github.com/nguyenvy/smartcoach-model"
 
-[project.scripts]
-smartcoach-train = "smartcoach.scripts.train:main"
-smartcoach-evaluate = "smartcoach.scripts.evaluate:main"
-smartcoach-predict = "smartcoach.scripts.predict:main"
-
 [tool.setuptools.packages.find]
 where = ["src"]
 

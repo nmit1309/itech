@@ -12,6 +12,7 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
+from smartcoach.data.augment import permute_players
 from smartcoach.data.dataset import compute_class_weights
 from smartcoach.schema import TACTIC_CLASSES
 from smartcoach.training.callbacks import (
@@ -28,6 +29,7 @@ HISTORY_FILE = "metrics_history.csv"
 TEST_METRICS_FILE = "test_metrics.json"
 CONFUSION_MATRIX_FILE = "confusion_matrix.csv"
 HISTORY_COLUMNS = ["epoch", "train_loss", "val_loss", "val_acc", "val_macro_f1"]
+DEFAULT_SHUFFLE_SEED = 2024
 
 
 def set_seed(seed: int) -> None:
@@ -121,13 +123,20 @@ class Trainer:
         return total_loss / total_weight
 
     @torch.no_grad()
-    def evaluate(self, loader: DataLoader) -> Dict[str, Any]:
-        """Đánh giá trên loader; trả về dict gồm loss (cùng công thức với train) và metrics."""
+    def evaluate(self, loader: DataLoader, shuffle_seed: Optional[int] = None) -> Dict[str, Any]:
+        """
+        Đánh giá trên loader; trả về dict gồm loss (cùng công thức với train) và metrics.
+
+        Nếu có shuffle_seed, thêm shuffled_metrics: chỉ số trên chính các batch đó sau khi xáo
+        thứ tự cầu thủ, trong cùng một lượt đọc loader. Generator riêng nên RNG huấn luyện không đổi.
+        """
         self.model.eval()
         total_loss = 0.0
         total_weight = 0.0
         y_true: List[int] = []
         y_pred: List[int] = []
+        y_shuffled: List[int] = []
+        generator = None if shuffle_seed is None else torch.Generator().manual_seed(shuffle_seed)
         for x, y, _lengths, mask, _context in loader:
             x, y, mask = x.to(self.device), y.to(self.device), mask.to(self.device)
             logits = self.model(x, mask)
@@ -136,8 +145,13 @@ class Trainer:
             total_weight += self.class_weights[y].sum().item()
             y_true.extend(y.tolist())
             y_pred.extend(logits.argmax(dim=1).tolist())
+            if generator is not None:
+                y_shuffled.extend(self.model(permute_players(x, generator), mask).argmax(dim=1).tolist())
         loss = total_loss / total_weight if total_weight > 0 else math.nan
-        return {"loss": loss, "metrics": compute_metrics(y_true, y_pred)}
+        result = {"loss": loss, "metrics": compute_metrics(y_true, y_pred)}
+        if generator is not None:
+            result["shuffled_metrics"] = compute_metrics(y_true, y_shuffled)
+        return result
 
     def validate(self) -> Dict[str, Any]:
         """Đánh giá trên tập validation."""
@@ -212,7 +226,8 @@ class Trainer:
 
         best = load_checkpoint(self.run_dir / BEST_CHECKPOINT)
         self.model.load_state_dict(best["model_state"])
-        result = self.evaluate(self.test_loader)
+        shuffle_seed = self.config.get("shuffle_seed", DEFAULT_SHUFFLE_SEED)
+        result = self.evaluate(self.test_loader, shuffle_seed=shuffle_seed)
 
         metrics = result["metrics"]
         payload = {
@@ -221,6 +236,9 @@ class Trainer:
             "best_epoch": best["epoch"],
             "best_val_macro_f1": best["best_metric"],
             "test_loss": result["loss"],
+            "shuffle_seed": shuffle_seed,
+            "shuffled_accuracy": result["shuffled_metrics"]["accuracy"],
+            "shuffled_macro_f1": result["shuffled_metrics"]["macro_f1"],
             **metrics,
         }
         self._write_confusion_matrix(metrics)

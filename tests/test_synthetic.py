@@ -7,6 +7,7 @@ import torch
 from smartcoach.data.synthetic import generate_possession, generate_dataset, load_synthetic_config
 from smartcoach.data.dataset import PossessionDataset, collate_fn, compute_class_weights, split_by_game, flip_court
 from smartcoach.schema import Possession, LabelSource, Context, TACTIC_CLASSES
+from pathlib import Path
 import yaml
 import os
 
@@ -171,7 +172,9 @@ def test_collate_fn():
 def test_flip_court():
     """Test flip_court function."""
     # Load config for court dimensions
-    config = yaml.safe_load(open("configs/data.yaml"))
+    config_path = Path(__file__).resolve().parents[1] / "configs" / "data.yaml"
+    with open(config_path, encoding="utf-8") as f:
+        config = yaml.safe_load(f)
     court_length = config['court_length_ft']
     # Create a simple trajectory: a point at x=10, y=20 for all frames
     T = 5

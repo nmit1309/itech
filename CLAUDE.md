@@ -125,6 +125,9 @@ pytest -q
 ./configs/model_lstm.yaml:# TODO(STAGE2): Tune hyperparameters based on validation performance
 ./configs/train.yaml:# TODO(STAGE2): Adjust based on actual data and experiments
 
+## Quy ước chỉ số thực thể
+`trajectory[T, 11, 2]` (xác nhận từ `src/smartcoach/data/synthetic.py`: docstring dòng 4-5, `OFFENSE = range(5)`, `_add_defense` đặt hậu vệ tại `5 + i`, `BALL = 10`): **0-4 = đội tấn công** (trong synthetic 0 = ball-handler, 1 = screener), **5-9 = đội phòng thủ**, **10 = bóng**. Đo độ bền bằng `scripts/eval_shuffle.py <run_dir> --split val|test`: xáo trong từng đội, bóng giữ nguyên; `test` chỉ đọc số đã lưu vì `Trainer.test()` đo cả gốc và xáo trong cùng một lượt đọc.
+
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. Phase 3.3 phải có augmentation hoán vị thứ tự cầu thủ và đo accuracy khi xáo trộn. **Đã đo ở 3.2 (SYNTHETIC - không dùng cho báo cáo)**: model dummy đạt val accuracy 96,5%, giảm còn 70,5% khi xáo thứ tự cầu thủ trong mỗi đội, tức model đang khai thác quy ước này.
 - **`attack_direction` từ meta**: `PossessionDataset` đang đọc `attack_direction` từ `meta`; Phase 3.4 phải tự suy ra từ dữ liệu thật.
