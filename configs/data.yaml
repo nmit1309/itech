@@ -29,5 +29,5 @@ origin_offset_y: 0.0  # TODO(STAGE2): Offset if needed
 normalize_mode: "-1_1"  # Options: "-1_1" or "0_1"
 
 # Data loading
-num_workers: 4
-pin_memory: true
+num_workers: 0
+pin_memory: false

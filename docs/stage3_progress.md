@@ -1,0 +1,106 @@
+# SmartCoach AI: Tóm tắt tiến độ Giai đoạn 3
+
+*Cập nhật: 26/10/2026. Đề tài: "SmartCoach AI: Mô hình hỗ trợ đề xuất chiến thuật bóng rổ dựa trên dữ liệu và trí tuệ nhân tạo" (We-iTech Innovators, Khoa CN&KHDL, ĐH Ngoại thương).*
+
+---
+
+## 1. Bối cảnh và cách tiếp cận
+
+- Giai đoạn 3 (theo thuyết minh: 1/9 – 30/9) là **xây dựng và huấn luyện mô hình** nhận diện 4 chiến thuật tấn công ở cấp possession: `pick_and_roll`, `isolation`, `motion_offense`, `fast_break`. Chỉ số: Accuracy, Precision, Recall, F1 (macro và theo lớp).
+- **Kết quả Giai đoạn 2 chưa có.** Vì vậy áp dụng nguyên tắc *contract-first*: chốt trước schema, interface, định dạng output; mọi thứ phụ thuộc Stage 2 là placeholder cấu hình được, đánh dấu `# TODO(STAGE2)`. Khi có kết quả Stage 2, chỉ điền vào config và một vài file.
+- Dùng **dữ liệu synthetic** để chạy thông toàn bộ pipeline và giao diện từ sớm.
+- Rủi ro khoa học đã ghi nhận: SportVU **không có nhãn play-type**. Hướng thực tế là gán nhãn yếu (weak label) bằng luật hình học, rồi kiểm tay ~200–300 possession làm tập đánh giá. Phải nêu rõ trong bài báo rằng model có thể chỉ học lại luật.
+- Người giữ repo: Lê Anh Minh (phụ trách Nội dung 3 theo thuyết minh).
+
+## 2. Roadmap các phase
+
+| Phase | Nội dung | Phụ thuộc Stage 2 | Trạng thái |
+|---|---|---|---|
+| 3.0 | Repo, môi trường, config, schema, CLAUDE.md, README, pytest | Không | Hoàn thành |
+| 3.1 | Synthetic data, Dataset/DataLoader, split theo game | Không | **Hoàn thành, đã duyệt (commit 88dcc67)** |
+| 3.2 | Training framework: trainer, metrics, early stopping, checkpoint | Không | Chưa bắt đầu |
+| 3.3 | Baseline XGBoost, LSTM, CNN-LSTM, model registry | Một phần | Chưa bắt đầu |
+| 3.4 | Pipeline dữ liệu thật: parser SportVU, tách possession, weak labeler, xuất tập gán nhãn tay | Có | Chưa bắt đầu |
+| 3.5 | Huấn luyện, so sánh, error analysis | Có | Chưa bắt đầu |
+| 3.6 | Predictor, app Streamlit, advisor rule-based, explainer (nền cho Giai đoạn 4) | Không | Chưa bắt đầu |
+
+## 3. Đã thực hiện
+
+### Phase 3.0: Nền móng (hoàn thành, đã xác minh)
+
+- Repo lồng tại `D:\nmit\github\itech\smartcoach-model` (repo cha `itech` có dữ liệu thô, **không** `git add` ở repo cha).
+- Python 3.11.9, venv `.venv`, PyTorch bản **CPU** (`2.14.1+cpu`, `cuda.is_available() = False`; máy không có GPU NVIDIA). Cài editable bằng `pip install -e .` (layout `src/`).
+- Schema Pydantic: `Possession` (trajectory `[T, 11, 2]`, `game_id` bắt buộc, `label_source`), `Context`, `PredictionResult`, `TacticRecommendation`.
+- Config YAML trong `configs/`: `data`, `features`, `model_lstm`, `model_cnnlstm`, `train`; hàm `load_config`.
+- Tài liệu: `CLAUDE.md`, `README.md`.
+- Xác minh: `pytest` 9/9 pass, commit `Phase 3.0: repo foundation, schemas, configs, docs`.
+
+### Phase 3.1: Synthetic data + Dataset (Hoàn thành, đã duyệt (commit 88dcc67))
+
+*Ghi chú:*
+- *Hai commit 3.1 gần trùng tên (`9efcc38` và `88dcc67`) là có chủ đích, không sửa lịch sử.*
+- *Số liệu 96,07% dưới đây và bảng ở mục 4 là trạng thái trước khi sửa. Kết quả lúc duyệt (SYNTHETIC - không dùng cho báo cáo): accuracy test 84,00%, train 83,71%, T 20–100, 30 test pass.*
+
+Đã tạo:
+- `configs/synthetic.yaml`, `src/smartcoach/data/synthetic.py` (`generate_possession`, `generate_dataset`; quy ước thực thể 0 = ball-handler, 1 = screener, 2–9 = cầu thủ còn lại, 10 = bóng).
+- `src/smartcoach/data/dataset.py` (`PossessionDataset`, `collate_fn` có pad/mask, `split_by_game` 70/15/15, `compute_class_weights`, `flip_court`).
+- `scripts/make_synthetic.py` (lưu `data/synthetic/possessions.pkl`), `scripts/sanity_check.py`, `tests/test_synthetic.py`.
+- Migrate `schema.py` sang Pydantic v2; đổi nhánh `master` thành `main` (theo báo cáo; log git thực tế từng hiển thị `master`, cần xác minh lại).
+
+**Kết quả sanity check do Claude local báo (SYNTHETIC, không dùng cho báo cáo):**
+
+- Accuracy **96,07% trên tập train** (logistic regression, 3 đặc trưng).
+- Confusion matrix (hàng = thật; cột = dự đoán; thứ tự: pick_and_roll, isolation, motion_offense, fast_break):
+
+```
+[[421   2   9   6]
+ [  4 222   5   4]
+ [  4   4 570   1]
+ [  8   1  11 228]]
+```
+
+## 4. Vấn đề còn mở của Phase 3.1
+
+| # | Vấn đề | Việc cần làm |
+|---|---|---|
+| 1 | Synthetic quá dễ (96% > ngưỡng 70–88%) và đo trên **train**, không phải test | Đo trên tập test chia theo game; tăng nhiễu, tỉ lệ lai (~15%), chồng lấn tốc độ trong `synthetic.yaml` |
+| 2 | `pytest` báo 7 passed, trong khi 3.0 đã có 9 test | Chạy `pytest -v`, khôi phục test cũ nếu bị ghi đè |
+| 3 | `egg-info/SOURCES.txt` bị git theo dõi | `git rm -r --cached`, thêm `*.egg-info/` vào `.gitignore` |
+| 4 | Đặc trưng sanity check có "court diagonal nếu không có screener" và "trajectory length" | Tính hoàn toàn từ trajectory, không đọc `meta`; bỏ đặc trưng độ dài |
+| 5 | Chưa thấy test cho: lật 2 lần ra bản gốc, mask/pad, đủ 4 lớp mỗi split, 30 vs 31 game giống nhau, không rò rỉ game | Viết bổ sung và dán danh sách test |
+| 6 | Chưa báo phân bố độ dài T (kỳ vọng ~20–100 bước ở 5 fps), `git log` | Bổ sung vào báo cáo |
+
+**Điều kiện duyệt 3.1:** ≥ 9 + N test đều pass; accuracy test 70–88% với chênh lệch train–test nhỏ; `git status` sạch; T khoảng 20–100.
+
+Prompt sửa lỗi đã được gửi cho Claude local; đang chờ báo cáo.
+
+## 5. Dữ liệu Stage 1 ở thư mục cha (chỉ đọc, chưa dùng)
+
+Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
+
+| File | Nội dung | Ghi chú |
+|---|---|---|
+| `possession_summary.csv` | 3313 possession; game_id, event_id, quarter, shot_clock, duration... | Không có nhãn |
+| `tactic_suggestions.csv` | 3313 dòng; `suggested_tactic`, `confidence`, `score_*`, `needs_manual_review` | Giống một weak labeler đã chạy; **chưa biết luật gán nhãn** |
+| `sequences_raw.pkl` | dict 3313 mục, mỗi mục mảng (50, 6) | Là đặc trưng tổng hợp, **không phải** `[T, 11, 2]`; khóa là float64 |
+| `tracking_data_clean.csv` | ~20,25 triệu dòng; x, y, z theo player_id | Nguồn để dựng `[T, 11, 2]` thật; cần đọc theo chunk |
+
+**Quyết định:** giữ Phase 3.1 bản gốc, độc lập với dữ liệu này. Khảo sát sâu (số game, luật gán nhãn, khả năng dựng tensor thật, rủi ro model học lại luật) để dành cho **Phase 3.4**.
+
+## 6. Quy ước và bài học đã chốt
+
+- Chia train/val/test **theo `game_id`**, không theo possession, để tránh rò rỉ.
+- Mọi kết quả trên synthetic gắn nhãn "SYNTHETIC - không dùng cho báo cáo". Không bịa metric.
+- Seed cố định, `np.random.default_rng`, seed con theo game (`SeedSequence.spawn`).
+- `meta` (ball_handler_idx, screener_idx, attack_direction) **không** được làm đầu vào model hay đặc trưng.
+- Config bằng YAML, `pathlib`, `encoding="utf-8"`, không hardcode đường dẫn.
+- Code viết một ngôn ngữ nhất quán (tiếng Anh); tài liệu bằng tiếng Việt.
+- Luôn kiểm tra thực tế (`pytest -v`, `git status`, `git log`) thay vì tin vào báo cáo tóm tắt của Claude local; chạy lệnh đúng trong thư mục `smartcoach-model` và đã activate venv.
+- Sau mỗi phase lớn: cập nhật `CLAUDE.md`, commit, rồi mới clear context; phiên mới bắt đầu bằng "đọc CLAUDE.md và tóm tắt 5 dòng".
+
+## 7. Bước tiếp theo
+
+1. Nhận báo cáo sửa lỗi 3.1 và đối chiếu với điều kiện duyệt ở mục 4.
+2. Khi 3.1 được duyệt: viết prompt Phase 3.2 (training framework: Trainer, metrics, early stopping, checkpoint, class weights, lưu kết quả vào `runs/<timestamp>/`).
+3. Song song (việc nhóm phải tự làm): tải dữ liệu SportVU gốc nếu cần, gán nhãn tay tập kiểm chứng, chốt định nghĩa nhãn cùng phần Nội dung 1/2.
+4. Khi có kết quả Stage 2: lưu vào `docs/stage2_findings.md` và yêu cầu Claude local giải quyết toàn bộ `TODO(STAGE2)`.

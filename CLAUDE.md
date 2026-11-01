@@ -124,6 +124,12 @@ pytest -q
 ./configs/model_lstm.yaml:# TODO(STAGE2): Tune hyperparameters based on validation performance
 ./configs/train.yaml:# TODO(STAGE2): Adjust based on actual data and experiments
 
+## Rủi ro đã biết
+- **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. Phase 3.3 phải có augmentation hoán vị thứ tự cầu thủ và đo accuracy khi xáo trộn.
+- **`attack_direction` từ meta**: `PossessionDataset` đang đọc `attack_direction` từ `meta`; Phase 3.4 phải tự suy ra từ dữ liệu thật.
+- **Accuracy synthetic 84%**: con số này là do chỉnh độ khó, không phải kết quả khoa học.
+- **Test set**: không dùng test để chọn cấu hình.
+
 ## Notes
 - Synthetic data results must be clearly labeled as "SYNTHETIC - not for reporting"
 - All config values dependent on Stage 2 are marked with # TODO(STAGE2):
