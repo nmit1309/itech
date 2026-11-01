@@ -8,6 +8,11 @@ epochs: 20
 patience: 5        # Early stopping: epochs without improvement of val macro-F1
 min_delta: 0.001   # Early stopping: smallest change that counts as an improvement
 
+# Epoch selection, early stopping and LR schedule follow this validation metric:
+# macro-F1 after shuffling player order within each team
+selection_metric: val_macro_f1_shuffled
+shuffle_seed: 2024  # Fixed, so every epoch and every model sees the same shuffle
+
 # Optimization
 optimizer: adam
 # Write floats with a dot: PyYAML reads 1e-4 as a string

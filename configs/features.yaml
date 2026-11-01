@@ -1,52 +1,36 @@
-# Feature configuration
+# Permutation-invariant features, computed from the trajectory only (never from meta or T)
 # TODO(STAGE2): Define actual feature names and calculations
 
-# Handcrafted features (to be computed from trajectory data)
-handcrafted_features:
-  # Ball-handler to screener distance (for pick-and-roll)
-  ball_handler_screener_distance:
-    enabled: true
-    description: "Distance between ball handler and potential screener"
+# Frame rate of the trajectories
+fps: 5  # TODO(STAGE2): must match the real data pipeline
 
-  # Player speed and acceleration
-  player_speed:
-    enabled: true
-    description: "Average speed of players"
+# Per-frame features for sequence models: scales that bring values near [-1, 1]
+position_scale_ft: 47.0
+speed_scale_ft_s: 30.0
 
-  # Team spread/spacing
-  team_spread:
-    enabled: true
-    description: "Convex hull area of offensive players"
+# Per-possession features for tabular models (XGBoost, logreg), aggregated over time.
+# "nearest" is the offensive player closest to the ball at that frame.
+possession_features:
+  - ball_speed_mean
+  - ball_speed_max
+  - ball_speed_std
+  - ball_path_length
+  - nearest_player_speed_mean
+  - nearest_player_speed_max
+  - nearest_player_speed_std
+  - offense_min_pair_distance_mean
+  - offense_min_pair_distance_min
+  - offense_min_pair_distance_std
+  - nearest_defender_distance_mean
+  - nearest_defender_distance_min
+  - nearest_defender_distance_std
+  - offense_hull_area_mean
+  - offense_hull_area_max
+  - offense_hull_area_std
+  - offense_spread_mean
+  - offense_spread_max
+  - offense_spread_std
+  - ball_longitudinal_displacement
+  - nearest_player_switches
 
-  # Ball movement
-  ball_velocity:
-    enabled: true
-    description: "Velocity of the ball"
-
-  # Pass frequency
-  pass_frequency:
-    enabled: true
-    description: "Number of passes per possession"
-
-  # Player movement statistics
-  movement_variance:
-    enabled: true
-    description: "Variance in player movement patterns"
-
-# Sequence features (raw or processed trajectory data)
-sequence_features:
-  raw_coordinates:
-    enabled: true
-    description: "Raw x, y coordinates normalized to court dimensions"
-
-  velocity_coordinates:
-    enabled: true
-    description: "Velocity features derived from coordinates"
-
-  relative_coordinates:
-    enabled: true
-    description: "Coordinates relative to ball handler or team centroid"
-
-# Feature processing
-normalize_features: true
 feature_selection_method: none  # TODO(STAGE2): Consider mutual information, etc.

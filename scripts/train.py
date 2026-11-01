@@ -10,6 +10,7 @@ from pathlib import Path
 
 from smartcoach.config import load_config
 from smartcoach.data.dataset import load_data_config
+from smartcoach.models.registry import list_models
 from smartcoach.training.experiment import run_experiment
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +22,7 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
 
     parser = argparse.ArgumentParser(description="Train SmartCoach models")
-    parser.add_argument("--model", type=str, required=True, choices=["dummy"], help="Model type to train")
+    parser.add_argument("--model", type=str, required=True, choices=list_models(), help="Model type to train")
     parser.add_argument("--config", type=Path, default=REPO_ROOT / "configs" / "train.yaml",
                         help="Training configuration file")
     parser.add_argument("--data", type=Path, default=REPO_ROOT / "data" / "synthetic" / "possessions.pkl",

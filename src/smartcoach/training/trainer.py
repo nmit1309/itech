@@ -12,7 +12,7 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
-from smartcoach.data.augment import permute_players
+from smartcoach.data.augment import build_augmenter, permute_players
 from smartcoach.data.dataset import compute_class_weights
 from smartcoach.schema import TACTIC_CLASSES
 from smartcoach.training.callbacks import (
@@ -29,7 +29,27 @@ HISTORY_FILE = "metrics_history.csv"
 TEST_METRICS_FILE = "test_metrics.json"
 CONFUSION_MATRIX_FILE = "confusion_matrix.csv"
 HISTORY_COLUMNS = ["epoch", "train_loss", "val_loss", "val_acc", "val_macro_f1"]
+SHUFFLED_HISTORY_COLUMNS = ["val_acc_shuffled", "val_macro_f1_shuffled"]
 DEFAULT_SHUFFLE_SEED = 2024
+SELECTION_ORIGINAL = "val_macro_f1"
+SELECTION_SHUFFLED = "val_macro_f1_shuffled"
+
+
+def open_run_csv(run_dir: Path, filename: str, data_label: Optional[str]):
+    """Mở file CSV để ghi; dữ liệu synthetic có dòng nhãn cảnh báo ở đầu file."""
+    handle = open(run_dir / filename, "w", encoding="utf-8", newline="")
+    if data_label:
+        handle.write(f"# {data_label}\n")
+    return handle
+
+
+def write_confusion_matrix(run_dir: Path, metrics: Dict[str, Any], data_label: Optional[str]) -> None:
+    """Ghi confusion_matrix.csv (hàng = thật, cột = dự đoán)."""
+    with open_run_csv(run_dir, CONFUSION_MATRIX_FILE, data_label) as f:
+        writer = csv.writer(f)
+        writer.writerow(["true\\pred", *metrics["class_names"]])
+        for name, row in zip(metrics["class_names"], metrics["confusion_matrix"]):
+            writer.writerow([name, *row])
 
 
 def set_seed(seed: int) -> None:
@@ -86,6 +106,13 @@ class Trainer:
         self.class_weights = class_weights_from_train(train_loader.dataset).to(device)
         self.early_stopping = EarlyStopping(config["patience"], config["min_delta"])
         self.scheduler = self._build_scheduler()
+        self.selection_metric = config.get("selection_metric", SELECTION_ORIGINAL)
+        if self.selection_metric not in (SELECTION_ORIGINAL, SELECTION_SHUFFLED):
+            raise ValueError(f"Unknown selection_metric: {self.selection_metric}")
+        self.shuffle_seed = config.get("shuffle_seed", DEFAULT_SHUFFLE_SEED)
+        self.augmenter = build_augmenter(
+            config.get("model", {}).get("augmentation"), config.get("data", {}).get("normalize_mode", "-1_1")
+        )
         self.epoch = 0
         self.history: List[Dict[str, float]] = []
 
@@ -109,6 +136,8 @@ class Trainer:
         total_weight = 0.0
         for x, y, _lengths, mask, _context in self.train_loader:
             x, y, mask = x.to(self.device), y.to(self.device), mask.to(self.device)
+            if self.augmenter is not None:
+                x = self.augmenter(x)
             self.optimizer.zero_grad()
             loss = F.cross_entropy(self.model(x, mask), y, weight=self.class_weights)
             if not torch.isfinite(loss):
@@ -154,7 +183,9 @@ class Trainer:
         return result
 
     def validate(self) -> Dict[str, Any]:
-        """Đánh giá trên tập validation."""
+        """Đánh giá trên tập validation; đo thêm bản xáo khi chỉ số chọn model cần đến nó."""
+        if self.selection_metric == SELECTION_SHUFFLED:
+            return self.evaluate(self.val_loader, shuffle_seed=self.shuffle_seed)
         return self.evaluate(self.val_loader)
 
     def fit(self) -> List[Dict[str, float]]:
@@ -163,17 +194,21 @@ class Trainer:
             train_loss = self.train_epoch()
             val = self.validate()
             self.epoch += 1
-            macro_f1 = val["metrics"]["macro_f1"]
-            if self.scheduler is not None:
-                self.scheduler.step(macro_f1)
-            improved = self.early_stopping.step(macro_f1, self.epoch)
-            self.history.append({
+            row = {
                 "epoch": self.epoch,
                 "train_loss": train_loss,
                 "val_loss": val["loss"],
                 "val_acc": val["metrics"]["accuracy"],
-                "val_macro_f1": macro_f1,
-            })
+                "val_macro_f1": val["metrics"]["macro_f1"],
+            }
+            if self.selection_metric == SELECTION_SHUFFLED:
+                row["val_acc_shuffled"] = val["shuffled_metrics"]["accuracy"]
+                row["val_macro_f1_shuffled"] = val["shuffled_metrics"]["macro_f1"]
+            score = row[self.selection_metric]
+            if self.scheduler is not None:
+                self.scheduler.step(score)
+            improved = self.early_stopping.step(score, self.epoch)
+            self.history.append(row)
             self._write_history()
             if improved:
                 self._save(BEST_CHECKPOINT)
@@ -193,16 +228,12 @@ class Trainer:
             history=self.history,
         )
 
-    def _open_csv(self, filename: str):
-        """Mở file CSV để ghi; dữ liệu synthetic có dòng nhãn cảnh báo ở đầu file."""
-        handle = open(self.run_dir / filename, "w", encoding="utf-8", newline="")
-        if self.data_label:
-            handle.write(f"# {self.data_label}\n")
-        return handle
-
     def _write_history(self) -> None:
-        with self._open_csv(HISTORY_FILE) as f:
-            writer = csv.DictWriter(f, fieldnames=HISTORY_COLUMNS)
+        columns = HISTORY_COLUMNS
+        if self.selection_metric == SELECTION_SHUFFLED:
+            columns = HISTORY_COLUMNS + SHUFFLED_HISTORY_COLUMNS
+        with open_run_csv(self.run_dir, HISTORY_FILE, self.data_label) as f:
+            writer = csv.DictWriter(f, fieldnames=columns)
             writer.writeheader()
             writer.writerows(self.history)
 
@@ -226,29 +257,22 @@ class Trainer:
 
         best = load_checkpoint(self.run_dir / BEST_CHECKPOINT)
         self.model.load_state_dict(best["model_state"])
-        shuffle_seed = self.config.get("shuffle_seed", DEFAULT_SHUFFLE_SEED)
-        result = self.evaluate(self.test_loader, shuffle_seed=shuffle_seed)
+        result = self.evaluate(self.test_loader, shuffle_seed=self.shuffle_seed)
 
         metrics = result["metrics"]
         payload = {
             "data_label": self.data_label,
             "seed": self.seed,
             "best_epoch": best["epoch"],
+            "selection_metric": self.selection_metric,
             "best_val_macro_f1": best["best_metric"],
             "test_loss": result["loss"],
-            "shuffle_seed": shuffle_seed,
+            "shuffle_seed": self.shuffle_seed,
             "shuffled_accuracy": result["shuffled_metrics"]["accuracy"],
             "shuffled_macro_f1": result["shuffled_metrics"]["macro_f1"],
             **metrics,
         }
-        self._write_confusion_matrix(metrics)
+        write_confusion_matrix(self.run_dir, metrics, self.data_label)
         with open(test_path, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, indent=2)
         return payload
-
-    def _write_confusion_matrix(self, metrics: Dict[str, Any]) -> None:
-        with self._open_csv(CONFUSION_MATRIX_FILE) as f:
-            writer = csv.writer(f)
-            writer.writerow(["true\\pred", *metrics["class_names"]])
-            for name, row in zip(metrics["class_names"], metrics["confusion_matrix"]):
-                writer.writerow([name, *row])

@@ -9,6 +9,15 @@ description = "SmartCoach AI: Basketball tactic recommendation system"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
+# torch is installed separately, see requirements.txt
+dependencies = [
+  "scikit-learn>=1.4.0",
+  "xgboost>=2.0.0",
+  "pandas>=2.1.0",
+  "numpy>=1.24.0",
+  "pyyaml>=6.0",
+  "pydantic>=2.5.0",
+]
 authors = [
   {name = "Vy Nguyen", email = "vy.nguyen@example.com"}
 ]

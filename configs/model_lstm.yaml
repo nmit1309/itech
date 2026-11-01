@@ -1,17 +1,14 @@
-# LSTM model configuration
+# LSTM model configuration; input is the per-frame features of src/smartcoach/features/sequence.py
 # TODO(STAGE2): Tune hyperparameters based on validation performance
 
 model_type: lstm
 
-# Architecture parameters
-input_size: 22  # 11 entities * 2 coordinates (x, y)
-hidden_size: 128
+hidden_size: 64
 num_layers: 2
-dropout: 0.3
-bidirectional: true
+dropout: 0.2
+bidirectional: false
 
-# Output
-num_classes: 4  # pick_and_roll, isolation, motion_offense, fast_break
-
-# Training will override these from train.yaml
-sequence_length: 30  # Will be padded to this length
+# Train only. The input features are already invariant, so permute_players has no effect here.
+augmentation:
+  permute_players: false
+  flip_court_prob: 0.0

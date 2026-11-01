@@ -1,0 +1,13 @@
+# XGBoost on per-possession features
+# TODO(STAGE2): Tune hyperparameters based on validation performance
+
+model_type: xgboost
+
+n_estimators: 300
+early_stopping_rounds: 30  # On val macro-F1 of the shuffled copy
+learning_rate: 0.1
+max_depth: 4
+subsample: 0.8
+colsample_bytree: 0.8
+reg_lambda: 1.0
+n_jobs: 4

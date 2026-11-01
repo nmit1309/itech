@@ -1,6 +1,7 @@
 """Đo độ nhạy của một run với thứ tự cầu thủ trong mỗi đội."""
 
 import json
+import pickle
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -10,14 +11,12 @@ from torch.utils.data import DataLoader
 
 from smartcoach.data.augment import permute_players
 from smartcoach.data.dataset import PossessionDataset, collate_fn, split_by_game
+from smartcoach.features.handcrafted import possession_labels, possession_matrix
+from smartcoach.models.registry import build_model, is_tabular
 from smartcoach.training.callbacks import load_checkpoint
-from smartcoach.training.experiment import (
-    CONFIG_SNAPSHOT_FILE,
-    _file_sha256,
-    _load_possessions,
-    build_model,
-)
+from smartcoach.training.experiment import CONFIG_SNAPSHOT_FILE, _file_sha256, _load_possessions
 from smartcoach.training.metrics import compute_metrics
+from smartcoach.training.tabular import MODEL_FILE
 from smartcoach.training.trainer import BEST_CHECKPOINT, DEFAULT_SHUFFLE_SEED, TEST_METRICS_FILE
 
 ALLOWED_SPLITS = ("val", "test")
@@ -57,16 +56,28 @@ def _val_result(run_dir: Path, snapshot: Dict[str, Any]) -> Dict[str, Any]:
     _, val_set, _ = split_by_game(
         _load_possessions(data_path), ratios=tuple(snapshot["data"]["ratios"]), seed=snapshot["data"]["split_seed"]
     )
+    seed = snapshot.get("shuffle_seed", DEFAULT_SHUFFLE_SEED)
+    if is_tabular(snapshot["model_name"]):
+        with open(run_dir / MODEL_FILE, "rb") as f:
+            model = pickle.load(f)
+        y_val = possession_labels(val_set)
+        original = compute_metrics(y_val, model.predict(possession_matrix(val_set, snapshot["features"])))
+        shuffled = compute_metrics(
+            y_val, model.predict(possession_matrix(val_set, snapshot["features"], shuffle_seed=seed))
+        )
+        return _result("val", snapshot["data_label"], seed, original, shuffled)
+
     loader = DataLoader(
         PossessionDataset(val_set, normalize_mode=snapshot["data"]["normalize_mode"]),
         batch_size=snapshot["batch_size"],
         collate_fn=collate_fn,
     )
-    model = build_model(snapshot["model_name"], snapshot["model"])
+    model = build_model(
+        snapshot["model_name"], snapshot["model"], snapshot.get("features"), snapshot["data"]["normalize_mode"]
+    )
     model.load_state_dict(load_checkpoint(run_dir / BEST_CHECKPOINT)["model_state"])
     model.eval()
 
-    seed = snapshot.get("shuffle_seed", DEFAULT_SHUFFLE_SEED)
     generator = torch.Generator().manual_seed(seed)
     y_true: List[int] = []
     y_pred: List[int] = []

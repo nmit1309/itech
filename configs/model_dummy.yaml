@@ -2,3 +2,8 @@
 
 model_type: dummy
 hidden_size: 16
+
+# Stays off: dummy is the reference that shows what depending on player order costs
+augmentation:
+  permute_players: false
+  flip_court_prob: 0.0

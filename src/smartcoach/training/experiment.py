@@ -4,6 +4,7 @@ import hashlib
 import pickle
 import shutil
 import subprocess
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -13,8 +14,9 @@ import yaml
 from torch.utils.data import DataLoader
 
 from smartcoach.data.dataset import PossessionDataset, collate_fn, split_by_game
-from smartcoach.models.dummy import DummyMLP
-from smartcoach.schema import LabelSource, Possession, TACTIC_CLASSES
+from smartcoach.features.sequence import load_feature_config
+from smartcoach.models.registry import build_model, count_parameters, is_tabular
+from smartcoach.schema import LabelSource, Possession
 from smartcoach.training.callbacks import load_checkpoint
 from smartcoach.training.trainer import (
     LAST_CHECKPOINT,
@@ -30,13 +32,6 @@ CONFIG_SNAPSHOT_FILE = "config_snapshot.yaml"
 GIT_COMMIT_FILE = "git_commit.txt"
 # epochs says how far an interrupted run should go; the data itself is compared by hash
 RESUMABLE_KEYS = {"epochs", "data_path"}
-
-
-def build_model(model_name: str, model_config: Dict[str, Any]) -> torch.nn.Module:
-    """Tạo model theo tên. Registry đầy đủ thuộc Phase 3.3."""
-    if model_name == "dummy":
-        return DummyMLP(hidden_size=model_config["hidden_size"], num_classes=len(TACTIC_CLASSES))
-    raise ValueError(f"Unknown model: {model_name}")
 
 
 def _load_possessions(data_path: Path) -> List[Possession]:
@@ -74,9 +69,17 @@ def _write_snapshot(run_dir: Path, config: Dict[str, Any]) -> None:
 
 
 def _create_run_dir(save_dir: str | Path, model_name: str) -> Path:
-    run_dir = REPO_ROOT / save_dir / f"{datetime.now():%Y%m%d_%H%M%S}_{model_name}"
-    run_dir.mkdir(parents=True, exist_ok=False)
-    return run_dir
+    """Tên theo giây; hai run nhanh trong cùng một giây được thêm số thứ tự trước tên model."""
+    stamp = f"{datetime.now():%Y%m%d_%H%M%S}"
+    run_dir = REPO_ROOT / save_dir / f"{stamp}_{model_name}"
+    attempt = 1
+    while True:
+        try:
+            run_dir.mkdir(parents=True, exist_ok=False)
+            return run_dir
+        except FileExistsError:
+            attempt += 1
+            run_dir = REPO_ROOT / save_dir / f"{stamp}_{attempt}_{model_name}"
 
 
 def _check_resume_compatible(saved: Dict[str, Any], requested: Dict[str, Any]) -> None:
@@ -88,6 +91,44 @@ def _check_resume_compatible(saved: Dict[str, Any], requested: Dict[str, Any]) -
     if differences:
         details = "; ".join(f"{k}: {saved.get(k)!r} != {requested.get(k)!r}" for k in differences)
         raise ValueError(f"Cannot resume, settings differ from the checkpoint: {details}")
+
+
+def build_run_config(
+    model_name: str,
+    train_config: Dict[str, Any],
+    model_config: Dict[str, Any],
+    data_config: Dict[str, Any],
+    data_path: Path,
+    possessions: List[Possession],
+    seed: Optional[int],
+) -> Dict[str, Any]:
+    """Gộp mọi thiết lập của một run; đây là nội dung của config_snapshot.yaml."""
+    is_synthetic = any(p.label_source == LabelSource.synthetic for p in possessions)
+    return {
+        **train_config,
+        "seed": train_config["seed"] if seed is None else seed,
+        "model_name": model_name,
+        "model": model_config,
+        "features": load_feature_config(),
+        "data_label": SYNTHETIC_LABEL if is_synthetic else None,
+        "data_path": str(data_path),
+        "data": {
+            "sha256": _file_sha256(data_path),
+            "ratios": [data_config["train_ratio"], data_config["val_ratio"], data_config["test_ratio"]],
+            "split_seed": data_config["seed"],
+            "normalize_mode": data_config["normalize_mode"],
+            "num_workers": data_config["num_workers"],
+            "pin_memory": data_config["pin_memory"],
+        },
+    }
+
+
+def start_run_dir(config: Dict[str, Any]) -> Path:
+    """Tạo thư mục run mới, ghi commit hiện tại và config_snapshot.yaml."""
+    run_dir = _create_run_dir(config["save_dir"], config["model_name"])
+    (run_dir / GIT_COMMIT_FILE).write_text(_git_description() + "\n", encoding="utf-8")
+    _write_snapshot(run_dir, config)
+    return run_dir
 
 
 def _make_loader(possessions: List[Possession], config: Dict[str, Any], shuffle: bool) -> DataLoader:
@@ -127,28 +168,19 @@ def run_experiment(
         resume: last.pt/best.pt hoặc thư mục run. Chỉ tiếp tục được run chưa đánh giá test.
 
     Returns:
-        Dict tóm tắt gồm run_dir, device, số epoch, dừng sớm, epoch tốt nhất, chỉ số test.
+        Dict tóm tắt gồm run_dir, device, số epoch, dừng sớm, epoch tốt nhất, chỉ số test
+        (gốc và sau xáo), số tham số, thời gian train.
     """
+    if is_tabular(model_name):
+        if resume is not None:
+            raise ValueError(f"Model {model_name} trains in one go and cannot be resumed")
+        from smartcoach.training.tabular import run_tabular_experiment  # tabular.py imports this module
+
+        return run_tabular_experiment(model_name, train_config, model_config, data_config, data_path, seed)
+
     data_path = Path(data_path)
     possessions = _load_possessions(data_path)
-    is_synthetic = any(p.label_source == LabelSource.synthetic for p in possessions)
-
-    config = {
-        **train_config,
-        "seed": train_config["seed"] if seed is None else seed,
-        "model_name": model_name,
-        "model": model_config,
-        "data_label": SYNTHETIC_LABEL if is_synthetic else None,
-        "data_path": str(data_path),
-        "data": {
-            "sha256": _file_sha256(data_path),
-            "ratios": [data_config["train_ratio"], data_config["val_ratio"], data_config["test_ratio"]],
-            "split_seed": data_config["seed"],
-            "normalize_mode": data_config["normalize_mode"],
-            "num_workers": data_config["num_workers"],
-            "pin_memory": data_config["pin_memory"],
-        },
-    }
+    config = build_run_config(model_name, train_config, model_config, data_config, data_path, possessions, seed)
 
     checkpoint = None
     if resume is not None:
@@ -166,18 +198,17 @@ def run_experiment(
         possessions, ratios=tuple(config["data"]["ratios"]), seed=config["data"]["split_seed"]
     )
     device = resolve_device(config["device"])
-    model = build_model(model_name, model_config)
+    model = build_model(model_name, model_config, config["features"], config["data"]["normalize_mode"], config["seed"])
     if config["optimizer"] != "adam":
         raise ValueError(f"Unsupported optimizer: {config['optimizer']}")
     optimizer = torch.optim.Adam(model.parameters(), lr=config["lr"], weight_decay=config["weight_decay"])
 
     if checkpoint is None:
-        run_dir = _create_run_dir(config["save_dir"], model_name)
-        (run_dir / GIT_COMMIT_FILE).write_text(_git_description() + "\n", encoding="utf-8")
+        run_dir = start_run_dir(config)
     else:
         with open(run_dir / GIT_COMMIT_FILE, "a", encoding="utf-8") as f:
             f.write(f"resumed at epoch {checkpoint['epoch']}: {_git_description()}\n")
-    _write_snapshot(run_dir, config)
+        _write_snapshot(run_dir, config)
 
     trainer = Trainer(
         model=model,
@@ -192,7 +223,9 @@ def run_experiment(
     if checkpoint is not None:
         trainer.resume(checkpoint)
 
+    started = time.perf_counter()
     trainer.fit()
+    train_seconds = time.perf_counter() - started
     test_metrics = trainer.test()
     return {
         "run_dir": run_dir,
@@ -203,5 +236,9 @@ def run_experiment(
         "best_val_macro_f1": test_metrics["best_val_macro_f1"],
         "test_accuracy": test_metrics["accuracy"],
         "test_macro_f1": test_metrics["macro_f1"],
+        "test_shuffled_accuracy": test_metrics["shuffled_accuracy"],
+        "test_shuffled_macro_f1": test_metrics["shuffled_macro_f1"],
+        "num_parameters": count_parameters(model),
+        "train_seconds": train_seconds,
         "data_label": config["data_label"],
     }
