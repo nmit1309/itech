@@ -3,35 +3,29 @@
 
 # Training parameters
 batch_size: 32
-learning_rate: 0.001
-epochs: 100
-patience: 10  # Early stopping patience
+lr: 0.001
+epochs: 20
+patience: 5        # Early stopping: epochs without improvement of val macro-F1
+min_delta: 0.001   # Early stopping: smallest change that counts as an improvement
 
 # Optimization
 optimizer: adam
-weight_decay: 1e-4
-gradient_clip_val: 1.0
+# Write floats with a dot: PyYAML reads 1e-4 as a string
+weight_decay: 1.0e-4
+grad_clip: 1.0     # Max gradient norm; 0 disables clipping
 
-# Loss function
-loss_function: cross_entropy
-class_weights: auto  # Will be computed automatically from training data
-
-# Metrics to track
-metrics: [accuracy, precision, recall, f1]
-average: macro  # For precision, recall, f1
+# ReduceLROnPlateau on val macro-F1
+scheduler:
+  enabled: true
+  factor: 0.5
+  patience: 2
+  min_lr: 1.0e-5
 
 # Device configuration (auto: use CUDA if available, otherwise CPU)
 device: auto
 
-# Random seeds
+# Random seed
 seed: 42
-deterministic: true
 
-# Checkpointing
+# Runs are written to <save_dir>/<YYYYmmdd_HHMMSS>_<model>/, relative to the repository root
 save_dir: runs/
-save_top_k: 3
-monitor: val_f1  # Metric to monitor for best model
-mode: max
-
-# Logging
-log_every_n_steps: 50

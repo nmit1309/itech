@@ -10,10 +10,11 @@
 - hoopR (event/play-by-play) 
 - Basketball Strategy Dataset
 
-**Current Status**: Phase 3.1 - Synthetic data + Dataset ✅ COMPLETED
+**Current Status**: Phase 3.2 - Training framework ✅ COMPLETED (chờ duyệt)
 - Phase 2 (model research, feature definition, label specification) NOT completed
 - Building "foundation layer" first - everything depends on Stage 2 for placeholder configuration
-- Next phase: 3.2 - Training framework
+- Next phase: 3.3 - Models (chưa bắt đầu)
+- Train: `python scripts/train.py --model dummy --config configs/train.yaml --data data/synthetic/possessions.pkl --seed 42` (SYNTHETIC - not for reporting)
 - Check Phase 3.1 data with `python scripts/sanity_check.py` (T distribution, split report, TRAIN/TEST accuracy; SYNTHETIC - not for reporting)
 - Phase 4 (later): Context-aware tactic recommendations + LLM explanations
 
@@ -21,14 +22,14 @@
 ```
 smartcoach-model/
   CLAUDE.md, README.md, requirements.txt, pyproject.toml
-  configs/        (data.yaml, features.yaml, model_lstm.yaml, model_cnnlstm.yaml, train.yaml)
+  configs/        (data.yaml, features.yaml, model_dummy.yaml, model_lstm.yaml, model_cnnlstm.yaml, train.yaml)
   data/           (raw/, interim/, processed/, synthetic/)
   src/smartcoach/
     schema.py        (Pydantic: Possession, TrackingFrame, TacticLabel, PredictionResult, Context)
     data/            (synthetic.py, sportvu_parser.py, possession_splitter.py, weak_labeler.py, dataset.py)
     features/        (handcrafted.py, sequence.py)
-    models/          (base.py, registry.py, baseline_xgb.py, lstm.py, cnn_lstm.py)
-    training/        (trainer.py, metrics.py, callbacks.py)
+    models/          (dummy.py, base.py, registry.py, baseline_xgb.py, lstm.py, cnn_lstm.py)
+    training/        (trainer.py, metrics.py, callbacks.py, experiment.py)
     evaluation/      (report.py, confusion.py, error_analysis.py)
     inference/       (predictor.py)
     advisor/         (rules.py, explainer.py)   # Foundation for Phase 4
@@ -104,7 +105,7 @@ pytest -q
 |-------|-----------|--------|
 | 3.0 | Foundation: repo, venv, structure, config, schema, CLAUDE.md, README, pytest | ✅ Complete |
 | 3.1 | Synthetic data + Dataset: possession generation, Dataset/DataLoader, normalization, padding/masking | ✅ Complete |
-| 3.2 | Training framework: Trainer class, train/val/test split, class weights, early stopping, metrics | ⏳ Pending |
+| 3.2 | Training framework: Trainer class, train/val/test split, class weights, early stopping, metrics | ✅ Complete (chờ duyệt) |
 | 3.3 | Models: BaseModel interface, registry, baseline XGBoost, LSTM, CNN-LSTM, run on synthetic data | ⏳ Pending |
 | 3.4 | Real data pipeline: SportVU parser, possession splitter, weak labeler, export for manual labeling | ⏳ Pending |
 | 3.5 | Training & comparison: train/evaluate scripts, comparison table, error analysis | ⏳ Pending |
@@ -125,10 +126,11 @@ pytest -q
 ./configs/train.yaml:# TODO(STAGE2): Adjust based on actual data and experiments
 
 ## Rủi ro đã biết
-- **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. Phase 3.3 phải có augmentation hoán vị thứ tự cầu thủ và đo accuracy khi xáo trộn.
+- **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. Phase 3.3 phải có augmentation hoán vị thứ tự cầu thủ và đo accuracy khi xáo trộn. **Đã đo ở 3.2 (SYNTHETIC - không dùng cho báo cáo)**: model dummy đạt val accuracy 96,5%, giảm còn 70,5% khi xáo thứ tự cầu thủ trong mỗi đội, tức model đang khai thác quy ước này.
 - **`attack_direction` từ meta**: `PossessionDataset` đang đọc `attack_direction` từ `meta`; Phase 3.4 phải tự suy ra từ dữ liệu thật.
 - **Accuracy synthetic 84%**: con số này là do chỉnh độ khó, không phải kết quả khoa học.
-- **Test set**: không dùng test để chọn cấu hình.
+- **Test set**: không dùng test để chọn cấu hình. Mỗi run chỉ đánh giá test một lần; run đã có `test_metrics.json` không resume được, muốn train thêm thì tạo run mới.
+- **Giá trị float trong YAML**: phải viết có dấu chấm (`1.0e-4`); PyYAML đọc `1e-4` thành chuỗi.
 
 ## Notes
 - Synthetic data results must be clearly labeled as "SYNTHETIC - not for reporting"

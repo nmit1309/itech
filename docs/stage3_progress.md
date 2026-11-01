@@ -1,6 +1,6 @@
 # SmartCoach AI: Tóm tắt tiến độ Giai đoạn 3
 
-*Cập nhật: 26/10/2026. Đề tài: "SmartCoach AI: Mô hình hỗ trợ đề xuất chiến thuật bóng rổ dựa trên dữ liệu và trí tuệ nhân tạo" (We-iTech Innovators, Khoa CN&KHDL, ĐH Ngoại thương).*
+*Cập nhật: 01/11/2026. Đề tài: "SmartCoach AI: Mô hình hỗ trợ đề xuất chiến thuật bóng rổ dựa trên dữ liệu và trí tuệ nhân tạo" (We-iTech Innovators, Khoa CN&KHDL, ĐH Ngoại thương).*
 
 ---
 
@@ -18,7 +18,7 @@
 |---|---|---|---|
 | 3.0 | Repo, môi trường, config, schema, CLAUDE.md, README, pytest | Không | Hoàn thành |
 | 3.1 | Synthetic data, Dataset/DataLoader, split theo game | Không | **Hoàn thành, đã duyệt (commit 88dcc67)** |
-| 3.2 | Training framework: trainer, metrics, early stopping, checkpoint | Không | Chưa bắt đầu |
+| 3.2 | Training framework: trainer, metrics, early stopping, checkpoint | Không | **Hoàn thành, chờ duyệt** |
 | 3.3 | Baseline XGBoost, LSTM, CNN-LSTM, model registry | Một phần | Chưa bắt đầu |
 | 3.4 | Pipeline dữ liệu thật: parser SportVU, tách possession, weak labeler, xuất tập gán nhãn tay | Có | Chưa bắt đầu |
 | 3.5 | Huấn luyện, so sánh, error analysis | Có | Chưa bắt đầu |
@@ -58,6 +58,21 @@
  [  4   4 570   1]
  [  8   1  11 228]]
 ```
+
+### Phase 3.2: Training framework (Hoàn thành, chờ duyệt)
+
+Đã tạo: `training/metrics.py`, `training/callbacks.py`, `training/trainer.py`, `training/experiment.py`, `models/dummy.py`, `configs/model_dummy.yaml`, `tests/test_training.py`; viết lại `scripts/train.py`; mở rộng `configs/train.yaml`.
+
+Quyết định:
+- Chia train/val/test dùng `seed` trong `configs/data.yaml`, không dùng `--seed`, để đổi seed huấn luyện không đổi tập test.
+- Macro-F1 tính trên cả 4 lớp cố định; lớp vắng mặt được tính là 0.
+- Checkpoint nạp với `weights_only=True`. Ngoài các trường yêu cầu còn lưu trạng thái early stopping và lịch sử, vì thiếu chúng thì resume không khớp.
+- `--resume` chỉ dùng cho run bị ngắt (chưa có `test_metrics.json`). Khác config, model, seed hoặc hash dữ liệu thì từ chối; riêng `epochs` được phép đổi.
+- `configs/train.yaml`: đổi `learning_rate` thành `lr`, `gradient_clip_val` thành `grad_clip`; `epochs` từ 100 xuống 20, `patience` từ 10 xuống 5 cho CPU; bỏ các khóa không được đọc (`save_top_k`, `metrics`, `average`, `loss_function`, `class_weights`, `deterministic`, `monitor`, `mode`, `log_every_n_steps`).
+
+Xác minh: resume 2+2 và chạy liên tục 4 epoch khớp bit-exact trên CPU; cùng seed cho output giống hệt giữa hai tiến trình. Chưa kiểm trên GPU vì máy không có.
+
+**Kết quả dummy (SYNTHETIC - không dùng cho báo cáo):** val accuracy 96,5% (epoch tốt nhất), giảm còn 70,5% khi xáo thứ tự cầu thủ trong mỗi đội. Model dummy đang khai thác quy ước thực thể của synthetic (0 = ball-handler, 1 = screener), nên con số này không nói lên chất lượng model. Phase 3.3 phải xử lý bằng augmentation hoán vị và đo accuracy khi xáo trộn.
 
 ## 4. Vấn đề còn mở của Phase 3.1
 
@@ -100,7 +115,7 @@ Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
 
 ## 7. Bước tiếp theo
 
-1. Nhận báo cáo sửa lỗi 3.1 và đối chiếu với điều kiện duyệt ở mục 4.
-2. Khi 3.1 được duyệt: viết prompt Phase 3.2 (training framework: Trainer, metrics, early stopping, checkpoint, class weights, lưu kết quả vào `runs/<timestamp>/`).
+1. Duyệt báo cáo Phase 3.2.
+2. Khi 3.2 được duyệt: viết prompt Phase 3.3 (model registry, XGBoost, LSTM, CNN-LSTM, augmentation hoán vị thứ tự cầu thủ).
 3. Song song (việc nhóm phải tự làm): tải dữ liệu SportVU gốc nếu cần, gán nhãn tay tập kiểm chứng, chốt định nghĩa nhãn cùng phần Nội dung 1/2.
 4. Khi có kết quả Stage 2: lưu vào `docs/stage2_findings.md` và yêu cầu Claude local giải quyết toàn bộ `TODO(STAGE2)`.

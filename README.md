@@ -23,7 +23,7 @@ Next phases will implement synthetic data generation, model training, and evalua
 - ✅ Basic test suite
 - ✅ Synthetic data generation (Phase 3.1)
 - ⏳ Model implementations (LSTM, CNN-LSTM, XGBoost baseline) (Phase 3.3)
-- ⏳ Training framework (Phase 3.2)
+- ✅ Training framework (Phase 3.2)
 - ⏳ Evaluation and comparison tools (Phase 3.5)
 - ⏳ Streamlit interface for visualization (Phase 3.6)
 
@@ -121,6 +121,7 @@ All configuration files are in the `configs/` directory:
 - `features.yaml`: Feature definitions and toggles
 - `model_lstm.yaml`: LSTM architecture hyperparameters
 - `model_cnnlstm.yaml`: CNN-LSTM architecture hyperparameters  
+- `model_dummy.yaml`: Dummy model for framework testing
 - `train.yaml`: Training parameters (batch size, learning rate, etc.)
 
 ## Usage
@@ -131,6 +132,30 @@ After completing subsequent phases, you'll be able to:
 3. Evaluate model performance
 4. Run inference on possessions
 5. Launch Streamlit interface for visualization
+
+## Huấn luyện (Phase 3.2)
+Chạy trong thư mục `smartcoach-model`, đã activate venv. Hiện chỉ có model `dummy` để kiểm thử framework; mọi kết quả trên synthetic đều là "SYNTHETIC - không dùng cho báo cáo".
+
+```bash
+python scripts/make_synthetic.py
+python scripts/train.py --model dummy --config configs/train.yaml --data data/synthetic/possessions.pkl --seed 42
+```
+
+Kết quả nằm trong `runs/<YYYYmmdd_HHMMSS>_<model>/`:
+
+| File | Nội dung |
+|---|---|
+| `config_snapshot.yaml` | Toàn bộ cấu hình của run, kèm hash dữ liệu |
+| `metrics_history.csv` | `train_loss`, `val_loss`, `val_acc`, `val_macro_f1` theo epoch |
+| `best.pt`, `last.pt` | Checkpoint tốt nhất theo val macro-F1 và mới nhất, có trạng thái RNG |
+| `test_metrics.json`, `confusion_matrix.csv` | Kết quả test, đánh giá đúng một lần bằng `best.pt` |
+| `git_commit.txt` | Commit của code (`-dirty` nếu có thay đổi chưa commit) |
+
+File CSV của dữ liệu synthetic có dòng cảnh báo bắt đầu bằng `#` ở đầu file; đọc bằng `pandas.read_csv(path, comment="#")`.
+
+Tiếp tục run bị ngắt: thêm `--resume runs/<run>/last.pt` với cùng config và dữ liệu. Run đã đánh giá test không resume được, vì sẽ làm test bị đọc lần hai; muốn train thêm thì tạo run mới.
+
+Trong `configs/train.yaml`, số thực phải viết có dấu chấm (`1.0e-4`), vì PyYAML đọc `1e-4` thành chuỗi.
 
 ## Development
 - **Testing**: Run `pytest -q` to execute test suite

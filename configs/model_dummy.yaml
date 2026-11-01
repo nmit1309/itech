@@ -1,0 +1,4 @@
+# Dummy model configuration, only for testing the training framework
+
+model_type: dummy
+hidden_size: 16

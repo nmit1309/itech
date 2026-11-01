@@ -1,49 +1,53 @@
-"""Script to train SmartCoach models.
+"""Huấn luyện model SmartCoach và in tóm tắt cuối.
 
-Placeholder for Phase 3.2 implementation.
+Ví dụ: python scripts/train.py --model dummy --config configs/train.yaml --data data/synthetic/possessions.pkl --seed 42
+Tiếp tục run bị ngắt: thêm --resume runs/<run>/last.pt
 """
 
 import argparse
 import sys
 from pathlib import Path
 
-def main():
-    """Train SmartCoach models."""
-    parser = argparse.ArgumentParser(description="Train SmartCoach models")
-    parser.add_argument("--model", type=str, required=True,
-                       choices=["xgboost", "lstm", "cnn_lstm"],
-                       help="Model type to train")
-    parser.add_argument("--config", type=str, default="configs/train.yaml",
-                       help="Training configuration file")
-    parser.add_argument("--data-dir", type=str, default="data/processed/",
-                       help="Directory containing processed data")
-    parser.add_argument("--output-dir", type=str, default="runs/",
-                       help="Directory to save models and logs")
-    parser.add_argument("--seed", type=int, default=42,
-                       help="Random seed")
+from smartcoach.config import load_config
+from smartcoach.data.dataset import load_data_config
+from smartcoach.training.experiment import run_experiment
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def main() -> None:
+    """Đọc tham số dòng lệnh, chạy huấn luyện, in tóm tắt."""
+    # The summary contains Vietnamese text; Windows consoles may default to a legacy codepage
+    sys.stdout.reconfigure(encoding="utf-8")
+
+    parser = argparse.ArgumentParser(description="Train SmartCoach models")
+    parser.add_argument("--model", type=str, required=True, choices=["dummy"], help="Model type to train")
+    parser.add_argument("--config", type=Path, default=REPO_ROOT / "configs" / "train.yaml",
+                        help="Training configuration file")
+    parser.add_argument("--data", type=Path, default=REPO_ROOT / "data" / "synthetic" / "possessions.pkl",
+                        help="Pickle file holding a list of Possession")
+    parser.add_argument("--seed", type=int, default=None, help="Training seed (default: seed in the config)")
+    parser.add_argument("--resume", type=Path, default=None,
+                        help="Checkpoint or run directory of an interrupted run")
     args = parser.parse_args()
 
-    print("Training script placeholder")
-    print("This script will be implemented in Phase 3.2")
-    print(f"Would train {args.model} model with config {args.config}")
-    print(f"Using data from {args.data_dir}")
-    print(f"Saving output to {args.output_dir}")
+    summary = run_experiment(
+        model_name=args.model,
+        train_config=load_config(args.config),
+        model_config=load_config(args.config.parent / f"model_{args.model}.yaml"),
+        data_config=load_data_config(),
+        data_path=args.data,
+        seed=args.seed,
+        resume=args.resume,
+    )
 
-    # Create output directory if it doesn't exist
-    output_path = Path(args.output_dir)
-    output_path.mkdir(parents=True, exist_ok=True)
+    print("=== Training summary ===")
+    if summary["data_label"]:
+        print(summary["data_label"])
+    for key, value in summary.items():
+        if key != "data_label":
+            print(f"{key}: {value}")
 
-    # Create a placeholder file to indicate this was run
-    placeholder_file = output_path / f"train_placeholder_{args.model}.txt"
-    with open(placeholder_file, "w") as f:
-        f.write(f"Training run for {args.model} model\n")
-        f.write(f"Config: {args.config}\n")
-        f.write(f"Data directory: {args.data_dir}\n")
-        f.write(f"Seed: {args.seed}\n")
-        f.write("This is a placeholder - actual implementation coming in Phase 3.2\n")
-
-    print(f"Placeholder created at {placeholder_file}")
 
 if __name__ == "__main__":
     main()
