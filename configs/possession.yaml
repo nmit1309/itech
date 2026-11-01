@@ -4,10 +4,13 @@ extraction:
   archive_dir: ../NBA-Player-Movements-master/data/2016.NBA.Raw.SportVU.Game.Logs
   out_dir: data/real/raw
   manifest: docs/real_games_manifest.csv
-  n_games: 30
+  rejected_manifest: docs/real_games_rejected.csv
+  n_games: 60
   min_archive_mb: 1.0
-  max_total_gb: 20.0
-  max_total_hours: 2.0
+  max_total_gb: 10.0
+  max_total_minutes: 30
+  exclude_games: ["0021500050", "0021500052"]   # shot clock null on 100% of frames
+  max_shot_clock_null_ratio: 0.5
 
 possession:
   frame_ms: 40

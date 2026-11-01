@@ -21,8 +21,8 @@
 | 3.2 | Training framework: trainer, metrics, early stopping, checkpoint | Không | **Hoàn thành, đã duyệt** |
 | 3.3 | Baseline XGBoost, LSTM, CNN-LSTM, model registry | Một phần | **Hoàn thành, đã duyệt** |
 | 3.4a | Khảo sát dữ liệu thật (`docs/data_survey.md`) | Không | **Hoàn thành (44b6b08)** |
-| 3.4b | Pipeline dữ liệu thật: giải nén 30 trận, parser SportVU, tách possession, tensor, dataset | Không | **Hoàn thành, chờ duyệt** |
-| 3.4c | Weak labeler, xuất tập gán nhãn tay | Có | Chưa bắt đầu |
+| 3.4b | Pipeline dữ liệu thật: giải nén 30 trận, parser SportVU, tách possession, tensor, dataset | Không | **Hoàn thành**; đã chốt phương án A |
+| 3.4c | 60 trận, weak labeler, gói gán tay, import và kappa | Có | **Hoàn thành, chờ duyệt** |
 | 3.5 | Huấn luyện, so sánh, error analysis | Có | Chưa bắt đầu |
 | 3.6 | Predictor, app Streamlit, advisor rule-based, explainer (nền cho Giai đoạn 4) | Không | Chưa bắt đầu |
 
@@ -131,6 +131,42 @@ Mặc định chọn A vì tensor không có bước nhảy; đổi sang B đư�
 
 **Giới hạn:** JSON không có play-by-play, chỉ có `eventId`. Đầu đoạn gần ranh giới event trong 1 s ở 26,85%, mốc dịch +7 s là 23,99%, nên event gần như không dùng để kiểm chứng được. Đội tấn công và ranh giới possession chưa có ground truth.
 
+### Phase 3.4c: Weak labeler và gói gán tay (Hoàn thành, chờ duyệt)
+
+Đã tạo: `labeling/weak.py`, `labeling/annotation.py`, `labeling/report.py`, `configs/labeling.yaml`, `scripts/run_weak_labeler.py`, `scripts/export_annotation_pack.py`, `scripts/import_annotations.py`, `tests/test_weak_labeling.py`, `docs/label_definitions.md`, `docs/annotation_guide.md`, `docs/real_games_rejected.csv`. Đã sửa: `scripts/extract_real_games.py`, `scripts/build_real_possessions.py`, `configs/possession.yaml`, `data/dataset.py`, `requirements.txt`, `docs/real_games_manifest.csv`.
+
+**Dữ liệu:** 60 trận, mỗi đội 4 trận, mỗi tháng 15 trận; 6,24 GB, thêm 32 trận trong 4,0 phút. Giữ 28 trận cũ. Loại `0021500050`, `0021500052` theo yêu cầu; loại thêm 3 trận mới vì shot clock null: `0021500009` 50,40%, `0021500040` 100%, `0021500046` 100%. 60/60 trận có possession; shot clock null cao nhất 27,07% (`0021500042`). 15040 đoạn, 13603 ứng viên, **12089 possession dùng được** (88,87% ứng viên; phủ 84,55% thời gian trận). T: 10/58/111/150 (min/median/p95/max). Split seed 42: **42/9/9 trận, 8386/1904/1799 possession**, không trùng trận, mỗi split đủ 4 lớp.
+
+**Phân bố nhãn weak** (sha256 CSV `c8cd9b88...`, chạy hai lần giống hệt):
+
+| Nhãn | Số lượng | Tỉ lệ | Min/trung vị/max theo trận | Trung vị T |
+|---|---|---|---|---|
+| `pick_and_roll` | 3478 | 28,77% | 14,0/29,5/44,2% | 69 |
+| `motion_offense` | 2322 | 19,21% | 10,8/18,5/32,1% | 78 |
+| `fast_break` | 504 | 4,17% | 1,6/4,1/8,6% | 28 |
+| `isolation` | 346 | 2,86% | 0/2,7/9,1% | 48 |
+| `ambiguous` | 5439 | 44,99% | 31,5/44,9/61,9% | 46 |
+
+`ambiguous` gồm 5421 possession không luật nào kích hoạt (44,84%) và 18 do margin hoặc hòa (0,15%). Có 58 possession kích hoạt hai luật. Margin: 5421 bằng 0; 18 dưới 0,1; 40 trong 0,1–0,5; 6610 từ 0,5 trở lên. Lưu ý margin phần lớn lớn là do cấu trúc: thường chỉ một luật kích hoạt, và luật kích hoạt có điểm ít nhất 0,5, nên margin không phải độ tin cậy đã hiệu chỉnh.
+
+**T và đặc trưng:** eta²(T, nhãn) = 0,2063 trên 4 lớp rõ, 0,2598 khi tính cả `ambiguous`. eta² đặc trưng lớn nhất trên 4 lớp rõ: `nearest_player_speed_mean` 0,3829, `ball_speed_mean` 0,3165, `ball_path_length` 0,1911, `nearest_player_switches` 0,1826, `offense_min_pair_distance_min` 0,1792.
+
+**Circularity:** đầu vào luật có |Spearman| ≥ 0,5 với đặc trưng: `motion_offense.n_passes` ~ `nearest_player_switches` 0,808 và `ball_path_length`; `isolation.hold_share` ~ `nearest_player_switches` -0,674 và `ball_speed_std`; `isolation.off_ball_speed` ~ `nearest_player_speed_mean` 0,530; `motion_offense.n_moving` ~ `ball_longitudinal_displacement` 0,510. 14 đặc trưng cho ablation ở 3.5 được ghi trong `CLAUDE.md`.
+
+**Lớp lệch cực đoan: `isolation` 2,86% < 3%.** Không tự chỉnh. Số possession qua từng điều kiện: giữ bóng 6123, đồng đội xa 4810, đồng đội ít di chuyển 2723, không có khoảng chắn 7035, cả bốn 352. Phương án A: giữ nguyên, dùng class weight, đánh giá lớp này trên tập gán tay (val 47, test 41 possession weak). Phương án B: đổi "cách xa" từ 12 ft thành 10 ft nếu nhóm thấy hợp lý về hình học, được 3,94%.
+
+**Định nghĩa chưa chắc, đã đo cả hai:** pick-and-pop (A chỉ roll, đang dùng: `pick_and_roll` 28,77%, `motion_offense` 19,21%, `ambiguous` 44,99%; B thêm pop: 37,24%, 15,91%, 39,90%; đổi 8,54% nhãn). Đường chuyền tính theo số lần có Spearman với T 0,679; theo tần suất mỗi 10 s là 0,150.
+
+**Gói gán tay** (`data/real/annotation/`, gitignore, 43 MB): 250 possession từ 60 trận, mỗi trận 4–5. Theo nhóm T (2–6/6–12/12–18/18–30 s): 36/99/66/49. Nhãn weak trong mẫu: `ambiguous` 85, `pick_and_roll` 84, `motion_offense` 41, `isolation` 20, `fast_break` 20. Hoán đổi 31/250 possession để đạt sàn lớp hiếm. Chia: 50 chung, riêng A/B/C 67/67/66. PNG 36,8 s, GIF 5 fps 117,0 s.
+
+Quyết định:
+- Thêm `sheet_A/B/C.csv` ngoài `annotation_sheet.csv` vì import đọc 3 file và mỗi người phải biết mình gán dòng nào; pha chung và pha riêng trông như nhau.
+- `docs/annotation_guide.md` cố ý không nêu ngưỡng số, để nhãn tay không bị kéo theo luật.
+- `motion_offense` chỉ kích hoạt khi ba luật còn lại không kích hoạt, theo đề xuất, nên lớp này không bao giờ hòa với lớp khác.
+- `compare_weak_to_manual` tính `ambiguous` là sai trong accuracy, và báo riêng coverage cùng accuracy trên phần đã trả lời.
+
+Chưa làm: chưa có nhãn tay nên import chỉ chạy trên nhãn giả trong test; so nhãn weak với nhãn tay để lại cho 3.5; Trainer chưa nối với `training_subset`; ngưỡng chưa được nhóm duyệt; luật chưa được kiểm trên possession thật bằng mắt.
+
 ## 4. Vấn đề còn mở của Phase 3.1
 
 | # | Vấn đề | Việc cần làm |
@@ -172,7 +208,8 @@ Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
 
 ## 7. Bước tiếp theo
 
-1. Duyệt báo cáo Phase 3.4b; quyết định phương án possession A hay B.
-2. Khi được duyệt: viết prompt Phase 3.4c (weak labeler, xuất tập gán tay, đo lại rò rỉ T).
-3. Song song (việc nhóm phải tự làm): tải dữ liệu SportVU gốc nếu cần, gán nhãn tay tập kiểm chứng, chốt định nghĩa nhãn cùng phần Nội dung 1/2.
-4. Khi có kết quả Stage 2: lưu vào `docs/stage2_findings.md` và yêu cầu Claude local giải quyết toàn bộ `TODO(STAGE2)`.
+1. Duyệt báo cáo Phase 3.4c; nhóm duyệt `docs/label_definitions.md` và chọn phương án cho `isolation`, pick-and-pop, cách đo đường chuyền.
+2. Nếu đổi định nghĩa: chạy lại `run_weak_labeler.py` và `export_annotation_pack.py` **trước khi** gán tay.
+3. Việc nhóm phải tự làm: gán nhãn tay theo `docs/annotation_guide.md`.
+4. Sau đó: viết prompt Phase 3.5.
+5. Khi có kết quả Stage 2: lưu vào `docs/stage2_findings.md` và yêu cầu Claude local giải quyết toàn bộ `TODO(STAGE2)`.

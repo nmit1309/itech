@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from smartcoach.config import load_config
+from smartcoach.data.dataset import split_by_game
 from smartcoach.data.possession import FRAGMENT, process_game
 from smartcoach.data.sportvu import parse_game
 
@@ -129,7 +130,10 @@ def main() -> None:
     config = load_config(args.config)
     cfg, output = config["possession"], config["output"]
 
-    paths = sorted((ROOT / config["extraction"]["out_dir"]).glob("*.json"))
+    # The manifest decides which games count: data/real/raw may still hold excluded games
+    extraction = config["extraction"]
+    games = pd.read_csv(ROOT / extraction["manifest"], dtype=str)
+    paths = sorted(ROOT / extraction["out_dir"] / name for name in games["json_file"])
     possessions, rows, audits = [], [], []
     started = time.perf_counter()
     for number, path in enumerate(paths, 1):
@@ -155,6 +159,13 @@ def main() -> None:
     print(f"\nprocessed {len(paths)} games in {(time.perf_counter() - started) / 60:.1f} min; "
           f"pkl {(ROOT / output['possessions']).stat().st_size / 1e6:.1f} MB")
     print_stats(index, audits, cfg)
+
+    data_config = load_config(ROOT / "configs" / "data.yaml")
+    ratios = (data_config["train_ratio"], data_config["val_ratio"], data_config["test_ratio"])
+    print("\n=== Split by game ===")
+    parts = split_by_game(possessions, ratios, seed=data_config["seed"])
+    for name, part in zip(("train", "val", "test"), parts):
+        print(f"{name}: {len({p.game_id for p in part})} games, {len(part)} possessions")
 
 
 if __name__ == "__main__":

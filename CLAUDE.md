@@ -10,11 +10,12 @@
 - hoopR (event/play-by-play) 
 - Basketball Strategy Dataset
 
-**Current Status**: Phase 3.4b - Real data pipeline ✅ COMPLETED (chờ duyệt); 3.4c (weak labeler) chưa bắt đầu
+**Current Status**: Phase 3.4c - Weak labeler và gói gán tay ✅ COMPLETED (chờ duyệt); 3.5 chưa bắt đầu
 - Phase 2 (model research, feature definition, label specification) NOT completed
 - Building "foundation layer" first - everything depends on Stage 2 for placeholder configuration
-- Next phase: 3.4c - Weak labeler, xuất tập gán tay (chưa bắt đầu, chờ duyệt 3.4b)
+- Next phase: 3.5 - Huấn luyện và so sánh (chưa bắt đầu, chờ duyệt 3.4c và nhãn tay của nhóm)
 - Real data: `python scripts/extract_real_games.py`, `python scripts/build_real_possessions.py`, `python scripts/check_real_possessions.py` (đọc `configs/possession.yaml`, ghi `data/real/`, gitignore)
+- Weak label và gán tay: `python scripts/run_weak_labeler.py`, `python scripts/export_annotation_pack.py`, `python scripts/import_annotations.py --A ... --B ... --C ...` (đọc `configs/labeling.yaml`, ghi `data/real/`, gitignore)
 - Train: `python scripts/train.py --model <majority|logreg|xgboost|dummy|lstm|cnnlstm> --seed 42` (SYNTHETIC - not for reporting)
 - Compare: `python scripts/compare_models.py --seeds 42,43,44`, ghi vào `runs/compare_<thời gian>/` (SYNTHETIC - not for reporting)
 - Order sensitivity of a run: `python scripts/eval_shuffle.py runs/<run> --split val`
@@ -25,11 +26,12 @@
 ```
 smartcoach-model/
   CLAUDE.md, README.md, requirements.txt, pyproject.toml
-  configs/        (data.yaml, features.yaml, possession.yaml, train.yaml, model_<dummy|majority|logreg|xgboost|lstm|cnnlstm>.yaml)
+  configs/        (data.yaml, features.yaml, possession.yaml, labeling.yaml, train.yaml, model_<dummy|majority|logreg|xgboost|lstm|cnnlstm>.yaml)
   data/           (raw/, interim/, processed/, synthetic/, real/)
   src/smartcoach/
     schema.py        (Pydantic: Possession, TrackingFrame, TacticLabel, PredictionResult, Context)
-    data/            (synthetic.py, dataset.py, augment.py, sportvu.py, possession.py; planned: weak_labeler.py)
+    data/            (synthetic.py, dataset.py, augment.py, sportvu.py, possession.py)
+    labeling/        (weak.py: luật hình học; annotation.py: gói gán tay, kappa, import; report.py: eta², so nhãn weak với nhãn tay)
     features/        (sequence.py: per-frame; handcrafted.py: per-possession)
     models/          (registry.py, dummy.py, baselines.py, baseline_xgb.py, lstm.py, cnn_lstm.py)
     training/        (trainer.py, tabular.py, metrics.py, callbacks.py, experiment.py)
@@ -37,7 +39,7 @@ smartcoach-model/
     inference/       (predictor.py)
     advisor/         (rules.py, explainer.py)   # Foundation for Phase 4
   app/streamlit_app.py
-  scripts/         (make_synthetic.py, train.py, compare_models.py, eval_shuffle.py, sanity_check.py, evaluate.py, run_app.py, extract_real_games.py, build_real_possessions.py, check_real_possessions.py)
+  scripts/         (make_synthetic.py, train.py, compare_models.py, eval_shuffle.py, sanity_check.py, evaluate.py, run_app.py, extract_real_games.py, build_real_possessions.py, check_real_possessions.py, run_weak_labeler.py, export_annotation_pack.py, import_annotations.py)
   tests/
   runs/            (gitignore)
 ```
@@ -111,8 +113,8 @@ pytest -q
 | 3.2 | Training framework: Trainer class, train/val/test split, class weights, early stopping, metrics | ✅ Complete (chờ duyệt) |
 | 3.3 | Models: registry, invariant features, baselines, XGBoost, LSTM, CNN-LSTM, run on synthetic data | ✅ Complete (chờ duyệt) |
 | 3.4a | Real data survey | ✅ Complete |
-| 3.4b | Real data pipeline: extract 30 games, SportVU parser, possession splitter, tensors, `RealPossessionDataset` | ✅ Complete (chờ duyệt) |
-| 3.4c | Weak labeler, export for manual labeling | ⏳ Pending |
+| 3.4b | Real data pipeline: extract 30 games, SportVU parser, possession splitter, tensors, `RealPossessionDataset` | ✅ Complete |
+| 3.4c | 60 games, weak labeler, annotation pack, import/kappa, dataset label flags | ✅ Complete (chờ duyệt) |
 | 3.5 | Training & comparison: train/evaluate scripts, comparison table, error analysis | ⏳ Pending |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
@@ -151,12 +153,23 @@ Chi tiết và số đo: `docs/stage3_progress.md`. Đơn vị đang lưu: phư�
 - **`shot_clock` có nhiễu**: nhảy lên vài frame rồi quay lại, và có đoạn chỉ báo số giây nguyên; phải lọc trung vị và dùng ngưỡng đứng clock trong `configs/possession.yaml`.
 - **JSON không có play-by-play**: chỉ có `eventId`, ranh giới event gần như không phân biệt được với mốc dịch thời gian (26,85% so với 23,99%), nên chưa có ground truth cho possession và đội tấn công.
 
+## Weak labeler và gói gán tay (3.4c)
+Chi tiết và số đo: `docs/stage3_progress.md`, `docs/label_definitions.md`, `docs/annotation_guide.md`. Mọi ngưỡng trong `configs/labeling.yaml` là giả định, nhóm chưa duyệt.
+- 60 trận (`docs/real_games_manifest.csv`, trận bị loại ở `docs/real_games_rejected.csv`), 12089 possession, split 42/9/9 trận. `build_real_possessions.py` đọc danh sách trận từ manifest, không glob `data/real/raw`.
+- Nhãn weak ở `data/real/weak_labels.csv`, không nằm trong pkl. `apply_labels` gắn vào `Possession`: giá trị ngoài 4 lớp thành `label=None` kèm `label_source` của bảng. `RealPossessionDataset` trả `AMBIGUOUS = -2`, `UNLABELED = -1`; lọc bằng `training_subset(policy)`, mặc định `clear_only` ở `labeling.yaml`. **Trainer chưa nối vào, việc của 3.5.**
+- **Không đưa `key.csv` cho người gán.** Sheet chỉ có ID ngẫu nhiên.
+- **Circularity, 3.5 phải chạy ablation bỏ 14 đặc trưng này:** `ball_longitudinal_displacement`, `ball_path_length`, `ball_speed_max`, `ball_speed_mean`, `ball_speed_std`, `nearest_defender_distance_mean`, `nearest_defender_distance_min`, `nearest_player_speed_mean`, `nearest_player_switches`, `offense_hull_area_mean`, `offense_min_pair_distance_mean`, `offense_min_pair_distance_min`, `offense_min_pair_distance_std`, `offense_spread_mean`. Danh sách gồm đặc trưng trùng đầu vào luật theo cấu trúc (`circularity` trong `labeling.yaml`) và đặc trưng có |Spearman| ≥ 0,5 với đầu vào luật. Model chuỗi nhận quỹ đạo nên vẫn có thể tính lại luật dù bỏ các đặc trưng này.
+- Điểm cao trên nhãn weak chỉ nói model chép luật tốt đến đâu; kết luận phải dựa trên tập gán tay.
+
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).
 - **Đặc trưng vẫn giả định biết đội**: bất biến chỉ trong từng đội; dữ liệu thật đã tự xác định 0-4 là đội tấn công bằng người gần bóng nhất, chưa có ground truth.
 - **`attack_direction` từ meta**: `PossessionDataset` đọc `attack_direction` từ `meta` cho synthetic; dữ liệu thật phải dùng `RealPossessionDataset`, lớp này không đọc `meta`.
 - **Lệch chọn mẫu**: bỏ possession cuối hiệp khi shot clock tắt và possession không qua nửa sân, nên có thể thiếu các pha cuối hiệp và mất bóng sớm.
-- **Rò rỉ T trên dữ liệu thật**: chưa đo vì chưa có nhãn (3.4c).
+- **Rò rỉ T trên dữ liệu thật**: eta²(T, nhãn weak) = 0,2063 trên 4 lớp rõ, 0,2598 khi tính cả `ambiguous`; trung vị T: `fast_break` 28, `motion_offense` 78. T không phải đầu vào luật, nhưng số đường chuyền có Spearman 0,679 với T. 3.5 phải đo độ chính xác khi chỉ dùng T.
+- **`ambiguous` 44,99%**: gần như toàn bộ là không luật nào kích hoạt (44,84%). Train chỉ trên lớp rõ nghĩa là bỏ gần nửa dữ liệu, và phần bỏ đi có T ngắn hơn (trung vị 46).
+- **`isolation` 2,86%**: dưới mốc 3%, có trận 0%; nhóm chưa chọn phương án (`docs/label_definitions.md`).
+- **Mẫu gán tay có hoán đổi**: 31/250 possession được hoán đổi theo nhãn weak, nên tỉ lệ lớp trên tập gán tay không phải tỉ lệ thật; số so sánh ở 3.5 phải nêu rõ.
 - **T gián tiếp**: T không phải đặc trưng, nhưng `ball_path_length` tương quan 0,93 với T trên train, và model chuỗi vẫn thấy độ dài chuỗi. Logreg chỉ dùng T đạt val macro-F1 0,23 trên synthetic (SYNTHETIC - không dùng cho báo cáo), tức rò rỉ yếu ở đây; phải đo lại trên dữ liệu thật.
 - **Synthetic dễ với đặc trưng mới**: logreg đạt test macro-F1 ~92%, nên so sánh giữa các model trên synthetic không có ý nghĩa khoa học.
 - **Accuracy synthetic 84%**: con số này là do chỉnh độ khó, không phải kết quả khoa học.

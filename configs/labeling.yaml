@@ -1,0 +1,75 @@
+# Phase 3.4c: weak labeler and annotation pack.
+# EVERY threshold below is an initial ASSUMPTION for the team to review (docs/label_definitions.md).
+# They were fixed before the rules were run on real data and must not be tuned to shape the class balance.
+
+fps: 5
+rim_offset_ft: 5.25
+
+# Who has the ball: nearest offensive player
+holder:
+  max_distance_ft: 4.0        # same value as possession.control_max_distance_ft
+  min_hold_s: 0.6             # shorter contacts are flicker (two players close to the ball), not a pass
+
+# Off-ball movement, shared by isolation ("little") and motion ("moving")
+moving_speed_ft_s: 5.0
+
+scoring:
+  fired_base_score: 0.5       # a fired rule scores 0.5 to 1.0 by strength; an unfired rule scores 0
+  min_margin: 0.1             # top score minus second score below this is ambiguous
+
+fast_break:
+  max_cross_s: 4.0            # ball must start in the backcourt and cross half court this early
+  min_offense_ahead: 2        # offense closer to the rim than their matched defender when the ball crosses
+
+pick_and_roll:
+  on_ball_max_ft: 6.0         # the handler's defender: nearest defender, within this distance
+  screener_holder_max_ft: 6.0
+  screener_defender_max_ft: 5.0
+  min_screen_s: 0.6
+  roll_window_s: 2.0          # the move must happen this soon after the screen ends
+  roll_min_ft: 4.0            # distance to the rim must drop by at least this
+  allow_pop: false            # option B in docs/label_definitions.md: also accept moving away from the handler
+  pop_min_ft: 4.0             # used only when allow_pop is true
+  saturation_screen_s: 2.0
+  saturation_roll_ft: 12.0
+
+isolation:
+  min_hold_share: 0.5         # longest continuous hold by one player, as a share of the possession
+  far_min_ft: 12.0            # every other offensive player at least this far from the handler
+  min_far_share: 0.7          # share of the hold where that is true
+
+motion_offense:
+  min_passes: 3
+  min_moving_players: 3       # players whose mean off-ball speed reaches moving_speed_ft_s
+  saturation_passes: 8
+
+# Rule inputs and the possession_features that measure the same quantity (by construction, see report)
+circularity:
+  fast_break.cross_s: [ball_longitudinal_displacement, ball_speed_mean, ball_speed_max]
+  fast_break.n_ahead: []
+  pick_and_roll.max_screen_s: [offense_min_pair_distance_mean, offense_min_pair_distance_min, offense_min_pair_distance_std, nearest_defender_distance_mean, nearest_defender_distance_min]
+  pick_and_roll.max_roll_ft: []
+  isolation.hold_share: [nearest_player_switches]
+  isolation.far_share: [offense_min_pair_distance_mean, offense_spread_mean, offense_hull_area_mean]
+  isolation.off_ball_speed: []
+  motion_offense.n_passes: [nearest_player_switches, ball_path_length]
+  motion_offense.n_moving: []
+
+output:
+  labels: data/real/weak_labels.csv
+
+dataset:
+  train_label_policy: clear_only   # clear_only: only the 4 classes; all: also ambiguous and unlabeled
+
+annotation:
+  out_dir: data/real/annotation
+  seed: 42
+  n_total: 250
+  n_shared: 50
+  annotators: [A, B, C]
+  t_bin_edges: [10, 30, 60, 90, 151]   # steps at 5 fps: 2-6 s, 6-12 s, 12-18 s, 18-30 s
+  min_ambiguous_share: 0.2
+  min_per_class: 20               # so per-class scores exist on the hand set
+  max_label_share: 0.5            # no weak label above this share of the sample
+  gif_fps: 5
+  gif_max_minutes: 5

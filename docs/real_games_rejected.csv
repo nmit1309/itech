@@ -1,0 +1,6 @@
+file,json_file,reason,shot_clock_null_ratio
+11.02.2015.POR.at.MIN.7z,0021500050.json,exclude_games,
+11.02.2015.PHX.at.LAC.7z,0021500052.json,exclude_games,
+10.28.2015.IND.at.TOR.7z,0021500009.json,shot_clock_null,0.504
+11.01.2015.SAS.at.BOS.7z,0021500040.json,shot_clock_null,1.0
+11.02.2015.CLE.at.PHI.7z,0021500046.json,shot_clock_null,1.0

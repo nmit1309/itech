@@ -5,15 +5,22 @@ Dataset and DataLoader utilities for SmartCoach AI.
 import pickle
 import torch
 import numpy as np
-from torch.utils.data import Dataset, DataLoader
+import pandas as pd
+from torch.utils.data import Dataset, DataLoader, Subset
 from typing import List, Tuple, Dict, Optional
 from smartcoach.config import load_config
-from smartcoach.schema import COURT_LENGTH_FT, Possession, TACTIC_CLASSES
+from smartcoach.schema import COURT_LENGTH_FT, LabelSource, Possession, TACTIC_CLASSES
 from pathlib import Path
 
 DEFAULT_DATA_CONFIG_PATH = Path(__file__).resolve().parents[3] / "configs" / "data.yaml"
 DEFAULT_REAL_POSSESSIONS_PATH = Path(__file__).resolve().parents[3] / "data" / "real" / "possessions_unlabeled.pkl"
 UNLABELED = -1
+AMBIGUOUS = -2
+STATUS_CLEAR = "clear"
+STATUS_AMBIGUOUS = "ambiguous"
+STATUS_UNLABELED = "unlabeled"
+TRAIN_POLICY_CLEAR_ONLY = "clear_only"
+TRAIN_POLICY_ALL = "all"
 
 
 def load_data_config(config_path: str | Path = DEFAULT_DATA_CONFIG_PATH) -> dict:
@@ -143,20 +150,97 @@ class PossessionDataset(Dataset):
         return trajectory_tensor, label_idx, length, mask, context_vector
 
 
+def apply_labels(possessions: List[Possession], labels: pd.DataFrame) -> List[Possession]:
+    """
+    Copies of possessions with label and label_source from a table (possession_id, label,
+    label_source), as written by the weak labeler or the annotation import. A value outside the
+    4 classes ("ambiguous", "other") gives label None with the table's source. Possessions
+    missing from the table stay as they are.
+    """
+    by_id = labels.set_index("possession_id")[["label", "label_source"]].to_dict("index")
+    out = []
+    for possession in possessions:
+        row = by_id.get(possession.possession_id)
+        if row is None:
+            out.append(possession)
+            continue
+        label = row["label"] if row["label"] in TACTIC_CLASSES else None
+        out.append(possession.model_copy(update={"label": label, "label_source": LabelSource(row["label_source"])}))
+    return out
+
+
 class RealPossessionDataset(PossessionDataset):
     """
     Possessions built by data/possession.py. Trajectories are already normalized
     to attack towards increasing x, so the court is never flipped and meta is not read.
+    A possession without a class comes back flagged: label AMBIGUOUS when a labeler looked at
+    it and gave no class, UNLABELED when none did. Filter them with training_subset.
     """
 
     def __init__(self, possessions: List[Possession], normalize_mode: str = "-1_1"):
         super().__init__(possessions, flip_court_flag=False, normalize_mode=normalize_mode, allow_unlabeled=True)
 
     @classmethod
-    def from_pickle(cls, path: str | Path = DEFAULT_REAL_POSSESSIONS_PATH, normalize_mode: str = "-1_1") -> "RealPossessionDataset":
+    def from_pickle(
+        cls,
+        path: str | Path = DEFAULT_REAL_POSSESSIONS_PATH,
+        normalize_mode: str = "-1_1",
+        labels_path: Optional[str | Path] = None,
+    ) -> "RealPossessionDataset":
         """Load data/real/possessions_unlabeled.pkl, a local file written by scripts/build_real_possessions.py."""
         with Path(path).open("rb") as f:
-            return cls(pickle.load(f), normalize_mode=normalize_mode)
+            possessions = pickle.load(f)
+        if labels_path is not None:
+            possessions = apply_labels(possessions, pd.read_csv(labels_path, dtype={"game_id": str}, encoding="utf-8"))
+        return cls(possessions, normalize_mode=normalize_mode)
+
+    def label_status(self, idx: int) -> str:
+        """STATUS_CLEAR, STATUS_AMBIGUOUS or STATUS_UNLABELED."""
+        possession = self.possessions[idx]
+        if possession.label is not None:
+            return STATUS_CLEAR
+        if possession.label_source in (LabelSource.weak, LabelSource.manual):
+            return STATUS_AMBIGUOUS
+        return STATUS_UNLABELED
+
+    def __getitem__(self, idx: int):
+        trajectory, label, length, mask, context = super().__getitem__(idx)
+        if self.label_status(idx) == STATUS_AMBIGUOUS:
+            label = AMBIGUOUS
+        return trajectory, label, length, mask, context
+
+    def indices_for_policy(self, policy: str = TRAIN_POLICY_CLEAR_ONLY) -> List[int]:
+        """Indices a trainer may use: clear_only keeps the 4 classes, all keeps everything."""
+        if policy == TRAIN_POLICY_ALL:
+            return list(range(len(self)))
+        if policy != TRAIN_POLICY_CLEAR_ONLY:
+            raise ValueError(f"Unknown train label policy: {policy}")
+        return [i for i in range(len(self)) if self.label_status(i) == STATUS_CLEAR]
+
+    def training_subset(self, policy: str = TRAIN_POLICY_CLEAR_ONLY) -> Subset:
+        return Subset(self, self.indices_for_policy(policy))
+
+
+def check_game_split(train: List[Possession], val: List[Possession], test: List[Possession]) -> Dict[str, Dict[str, int]]:
+    """
+    Class counts per split. Raises ValueError when a game is in two splits or a split lacks one
+    of the 4 classes.
+    """
+    parts = {"train": train, "val": val, "test": test}
+    games = {name: {p.game_id for p in part} for name, part in parts.items()}
+    for a, b in (("train", "val"), ("train", "test"), ("val", "test")):
+        shared = games[a] & games[b]
+        if shared:
+            raise ValueError(f"Games in both {a} and {b}: {sorted(shared)}")
+    counts = {
+        name: {label: sum(p.label == label for p in part) for label in TACTIC_CLASSES}
+        for name, part in parts.items()
+    }
+    missing = {name: [label for label, n in c.items() if n == 0] for name, c in counts.items()}
+    missing = {name: labels for name, labels in missing.items() if labels}
+    if missing:
+        raise ValueError(f"Splits lacking a class: {missing}")
+    return counts
 
 
 def collate_fn(batch):
