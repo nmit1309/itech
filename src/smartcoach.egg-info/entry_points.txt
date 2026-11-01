@@ -1,4 +1,0 @@
-[console_scripts]
-smartcoach-evaluate = smartcoach.scripts.evaluate:main
-smartcoach-predict = smartcoach.scripts.predict:main
-smartcoach-train = smartcoach.scripts.train:main

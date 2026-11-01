@@ -2,54 +2,59 @@
 # This file is used to generate synthetic possession data for development and testing.
 # Label: SYNTHETIC - not for reporting
 
+# Dataset size and seed
+n_games: 30
+poss_per_game: 50
+seed: 42
+
 class_distribution:
   fast_break: 0.15
   pick_and_roll: 0.30
   isolation: 0.15
   motion_offense: 0.40
 
-# Duration in seconds (will be converted to frames based on original_fps and target_fps)
+# Duration in seconds (ranges overlap so length alone does not reveal the class)
 duration_range:
-  fast_break: [4.0, 8.0]      # shorter possessions
-  pick_and_roll: [8.0, 20.0]
-  isolation: [8.0, 20.0]
-  motion_offense: [8.0, 20.0]
+  fast_break: [4.0, 12.0]
+  pick_and_roll: [6.0, 20.0]
+  isolation: [6.0, 20.0]
+  motion_offense: [6.0, 20.0]
 
-# Original FPS of the data (SportVU)
-original_fps: 25
-
-# Target FPS after downsampling (set to original_fps to keep all frames)
+# Possessions are generated at this frame rate (SportVU source is 25 fps)
 target_fps: 5
 
 # Noise parameters (Gaussian noise added to positions, in feet)
-position_noise_std: 0.5   # standard deviation of noise in x and y coordinates
+position_noise_std: 1.2
 
-# Probability of a possession being a "mixed" label (two classes)
-mixed_label_prob: 0.05   # 5% of possessions will be mixed (label chosen randomly from two classes)
+# Probability of a hybrid possession: a second tactic is blended into the trajectory
+mixed_label_prob: 0.15
+# Weight of the second tactic (below 0.5 so the label stays the dominant tactic)
+mixed_blend_range: [0.3, 0.5]
 
-# Mixed label combinations (if mixed, choose one of these pairs)
+# A hybrid picks its second tactic from the pairs containing its label
 mixed_label_combinations:
   - [fast_break, pick_and_roll]
   - [isolation, motion_offense]
   - [fast_break, motion_offense]
   - [pick_and_roll, isolation]
 
-# Speed parameters (feet per second) for entities
+# Speed ranges (feet per second); overlaps between classes are intentional
 speed:
-  # Ball-handler in isolation: holds ball, moves slowly
-  isolation_ball_handler: [0.0, 2.0]
-  # Ball-handler in fast break: runs fast
-  fast_break_ball_handler: [15.0, 25.0]
-  # Screener in pick_and_roll: moves to set screen then rolls/pops
-  pick_and_roll_screener: [3.0, 8.0]
-  # Other players: generally stationary or slow moving
-  other_players: [0.0, 2.0]
-  # Ball speed (when being passed or dribbled)
-  ball_speed: [5.0, 15.0]
+  isolation_ball_handler: [1.0, 8.0]
+  pick_and_roll_ball_handler: [3.0, 10.0]
+  pick_and_roll_screener: [3.0, 9.0]
+  fast_break_ball_handler: [5.0, 20.0]
+  fast_break_runner: [6.0, 18.0]
+  motion_cutter: [1.5, 9.0]
+  other_players: [0.5, 3.0]
+
+# Fast break start position, as a fraction of court length
+fast_break_start_frac: [0.2, 0.7]
+
+# Ball movement in motion offense, in frames
+motion_hold_frames: [10, 40]
+motion_pass_frames: 2
 
 # Court dimensions (feet) - should match schema.py
 court_length_ft: 94
 court_width_ft: 50
-
-# Seed for reproducibility (optional; if set, overrides the seed passed to generate_dataset)
-# seed: 42

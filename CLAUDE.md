@@ -10,10 +10,11 @@
 - hoopR (event/play-by-play) 
 - Basketball Strategy Dataset
 
-**Current Status**: Phase 3.0 - Foundation (this phase) ✅ COMPLETED
+**Current Status**: Phase 3.1 - Synthetic data + Dataset ✅ COMPLETED
 - Phase 2 (model research, feature definition, label specification) NOT completed
 - Building "foundation layer" first - everything depends on Stage 2 for placeholder configuration
-- Next phase: 3.1 - Synthetic data + Dataset
+- Next phase: 3.2 - Training framework
+- Check Phase 3.1 data with `python scripts/sanity_check.py` (T distribution, split report, TRAIN/TEST accuracy; SYNTHETIC - not for reporting)
 - Phase 4 (later): Context-aware tactic recommendations + LLM explanations
 
 ## Repository Structure

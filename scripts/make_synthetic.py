@@ -3,21 +3,16 @@ Generate synthetic possession data for SmartCoach AI.
 SYNTHETIC - not for reporting
 """
 
-import os
 import pickle
 import numpy as np
-from smartcoach.data.synthetic import generate_dataset
+from smartcoach.data.synthetic import generate_dataset, load_synthetic_config
 from smartcoach.data.dataset import PossessionDataset
-from smartcoach.schema import LabelSource
-import yaml
 from pathlib import Path
 
 
 def main():
     # Load synthetic data configuration
-    config_path = "configs/synthetic.yaml"
-    with open(config_path, 'r') as f:
-        config = yaml.safe_load(f)
+    config = load_synthetic_config()
 
     # Get parameters from config with defaults
     n_games = config.get('n_games', 30)
@@ -27,7 +22,7 @@ def main():
     print(f"Generating synthetic data: {n_games} games, {poss_per_game} possessions per game, seed={seed}")
 
     # Generate dataset
-    possessions = generate_dataset(n_games=n_games, poss_per_game=poss_per_game, seed=seed)
+    possessions = generate_dataset(n_games=n_games, poss_per_game=poss_per_game, seed=seed, config=config)
 
     # Print class distribution
     labels = [p.label for p in possessions if p.label is not None]
@@ -42,7 +37,7 @@ def main():
     print(f"  Min: {np.min(lengths)}, Max: {np.max(lengths)}, Mean: {np.mean(lengths):.1f}, Std: {np.std(lengths):.1f}")
 
     # Save to file
-    output_dir = Path("data/synthetic")
+    output_dir = Path(__file__).resolve().parents[1] / "data" / "synthetic"
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / "possessions.pkl"
     with open(output_path, 'wb') as f:

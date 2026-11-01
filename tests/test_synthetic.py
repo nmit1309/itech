@@ -2,10 +2,11 @@
 Tests for synthetic data generation and dataset utilities.
 '''
 import numpy as np
+import pytest
 import torch
-from smartcoach.data.synthetic import generate_possession, generate_dataset
-from smartcoach.data.dataset import PossessionDataset, collate_fn, split_by_game, flip_court
-from smartcoach.schema import Possession, LabelSource, Context
+from smartcoach.data.synthetic import generate_possession, generate_dataset, load_synthetic_config
+from smartcoach.data.dataset import PossessionDataset, collate_fn, compute_class_weights, split_by_game, flip_court
+from smartcoach.schema import Possession, LabelSource, Context, TACTIC_CLASSES
 import yaml
 import os
 
@@ -202,12 +203,134 @@ def test_synthetic_label_source():
     assert possession.label_source == LabelSource.synthetic
 
 
-if __name__ == "__main__":
-    test_generate_possession()
-    test_generate_dataset()
-    test_split_by_game()
-    test_possession_dataset()
-    test_collate_fn()
-    test_flip_court()
-    test_synthetic_label_source()
-    print("All tests passed.")
+def _dataset_item(T, label=0):
+    """Build a dataset-like item of a given length."""
+    return (torch.ones(T, 11, 2), label, T, torch.ones(T, dtype=torch.bool), torch.zeros(3))
+
+
+def test_flip_court_twice_is_identity():
+    """Flipping twice restores the original trajectory, for any values."""
+    trajectory = np.random.default_rng(0).uniform(0, 94, size=(20, 11, 2)).astype(np.float32)
+    once = flip_court(trajectory, attack_direction=-1)
+    assert not np.allclose(once, trajectory)
+    assert np.allclose(flip_court(once, attack_direction=-1), trajectory)
+
+
+def test_collate_pad_and_mask_with_known_lengths():
+    """Padding and mask match known, different lengths."""
+    trajectories, labels, lengths, masks, contexts = collate_fn([_dataset_item(3), _dataset_item(7, 2), _dataset_item(5, 1)])
+    assert trajectories.shape == (3, 7, 11, 2)
+    assert lengths.tolist() == [3, 7, 5]
+    assert labels.tolist() == [0, 2, 1]
+    assert masks.sum(dim=1).tolist() == [3, 7, 5]
+    assert masks[0].tolist() == [True] * 3 + [False] * 4
+    assert (trajectories[0, 3:] == 0).all()
+    assert (trajectories[0, :3] == 1).all()
+    assert contexts.shape == (3, 3)
+
+
+def test_each_split_has_all_classes():
+    """Every split of the default-size dataset contains all 4 classes."""
+    possessions = generate_dataset(n_games=30, poss_per_game=10, seed=42)
+    for split in split_by_game(possessions, ratios=(0.7, 0.15, 0.15), seed=42):
+        assert {p.label for p in split} == set(TACTIC_CLASSES)
+
+
+def test_split_is_deterministic_for_same_seed():
+    """Same seed gives the same split, regardless of input order."""
+    possessions = generate_dataset(n_games=20, poss_per_game=2, seed=1)
+    ids = lambda splits: [[p.possession_id for p in split] for split in splits]
+    first = ids(split_by_game(possessions, seed=42))
+    assert first == ids(split_by_game(possessions, seed=42))
+    assert first != ids(split_by_game(possessions, seed=43))
+    reordered = list(reversed(possessions))
+    assert [set(s) for s in first] == [set(s) for s in ids(split_by_game(reordered, seed=42))]
+
+
+def test_no_game_leakage_between_splits():
+    """A game_id appears in exactly one split, and no possession is lost."""
+    possessions = generate_dataset(n_games=30, poss_per_game=5, seed=42)
+    train, val, test = split_by_game(possessions, ratios=(0.7, 0.15, 0.15), seed=42)
+    games = [{p.game_id for p in split} for split in (train, val, test)]
+    assert not (games[0] & games[1] or games[0] & games[2] or games[1] & games[2])
+    assert len(train) + len(val) + len(test) == len(possessions)
+    assert all(games)
+
+
+def test_split_requires_three_games():
+    """A split without enough games for each part is refused."""
+    possessions = generate_dataset(n_games=2, poss_per_game=2, seed=1)
+    with pytest.raises(ValueError):
+        split_by_game(possessions, seed=42)
+
+
+def test_adding_games_keeps_earlier_games():
+    """The first 30 games are identical whether 30 or 31 games are generated."""
+    with_30 = generate_dataset(n_games=30, poss_per_game=2, seed=42)
+    with_31 = generate_dataset(n_games=31, poss_per_game=2, seed=42)
+    assert len(with_31) == len(with_30) + 2
+    for p30, p31 in zip(with_30, with_31):
+        assert p30.label == p31.label
+        assert np.array_equal(p30.trajectory, p31.trajectory)
+
+
+def test_length_follows_target_fps():
+    """Durations are converted at target_fps, giving about 20-100 frames."""
+    lengths = [p.trajectory.shape[0] for p in generate_dataset(n_games=5, poss_per_game=40, seed=7)]
+    assert min(lengths) >= 20
+    assert max(lengths) <= 100
+
+
+def test_trajectories_stay_near_the_court_in_both_directions():
+    """Both attack directions exist and positions stay close to the court."""
+    possessions = generate_dataset(n_games=5, poss_per_game=40, seed=7)
+    assert {p.meta['attack_direction'] for p in possessions} == {-1, 1}
+    all_positions = np.concatenate([p.trajectory.reshape(-1, 2) for p in possessions])
+    margin = 8 * load_synthetic_config()['position_noise_std']
+    assert all_positions[:, 0].min() > -margin and all_positions[:, 0].max() < 94 + margin
+    assert all_positions[:, 1].min() > -margin and all_positions[:, 1].max() < 50 + margin
+
+
+def test_hybrid_rate_follows_config():
+    """mixed_label_prob drives the share of hybrid possessions, and 0 disables them."""
+    config = load_synthetic_config()
+    rate = lambda c: np.mean([
+        p.meta['mixed_with'] is not None for p in generate_dataset(n_games=10, poss_per_game=30, seed=3, config=c)
+    ])
+    assert 0.08 < rate(config) < 0.22
+    assert rate({**config, 'mixed_label_prob': 0.0}) == 0.0
+
+
+def test_context_covers_all_quarters():
+    """Quarter is sampled over 1-4 inclusive."""
+    possessions = generate_dataset(n_games=5, poss_per_game=40, seed=7)
+    assert {p.context.quarter for p in possessions} == {1, 2, 3, 4}
+
+
+def test_class_weights_inverse_frequency_with_absent_class():
+    """Rare classes weigh more; an absent class gets weight 0 and the shape stays fixed."""
+    weights = compute_class_weights([0, 0, 0, 1])
+    assert weights.shape == (4,)
+    assert weights[1] > weights[0] > 0
+    assert weights[2] == 0 and weights[3] == 0
+    assert torch.isclose(weights.mean(), torch.tensor(1.0))
+
+
+def test_dataset_rejects_missing_label():
+    """An unlabeled possession raises instead of silently becoming class 0."""
+    possession = generate_possession("isolation", np.random.default_rng(0), "g", "p")
+    possession.label = None
+    with pytest.raises(ValueError):
+        PossessionDataset([possession])[0]
+
+
+def test_dataset_uses_flip_to_canonical_direction():
+    """After flipping, the same fast break advances towards increasing x in both directions."""
+    possessions = [
+        generate_possession("fast_break", np.random.default_rng(s), "g", f"p{s}") for s in range(20)
+    ]
+    assert {p.meta['attack_direction'] for p in possessions} == {-1, 1}
+    dataset = PossessionDataset(possessions, flip_court_flag=True, normalize_mode="-1_1")
+    for i in range(len(dataset)):
+        traj = dataset[i][0]
+        assert traj[-1, 10, 0] > traj[0, 10, 0]

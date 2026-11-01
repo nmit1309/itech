@@ -6,31 +6,29 @@ import torch
 import numpy as np
 from torch.utils.data import Dataset, DataLoader
 from typing import List, Tuple, Dict, Optional
-from smartcoach.schema import Possession, LabelSource
-import yaml
+from smartcoach.config import load_config
+from smartcoach.schema import COURT_LENGTH_FT, Possession, TACTIC_CLASSES
 from pathlib import Path
 
+DEFAULT_DATA_CONFIG_PATH = Path(__file__).resolve().parents[3] / "configs" / "data.yaml"
 
-def load_data_config(config_path: str = "configs/data.yaml") -> dict:
+
+def load_data_config(config_path: str | Path = DEFAULT_DATA_CONFIG_PATH) -> dict:
     """Load data configuration."""
-    with open(config_path, 'r') as f:
-        config = yaml.safe_load(f)
-    return config
+    return load_config(config_path)
 
 
-def flip_court(trajectory: np.ndarray, attack_direction: int) -> np.ndarray:
+def flip_court(trajectory: np.ndarray, attack_direction: int, court_length_ft: float = COURT_LENGTH_FT) -> np.ndarray:
     """
     Flip court horizontally so that offense always attacks towards increasing x.
     Parameters:
         trajectory: np.ndarray of shape [T, 11, 2] in feet, origin at corner (0,0).
         attack_direction: 1 for attacking right (increasing x), -1 for attacking left (decreasing x).
+        court_length_ft: court length used for the mirror.
     Returns:
         Flipped trajectory if attack_direction == -1, else original trajectory.
     """
     if attack_direction == -1:
-        # Load court dimensions from config
-        config = load_data_config()
-        court_length_ft = config['court_length_ft']
         # Flip x coordinates: x' = court_length - x
         flipped = trajectory.copy()
         flipped[:, :, 0] = court_length_ft - flipped[:, :, 0]
@@ -66,7 +64,7 @@ class PossessionDataset(Dataset):
         self.possessions = possessions
         self.flip_court_flag = flip_court_flag
         self.normalize_mode = normalize_mode
-        self.label_to_idx = {label: idx for idx, label in enumerate(["pick_and_roll", "isolation", "motion_offense", "fast_break"])}
+        self.label_to_idx = {label: idx for idx, label in enumerate(TACTIC_CLASSES)}
         self.config = load_data_config()
         self.court_length_ft = self.config['court_length_ft']
         self.court_width_ft = self.config['court_width_ft']
@@ -81,7 +79,7 @@ class PossessionDataset(Dataset):
         # Flip court if needed
         if self.flip_court_flag:
             attack_direction = possession.meta.get('attack_direction', 1)
-            trajectory = flip_court(trajectory, attack_direction)
+            trajectory = flip_court(trajectory, attack_direction, self.court_length_ft)
 
         # Normalize coordinates
         if self.normalize_mode == "-1_1":
@@ -109,10 +107,8 @@ class PossessionDataset(Dataset):
         # Label to index
         label_str = possession.label
         if label_str is None:
-            # For synthetic data, label should not be None, but handle just in case
-            label_idx = 0
-        else:
-            label_idx = self.label_to_idx[label_str]
+            raise ValueError(f"Possession {possession.possession_id} has no label")
+        label_idx = self.label_to_idx[label_str]
 
         # Length (number of frames)
         length = trajectory.shape[0]
@@ -177,25 +173,18 @@ def split_by_game(
     game_to_possessions: Dict[str, List[Possession]] = {}
     for p in possessions:
         game_to_possessions.setdefault(p.game_id, []).append(p)
-    game_ids = list(game_to_possessions.keys())
+    # Sort first so the split does not depend on input order
+    game_ids = sorted(game_to_possessions.keys())
     # Shuffle game_ids
     rng = np.random.default_rng(seed)
     rng.shuffle(game_ids)
     # Compute split indices
     n_games = len(game_ids)
-    n_train = int(np.floor(n_games * ratios[0]))
-    n_val = int(np.floor(n_games * ratios[1]))
-    # Ensure we have at least one game in each split if possible
-    if n_train == 0:
-        n_train = 1
-    if n_val == 0:
-        n_val = 1
-    n_test = n_games - n_train - n_val
-    if n_test < 0:
-        # Adjust if too many games allocated to train/val
-        n_train = max(1, n_train - 1)
-        n_val = max(1, n_val - 1)
-        n_test = n_games - n_train - n_val
+    if n_games < 3:
+        raise ValueError(f"Need at least 3 games to split (got {n_games})")
+    # Every split gets at least one game
+    n_val = max(1, int(np.floor(n_games * ratios[1])))
+    n_train = min(max(1, int(np.floor(n_games * ratios[0]))), n_games - n_val - 1)
     # Split
     train_game_ids = game_ids[:n_train]
     val_game_ids = game_ids[n_train:n_train + n_val]
@@ -207,19 +196,20 @@ def split_by_game(
     return train_possessions, val_possessions, test_possessions
 
 
-def compute_class_weights(labels: List[int]) -> torch.Tensor:
+def compute_class_weights(labels: List[int], num_classes: int = len(TACTIC_CLASSES)) -> torch.Tensor:
     """
     Compute class weights for loss function (inverse frequency).
     Args:
         labels: list of integer class labels.
+        num_classes: total number of classes; a class absent from labels gets weight 0.
     Returns:
         torch.Tensor of shape [num_classes] with weights.
     """
     unique, counts = np.unique(labels, return_counts=True)
     total = len(labels)
-    weights = np.zeros(len(unique))
+    weights = np.zeros(num_classes)
     for cls, count in zip(unique, counts):
         weights[cls] = total / (len(unique) * count)
     # Normalize so that the average weight is 1
-    weights = weights * (len(unique) / weights.sum())
+    weights = weights * (num_classes / weights.sum())
     return torch.from_numpy(weights).float()
