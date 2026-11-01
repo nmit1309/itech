@@ -2,6 +2,7 @@
 Dataset and DataLoader utilities for SmartCoach AI.
 """
 
+import pickle
 import torch
 import numpy as np
 from torch.utils.data import Dataset, DataLoader
@@ -11,6 +12,8 @@ from smartcoach.schema import COURT_LENGTH_FT, Possession, TACTIC_CLASSES
 from pathlib import Path
 
 DEFAULT_DATA_CONFIG_PATH = Path(__file__).resolve().parents[3] / "configs" / "data.yaml"
+DEFAULT_REAL_POSSESSIONS_PATH = Path(__file__).resolve().parents[3] / "data" / "real" / "possessions_unlabeled.pkl"
+UNLABELED = -1
 
 
 def load_data_config(config_path: str | Path = DEFAULT_DATA_CONFIG_PATH) -> dict:
@@ -54,16 +57,19 @@ class PossessionDataset(Dataset):
         possessions: List[Possession],
         flip_court_flag: bool = True,
         normalize_mode: str = "-1_1",  # or "0_1"
+        allow_unlabeled: bool = False,
     ):
         """
         Args:
             possessions: list of Possession objects.
             flip_court_flag: if True, flip court so offense attacks towards increasing x.
             normalize_mode: "-1_1" to normalize to [-1, 1], "0_1" to normalize to [0, 1].
+            allow_unlabeled: if True, a possession without label returns UNLABELED instead of raising.
         """
         self.possessions = possessions
         self.flip_court_flag = flip_court_flag
         self.normalize_mode = normalize_mode
+        self.allow_unlabeled = allow_unlabeled
         self.label_to_idx = {label: idx for idx, label in enumerate(TACTIC_CLASSES)}
         self.config = load_data_config()
         self.court_length_ft = self.config['court_length_ft']
@@ -106,9 +112,12 @@ class PossessionDataset(Dataset):
 
         # Label to index
         label_str = possession.label
-        if label_str is None:
+        if label_str is not None:
+            label_idx = self.label_to_idx[label_str]
+        elif self.allow_unlabeled:
+            label_idx = UNLABELED
+        else:
             raise ValueError(f"Possession {possession.possession_id} has no label")
-        label_idx = self.label_to_idx[label_str]
 
         # Length (number of frames)
         length = trajectory.shape[0]
@@ -118,6 +127,9 @@ class PossessionDataset(Dataset):
 
         # Context vector: normalize shot_clock, score_diff, quarter
         context = possession.context
+        if context is None:
+            # Unknown stays NaN: the JSON has no score, and 0 would read as a tied game
+            return trajectory_tensor, label_idx, length, mask, torch.full((3,), float("nan"))
         # shot_clock: [0, 24] -> normalize to [0, 1] by dividing by 24
         shot_clock_norm = context.shot_clock / 24.0
         # score_diff: we don't know the range, but we can clip and normalize by a typical value, say 20
@@ -129,6 +141,22 @@ class PossessionDataset(Dataset):
         context_vector = torch.tensor([shot_clock_norm, score_diff_norm, quarter_norm], dtype=torch.float32)
 
         return trajectory_tensor, label_idx, length, mask, context_vector
+
+
+class RealPossessionDataset(PossessionDataset):
+    """
+    Possessions built by data/possession.py. Trajectories are already normalized
+    to attack towards increasing x, so the court is never flipped and meta is not read.
+    """
+
+    def __init__(self, possessions: List[Possession], normalize_mode: str = "-1_1"):
+        super().__init__(possessions, flip_court_flag=False, normalize_mode=normalize_mode, allow_unlabeled=True)
+
+    @classmethod
+    def from_pickle(cls, path: str | Path = DEFAULT_REAL_POSSESSIONS_PATH, normalize_mode: str = "-1_1") -> "RealPossessionDataset":
+        """Load data/real/possessions_unlabeled.pkl, a local file written by scripts/build_real_possessions.py."""
+        with Path(path).open("rb") as f:
+            return cls(pickle.load(f), normalize_mode=normalize_mode)
 
 
 def collate_fn(batch):

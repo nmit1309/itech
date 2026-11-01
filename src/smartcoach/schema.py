@@ -25,6 +25,7 @@ class LabelSource(str, Enum):
     weak = "weak"
     manual = "manual"
     synthetic = "synthetic"
+    unlabeled = "unlabeled"
 
 
 class Context(BaseModel):

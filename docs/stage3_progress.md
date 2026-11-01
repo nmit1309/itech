@@ -21,7 +21,8 @@
 | 3.2 | Training framework: trainer, metrics, early stopping, checkpoint | Không | **Hoàn thành, đã duyệt** |
 | 3.3 | Baseline XGBoost, LSTM, CNN-LSTM, model registry | Một phần | **Hoàn thành, đã duyệt** |
 | 3.4a | Khảo sát dữ liệu thật (`docs/data_survey.md`) | Không | **Hoàn thành (44b6b08)** |
-| 3.4 | Pipeline dữ liệu thật: parser SportVU, tách possession, weak labeler, xuất tập gán nhãn tay | Có | Chưa bắt đầu |
+| 3.4b | Pipeline dữ liệu thật: giải nén 30 trận, parser SportVU, tách possession, tensor, dataset | Không | **Hoàn thành, chờ duyệt** |
+| 3.4c | Weak labeler, xuất tập gán nhãn tay | Có | Chưa bắt đầu |
 | 3.5 | Huấn luyện, so sánh, error analysis | Có | Chưa bắt đầu |
 | 3.6 | Predictor, app Streamlit, advisor rule-based, explainer (nền cho Giai đoạn 4) | Không | Chưa bắt đầu |
 
@@ -101,6 +102,35 @@ Quyết định:
 
 Cách đọc: chênh lệch 0 của các model bất biến là do cấu trúc, không phải thành tích. Tập test chỉ có 250 possession từ 5 game nên chênh lệch giữa lstm, cnnlstm và xgboost nằm trong dao động giữa các seed; không kết luận model nào tốt hơn. Logreg đạt ~92% cho thấy synthetic dễ với bộ đặc trưng này.
 
+### Phase 3.4b: Pipeline dữ liệu thật (Hoàn thành, chờ duyệt)
+
+Đã tạo: `data/sportvu.py`, `data/possession.py`, `configs/possession.yaml`, `scripts/extract_real_games.py`, `scripts/build_real_possessions.py`, `scripts/check_real_possessions.py`, `tests/test_real_pipeline.py`, `docs/real_games_manifest.csv`, `docs/figures/stage34b_direction_check.png`. Đã sửa: `dataset.py` (thêm `RealPossessionDataset`), `schema.py` (thêm `LabelSource.unlabeled`).
+
+Chọn trận: 631 file dùng được, chọn tham lam theo tên file. Được 30 trận, phủ 30 đội (mỗi đội 2 trận) và cả 4 tháng có trong kho (10/2015–01/2016). Giải nén 3,14 GB, 0,7 s/trận. Không đổi trận sau khi thấy dữ liệu.
+
+Quy tắc possession:
+- Cắt khi shot clock reset (tăng ≥ 1 s sau lọc trung vị 1 s), đổi hiệp, đứt thời gian > 500 ms, bóng chết (hai clock không cùng chạy), và khi shot clock chuyển sang tắt.
+- Đội tấn công: đội của người gần bóng nhất (≤ 4 ft, bóng ≤ 9 ft), cần ≥ 60% phiếu và ≥ 5 phiếu.
+- Hướng: đa số trong từng hiệp, hai đội cùng bỏ phiếu cho một dấu vì tấn công hai rổ ngược nhau. Không dùng vị trí ném; vị trí ném chỉ để kiểm tra.
+- Tensor 5 fps, 0-4 tấn công, 5-9 phòng thủ (mỗi đội theo `player_id` tăng dần), 10 bóng; nội suy tối đa khoảng trống 400 ms và 10% số bước.
+
+**Hai phương án định nghĩa possession (30 trận):**
+
+| | A: đoạn live liên tục (đang lưu) | B: gộp các đoạn liên tiếp của một đội |
+|---|---|---|
+| Số lượng/trận | 210,2 ứng viên, 187,1 dùng được | 165,6 nhóm, 144,5 nhóm dùng được hết |
+| T (min/p5/median/p95/max) | 10/19/58/111/150 | 10/26/69/128/326 |
+| Ưu | Quỹ đạo liên tục, không có bước nhảy vị trí | Gần khái niệm possession của bóng rổ |
+| Nhược | Bật bảng tấn công và ném biên tách thành nhiều mục | Vị trí nhảy tại chỗ nối qua bóng chết; 21,40% nhóm có hơn một đoạn |
+
+Mặc định chọn A vì tensor không có bước nhảy; đổi sang B được nhờ `team_possession_id`, nhưng cần người duyệt quyết định. Chưa có số possession thật để đối chiếu.
+
+**Kết quả:** 6957 đoạn, 650 mảnh < 0,5 s, 6307 ứng viên, **5612 dùng được (88,98% ứng viên; phủ 78,75% thời gian trận)**. Lý do loại: shot_clock_off 205, too_short 166, no_frontcourt 147, low_control_confidence 84, interp_gap_exceeded 83, too_long 8, lineup_change 2. Theo hiệp (dùng được/ứng viên): Q1 1396/1528, Q2 1416/1578, Q3 1432/1603, Q4 1352/1576, Q5 16/22 (1 trận có hiệp phụ). Frame đủ 10+1: thấp nhất 97,83%, trung vị 99,67%. Hai trận `0021500050`, `0021500052` không có shot clock nên 0 possession; split seed 42 cho 19/4/5 trận (3815/826/971 possession).
+
+**Kiểm tra hướng:** có cú ném ở 4514/5612 possession. Khớp rổ mục tiêu 94,20% khi tính thô; 99,61% (4136/4152) khi bỏ độ cao vành trong 3 giây đầu đoạn. Đoạn 3 giây đầu chỉ khớp 32,04% (116/362); các trường hợp này được diễn giải là bóng bật bảng sau reset ở rổ đối phương, dựa trên phân bố thời điểm ở mẫu 5 trận, chưa kiểm tay. Ngưỡng 3 giây được chọn sau khi xem số liệu. Phép kiểm tra không độc lập hoàn toàn với cách suy hướng vì cả hai đều dựa vào vị trí bóng. Đa số từng đội: hai đội ngược rổ 114/114 hiệp, cùng rổ trong một nửa trận 113/114, đổi rổ sau giờ nghỉ 58/58.
+
+**Giới hạn:** JSON không có play-by-play, chỉ có `eventId`. Đầu đoạn gần ranh giới event trong 1 s ở 26,85%, mốc dịch +7 s là 23,99%, nên event gần như không dùng để kiểm chứng được. Đội tấn công và ranh giới possession chưa có ground truth.
+
 ## 4. Vấn đề còn mở của Phase 3.1
 
 | # | Vấn đề | Việc cần làm |
@@ -142,7 +172,7 @@ Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
 
 ## 7. Bước tiếp theo
 
-1. Duyệt báo cáo Phase 3.2 và 3.3.
-2. Khi được duyệt: viết prompt Phase 3.4 (pipeline dữ liệu thật; tự suy ra đội tấn công và `attack_direction`, đo lại rò rỉ T).
+1. Duyệt báo cáo Phase 3.4b; quyết định phương án possession A hay B.
+2. Khi được duyệt: viết prompt Phase 3.4c (weak labeler, xuất tập gán tay, đo lại rò rỉ T).
 3. Song song (việc nhóm phải tự làm): tải dữ liệu SportVU gốc nếu cần, gán nhãn tay tập kiểm chứng, chốt định nghĩa nhãn cùng phần Nội dung 1/2.
 4. Khi có kết quả Stage 2: lưu vào `docs/stage2_findings.md` và yêu cầu Claude local giải quyết toàn bộ `TODO(STAGE2)`.

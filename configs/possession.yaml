@@ -1,0 +1,54 @@
+# Phase 3.4b: real SportVU pipeline. Built from the original JSON only.
+
+extraction:
+  archive_dir: ../NBA-Player-Movements-master/data/2016.NBA.Raw.SportVU.Game.Logs
+  out_dir: data/real/raw
+  manifest: docs/real_games_manifest.csv
+  n_games: 30
+  min_archive_mb: 1.0
+  max_total_gb: 20.0
+  max_total_hours: 2.0
+
+possession:
+  frame_ms: 40
+  # Shot clock reset: rise of the median filtered clock
+  shot_clock_median_frames: 25      # 1 s, removes short upward glitches of the raw clock
+  game_clock_median_frames: 5
+  min_reset_jump_s: 1.0
+  # Live play: both clocks run; a null shot clock only counts near the end of a quarter
+  clock_running_eps_s: 0.001
+  shot_clock_frozen_min_s: 1.5      # some stretches report whole seconds, so ~1 s plateaus still run
+  shot_clock_off_below_s: 24.5
+  max_null_shot_clock_ratio: 0.5    # above this no reset can be observed in the run
+  max_dead_hole_s: 0.5
+  max_time_gap_ms: 500
+  fragment_below_s: 0.5             # clock noise, not a possession; counted apart in the stats
+  # Team in control: nearest player while the ball is low and close
+  control_max_ball_z_ft: 9.0
+  control_max_distance_ft: 4.0
+  min_control_confidence: 0.6
+  min_control_votes: 5
+  # Tensor
+  target_fps: 5
+  snap_tolerance_ms: 40
+  max_interp_gap_ms: 400            # longest stretch without a usable frame that may be interpolated
+  max_interp_ratio: 0.1
+  min_T: 10                         # 2 s, same as min_len_possession in data.yaml
+  max_T: 150                        # 30 s at 5 fps
+  min_frontcourt_frames: 5          # 1 s of the ball past half court
+  # Last shot audit only, not used to decide direction
+  rim_offset_ft: 5.25
+  rim_max_distance_ft: 5.0
+  rim_min_z_ft: 8.0
+  rim_max_z_ft: 13.0
+  release_max_z_ft: 7.0
+  shot_search_after_s: 1.0
+  shot_rebound_window_s: 3.0        # rim height this early is usually the rebound that started the run
+  # Event agreement audit only
+  event_tolerance_ms: 1000
+  event_shift_ms: 7000
+
+output:
+  possessions: data/real/possessions_unlabeled.pkl
+  index: data/real/possessions_index.csv
+  audit: data/real/audit.json

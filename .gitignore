@@ -37,3 +37,5 @@ runs/
 # OS artifacts
 .DS_Store
 Thumbs.db
+# Real data (Phase 3.4b)
+data/real/

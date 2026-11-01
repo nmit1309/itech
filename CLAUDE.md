@@ -10,10 +10,11 @@
 - hoopR (event/play-by-play) 
 - Basketball Strategy Dataset
 
-**Current Status**: Phase 3.3 - Baselines, models, registry ✅ COMPLETED (chờ duyệt)
+**Current Status**: Phase 3.4b - Real data pipeline ✅ COMPLETED (chờ duyệt); 3.4c (weak labeler) chưa bắt đầu
 - Phase 2 (model research, feature definition, label specification) NOT completed
 - Building "foundation layer" first - everything depends on Stage 2 for placeholder configuration
-- Next phase: 3.4 - Real data pipeline (chưa bắt đầu, chờ duyệt 3.3)
+- Next phase: 3.4c - Weak labeler, xuất tập gán tay (chưa bắt đầu, chờ duyệt 3.4b)
+- Real data: `python scripts/extract_real_games.py`, `python scripts/build_real_possessions.py`, `python scripts/check_real_possessions.py` (đọc `configs/possession.yaml`, ghi `data/real/`, gitignore)
 - Train: `python scripts/train.py --model <majority|logreg|xgboost|dummy|lstm|cnnlstm> --seed 42` (SYNTHETIC - not for reporting)
 - Compare: `python scripts/compare_models.py --seeds 42,43,44`, ghi vào `runs/compare_<thời gian>/` (SYNTHETIC - not for reporting)
 - Order sensitivity of a run: `python scripts/eval_shuffle.py runs/<run> --split val`
@@ -24,11 +25,11 @@
 ```
 smartcoach-model/
   CLAUDE.md, README.md, requirements.txt, pyproject.toml
-  configs/        (data.yaml, features.yaml, train.yaml, model_<dummy|majority|logreg|xgboost|lstm|cnnlstm>.yaml)
-  data/           (raw/, interim/, processed/, synthetic/)
+  configs/        (data.yaml, features.yaml, possession.yaml, train.yaml, model_<dummy|majority|logreg|xgboost|lstm|cnnlstm>.yaml)
+  data/           (raw/, interim/, processed/, synthetic/, real/)
   src/smartcoach/
     schema.py        (Pydantic: Possession, TrackingFrame, TacticLabel, PredictionResult, Context)
-    data/            (synthetic.py, dataset.py, augment.py; planned: sportvu_parser.py, possession_splitter.py, weak_labeler.py)
+    data/            (synthetic.py, dataset.py, augment.py, sportvu.py, possession.py; planned: weak_labeler.py)
     features/        (sequence.py: per-frame; handcrafted.py: per-possession)
     models/          (registry.py, dummy.py, baselines.py, baseline_xgb.py, lstm.py, cnn_lstm.py)
     training/        (trainer.py, tabular.py, metrics.py, callbacks.py, experiment.py)
@@ -36,7 +37,7 @@ smartcoach-model/
     inference/       (predictor.py)
     advisor/         (rules.py, explainer.py)   # Foundation for Phase 4
   app/streamlit_app.py
-  scripts/         (make_synthetic.py, train.py, compare_models.py, eval_shuffle.py, sanity_check.py, evaluate.py, run_app.py)
+  scripts/         (make_synthetic.py, train.py, compare_models.py, eval_shuffle.py, sanity_check.py, evaluate.py, run_app.py, extract_real_games.py, build_real_possessions.py, check_real_possessions.py)
   tests/
   runs/            (gitignore)
 ```
@@ -109,7 +110,9 @@ pytest -q
 | 3.1 | Synthetic data + Dataset: possession generation, Dataset/DataLoader, normalization, padding/masking | ✅ Complete |
 | 3.2 | Training framework: Trainer class, train/val/test split, class weights, early stopping, metrics | ✅ Complete (chờ duyệt) |
 | 3.3 | Models: registry, invariant features, baselines, XGBoost, LSTM, CNN-LSTM, run on synthetic data | ✅ Complete (chờ duyệt) |
-| 3.4 | Real data pipeline: SportVU parser, possession splitter, weak labeler, export for manual labeling | ⏳ Pending |
+| 3.4a | Real data survey | ✅ Complete |
+| 3.4b | Real data pipeline: extract 30 games, SportVU parser, possession splitter, tensors, `RealPossessionDataset` | ✅ Complete (chờ duyệt) |
+| 3.4c | Weak labeler, export for manual labeling | ⏳ Pending |
 | 3.5 | Training & comparison: train/evaluate scripts, comparison table, error analysis | ⏳ Pending |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
@@ -140,10 +143,20 @@ Chi tiết và số đo: `docs/data_survey.md`. Mọi nhãn Stage 1 là `label_s
 - **`sequences_raw.pkl`**: bỏ.
 - **Hướng tấn công**: suy bằng đa số theo (game, đội, hiệp); chưa có ground truth.
 
+## Dữ liệu thật đã dựng (3.4b)
+Chi tiết và số đo: `docs/stage3_progress.md`. Đơn vị đang lưu: phương án A (mỗi possession là một đoạn live liên tục); `team_possession_id` trong meta/index cho phép gộp theo phương án B.
+- 30 trận được parse, **28 trận có possession**: `0021500050`, `0021500052` có shot clock null 100% nên 0 possession; `0021500042` null 27%.
+- 5612 possession dùng được, `label=None`, `label_source=unlabeled`, `context=None` (JSON không có điểm số). T: 10/58/111/150 (min/median/p95/max); phủ 78,75% thời gian trận.
+- Dữ liệu thật dùng `RealPossessionDataset`: đã chuẩn hóa hướng sẵn, không lật sân, không đọc `meta`; nhãn `UNLABELED = -1`, context NaN.
+- **`shot_clock` có nhiễu**: nhảy lên vài frame rồi quay lại, và có đoạn chỉ báo số giây nguyên; phải lọc trung vị và dùng ngưỡng đứng clock trong `configs/possession.yaml`.
+- **JSON không có play-by-play**: chỉ có `eventId`, ranh giới event gần như không phân biệt được với mốc dịch thời gian (26,85% so với 23,99%), nên chưa có ground truth cho possession và đội tấn công.
+
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).
-- **Đặc trưng vẫn giả định biết đội**: bất biến chỉ trong từng đội; dữ liệu thật ở 3.4 phải tự xác định 0-4 là đội tấn công.
-- **`attack_direction` từ meta**: `PossessionDataset` đang đọc `attack_direction` từ `meta` nên lstm/cnnlstm/dummy vẫn phụ thuộc gián tiếp; đặc trưng theo possession (xgboost/logreg) không qua đường này. Phase 3.4 phải tự suy ra từ dữ liệu thật.
+- **Đặc trưng vẫn giả định biết đội**: bất biến chỉ trong từng đội; dữ liệu thật đã tự xác định 0-4 là đội tấn công bằng người gần bóng nhất, chưa có ground truth.
+- **`attack_direction` từ meta**: `PossessionDataset` đọc `attack_direction` từ `meta` cho synthetic; dữ liệu thật phải dùng `RealPossessionDataset`, lớp này không đọc `meta`.
+- **Lệch chọn mẫu**: bỏ possession cuối hiệp khi shot clock tắt và possession không qua nửa sân, nên có thể thiếu các pha cuối hiệp và mất bóng sớm.
+- **Rò rỉ T trên dữ liệu thật**: chưa đo vì chưa có nhãn (3.4c).
 - **T gián tiếp**: T không phải đặc trưng, nhưng `ball_path_length` tương quan 0,93 với T trên train, và model chuỗi vẫn thấy độ dài chuỗi. Logreg chỉ dùng T đạt val macro-F1 0,23 trên synthetic (SYNTHETIC - không dùng cho báo cáo), tức rò rỉ yếu ở đây; phải đo lại trên dữ liệu thật.
 - **Synthetic dễ với đặc trưng mới**: logreg đạt test macro-F1 ~92%, nên so sánh giữa các model trên synthetic không có ý nghĩa khoa học.
 - **Accuracy synthetic 84%**: con số này là do chỉnh độ khó, không phải kết quả khoa học.

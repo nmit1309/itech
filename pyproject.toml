@@ -17,6 +17,8 @@ dependencies = [
   "numpy>=1.24.0",
   "pyyaml>=6.0",
   "pydantic>=2.5.0",
+  "py7zr>=1.1.0",
+  "matplotlib>=3.8.0",
 ]
 authors = [
   {name = "Vy Nguyen", email = "vy.nguyen@example.com"}
