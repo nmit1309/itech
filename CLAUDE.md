@@ -130,6 +130,16 @@ pytest -q
 ## Quy ước chỉ số thực thể
 `trajectory[T, 11, 2]` (xác nhận từ `src/smartcoach/data/synthetic.py`: docstring dòng 4-5, `OFFENSE = range(5)`, `_add_defense` đặt hậu vệ tại `5 + i`, `BALL = 10`): **0-4 = đội tấn công** (trong synthetic 0 = ball-handler, 1 = screener), **5-9 = đội phòng thủ**, **10 = bóng**. Đo độ bền bằng `scripts/eval_shuffle.py <run_dir> --split val|test`: xáo trong từng đội, bóng giữ nguyên; `test` chỉ đọc số đã lưu vì `Trainer.test()` đo cả gốc và xáo trong cùng một lượt đọc.
 
+## Phát hiện từ khảo sát dữ liệu thật (3.4a)
+Chi tiết và số đo: `docs/data_survey.md`. Mọi nhãn Stage 1 là `label_source=weak`.
+- **`event_id` KHÔNG phải possession**: frame lặp trung bình 2,60 lần giữa các event.
+- **Nhãn Stage 1 KHÔNG phải ground truth**: 27,6% do hòa điểm, quyết định theo thứ tự dict; `team_offense` tính sai (khớp đội giữ bóng 32,8%); `duration_sec` lệch >25% ở 74,7%; 31/31 possession toàn điểm 0 thành `fast_break`.
+- **Dựng lại từ JSON gốc**: CSV thiếu 11,4% frame đủ 10+1, trong khi JSON gốc đủ ~99,8% (đo trên 1 trận).
+- **Circularity**: `duration_sec`/`avg_variance` ~ `ball_path_length`; `ball_speed_*` ~ `ball_speed_mean`; `avg_speed` ~ `nearest_player_speed_mean`.
+- **Số game**: CSV chỉ có 9 game, split 6/1/2 quá ít; trên đĩa có 636 file `.7z` (5 file <1MB cần loại).
+- **`sequences_raw.pkl`**: bỏ.
+- **Hướng tấn công**: suy bằng đa số theo (game, đội, hiệp); chưa có ground truth.
+
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).
 - **Đặc trưng vẫn giả định biết đội**: bất biến chỉ trong từng đội; dữ liệu thật ở 3.4 phải tự xác định 0-4 là đội tấn công.

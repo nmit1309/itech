@@ -17,9 +17,10 @@
 | Phase | Nội dung | Phụ thuộc Stage 2 | Trạng thái |
 |---|---|---|---|
 | 3.0 | Repo, môi trường, config, schema, CLAUDE.md, README, pytest | Không | Hoàn thành |
-| 3.1 | Synthetic data, Dataset/DataLoader, split theo game | Không | **Hoàn thành, đã duyệt (commit 88dcc67)** |
-| 3.2 | Training framework: trainer, metrics, early stopping, checkpoint | Không | **Hoàn thành, chờ duyệt** |
-| 3.3 | Baseline XGBoost, LSTM, CNN-LSTM, model registry | Một phần | **Hoàn thành, chờ duyệt** |
+| 3.1 | Synthetic data, Dataset/DataLoader, split theo game | Không | **Hoàn thành, đã duyệt** (commit 88dcc67) |
+| 3.2 | Training framework: trainer, metrics, early stopping, checkpoint | Không | **Hoàn thành, đã duyệt** |
+| 3.3 | Baseline XGBoost, LSTM, CNN-LSTM, model registry | Một phần | **Hoàn thành, đã duyệt** |
+| 3.4a | Khảo sát dữ liệu thật (`docs/data_survey.md`) | Không | **Hoàn thành (44b6b08)** |
 | 3.4 | Pipeline dữ liệu thật: parser SportVU, tách possession, weak labeler, xuất tập gán nhãn tay | Có | Chưa bắt đầu |
 | 3.5 | Huấn luyện, so sánh, error analysis | Có | Chưa bắt đầu |
 | 3.6 | Predictor, app Streamlit, advisor rule-based, explainer (nền cho Giai đoạn 4) | Không | Chưa bắt đầu |
@@ -35,7 +36,7 @@
 - Tài liệu: `CLAUDE.md`, `README.md`.
 - Xác minh: `pytest` 9/9 pass, commit `Phase 3.0: repo foundation, schemas, configs, docs`.
 
-### Phase 3.1: Synthetic data + Dataset (Hoàn thành, đã duyệt (commit 88dcc67))
+### Phase 3.1: Synthetic data + Dataset (Hoàn thành, đã duyệt; commit 88dcc67)
 
 *Ghi chú:*
 - *Hai commit 3.1 gần trùng tên (`9efcc38` và `88dcc67`) là có chủ đích, không sửa lịch sử.*
@@ -59,7 +60,7 @@
  [  8   1  11 228]]
 ```
 
-### Phase 3.2: Training framework (Hoàn thành, chờ duyệt)
+### Phase 3.2: Training framework (Hoàn thành, đã duyệt)
 
 Đã tạo: `training/metrics.py`, `training/callbacks.py`, `training/trainer.py`, `training/experiment.py`, `models/dummy.py`, `configs/model_dummy.yaml`, `tests/test_training.py`; viết lại `scripts/train.py`; mở rộng `configs/train.yaml`.
 
@@ -74,7 +75,7 @@ Xác minh: resume 2+2 và chạy liên tục 4 epoch khớp bit-exact trên CPU;
 
 **Kết quả dummy (SYNTHETIC - không dùng cho báo cáo):** val accuracy 96,5% (epoch tốt nhất), giảm còn 70,5% khi xáo thứ tự cầu thủ trong mỗi đội. Model dummy đang khai thác quy ước thực thể của synthetic (0 = ball-handler, 1 = screener), nên con số này không nói lên chất lượng model. Phase 3.3 phải xử lý bằng augmentation hoán vị và đo accuracy khi xáo trộn.
 
-### Phase 3.3: Baseline, model, registry (Hoàn thành, chờ duyệt)
+### Phase 3.3: Baseline, model, registry (Hoàn thành, đã duyệt)
 
 Đã tạo: `features/sequence.py`, `features/handcrafted.py`, `data/augment.py`, `models/registry.py`, `models/baselines.py`, `models/baseline_xgb.py`, `models/lstm.py`, `models/cnn_lstm.py`, `training/tabular.py`, `evaluation/shuffle.py`, `scripts/eval_shuffle.py`, `scripts/compare_models.py`, `configs/model_{majority,logreg,xgboost}.yaml`, `tests/test_eval_shuffle.py`, `tests/test_features.py`, `tests/test_models.py`.
 
@@ -122,7 +123,7 @@ Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
 | File | Nội dung | Ghi chú |
 |---|---|---|
 | `possession_summary.csv` | 3313 possession; game_id, event_id, quarter, shot_clock, duration... | Không có nhãn |
-| `tactic_suggestions.csv` | 3313 dòng; `suggested_tactic`, `confidence`, `score_*`, `needs_manual_review` | Giống một weak labeler đã chạy; **chưa biết luật gán nhãn** |
+| `tactic_suggestions.csv` | 3313 dòng; `suggested_tactic`, `confidence`, `score_*`, `needs_manual_review` | Weak labeler đã chạy; luật nằm ở cell 19 của `[iTECH] _ CODE.ipynb`, đã tái hiện khớp 100% |
 | `sequences_raw.pkl` | dict 3313 mục, mỗi mục mảng (50, 6) | Là đặc trưng tổng hợp, **không phải** `[T, 11, 2]`; khóa là float64 |
 | `tracking_data_clean.csv` | ~20,25 triệu dòng; x, y, z theo player_id | Nguồn để dựng `[T, 11, 2]` thật; cần đọc theo chunk |
 
