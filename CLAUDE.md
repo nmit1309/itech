@@ -10,10 +10,10 @@
 - hoopR (event/play-by-play) 
 - Basketball Strategy Dataset
 
-**Current Status**: Phase 3.4d - Chạy lại Giai đoạn 1–2 của nhóm, chỉ đo ✅ COMPLETED (chờ duyệt); 3.4c chờ duyệt; 3.5 chưa bắt đầu
+**Current Status**: 3.0–3.3, 3.4a, 3.4b, 3.4d hoàn thành, đã duyệt. 3.4c hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay). 3.5 chưa bắt đầu.
 - Phase 2 (model research, feature definition, label specification) NOT completed
 - Building "foundation layer" first - everything depends on Stage 2 for placeholder configuration
-- Next phase: 3.5 - Huấn luyện và so sánh (chưa bắt đầu, chờ duyệt 3.4c và nhãn tay của nhóm)
+- **Đang chặn 3.5** (chi tiết `docs/stage3_progress.md` mục 4): (a) nhóm chọn một gói gán tay duy nhất (đề xuất gói 3.4c, 250 possession, 50 chung); (b) chốt `docs/label_definitions.md` trước khi gán; (c) gán tay CHƯA bắt đầu, chỉ dùng khi kappa ≥ 0,6.
 - Real data: `python scripts/extract_real_games.py`, `python scripts/build_real_possessions.py`, `python scripts/check_real_possessions.py` (đọc `configs/possession.yaml`, ghi `data/real/`, gitignore)
 - Weak label và gán tay: `python scripts/run_weak_labeler.py`, `python scripts/export_annotation_pack.py`, `python scripts/import_annotations.py --A ... --B ... --C ...` (đọc `configs/labeling.yaml`, ghi `data/real/`, gitignore)
 - Train: `python scripts/train.py --model <majority|logreg|xgboost|dummy|lstm|cnnlstm> --seed 42` (SYNTHETIC - not for reporting)
@@ -110,13 +110,13 @@ pytest -q
 |-------|-----------|--------|
 | 3.0 | Foundation: repo, venv, structure, config, schema, CLAUDE.md, README, pytest | ✅ Complete |
 | 3.1 | Synthetic data + Dataset: possession generation, Dataset/DataLoader, normalization, padding/masking | ✅ Complete |
-| 3.2 | Training framework: Trainer class, train/val/test split, class weights, early stopping, metrics | ✅ Complete (chờ duyệt) |
-| 3.3 | Models: registry, invariant features, baselines, XGBoost, LSTM, CNN-LSTM, run on synthetic data | ✅ Complete (chờ duyệt) |
-| 3.4a | Real data survey | ✅ Complete |
-| 3.4b | Real data pipeline: extract 30 games, SportVU parser, possession splitter, tensors, `RealPossessionDataset` | ✅ Complete |
-| 3.4c | 60 games, weak labeler, annotation pack, import/kappa, dataset label flags | ✅ Complete (chờ duyệt) |
-| 3.4d | Rerun parent notebooks "Giai đoạn 1/2" on copies, compare with JSON pipeline (measurement only) | ✅ Complete (chờ duyệt) |
-| 3.5 | Training & comparison: train/evaluate scripts, comparison table, error analysis | ⏳ Pending |
+| 3.2 | Training framework: Trainer class, train/val/test split, class weights, early stopping, metrics | ✅ Complete (đã duyệt) |
+| 3.3 | Models: registry, invariant features, baselines, XGBoost, LSTM, CNN-LSTM, run on synthetic data | ✅ Complete (đã duyệt) |
+| 3.4a | Real data survey | ✅ Complete (đã duyệt) |
+| 3.4b | Real data pipeline: extract 30 games, SportVU parser, possession splitter, tensors, `RealPossessionDataset` | ✅ Complete (đã duyệt) |
+| 3.4c | 60 games, weak labeler, annotation pack, import/kappa, dataset label flags | ✅ Complete về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH |
+| 3.4d | Rerun parent notebooks "Giai đoạn 1/2" on copies, compare with JSON pipeline (measurement only) | ✅ Complete (đã duyệt) |
+| 3.5 | Training & comparison: train/evaluate scripts, comparison table, error analysis | ⏳ Pending (bị chặn, xem Current Status) |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
 ## TODO(STAGE2) Items
@@ -154,6 +154,12 @@ Chi tiết và số đo: `docs/stage3_progress.md`, `docs/label_definitions.md`,
 - **Không đưa `key.csv` cho người gán.** Sheet chỉ có ID ngẫu nhiên.
 - **Circularity, 3.5 phải chạy ablation bỏ 14 đặc trưng này:** `ball_longitudinal_displacement`, `ball_path_length`, `ball_speed_max`, `ball_speed_mean`, `ball_speed_std`, `nearest_defender_distance_mean`, `nearest_defender_distance_min`, `nearest_player_speed_mean`, `nearest_player_switches`, `offense_hull_area_mean`, `offense_min_pair_distance_mean`, `offense_min_pair_distance_min`, `offense_min_pair_distance_std`, `offense_spread_mean`. Danh sách gồm đặc trưng trùng đầu vào luật theo cấu trúc (`circularity` trong `labeling.yaml`) và đặc trưng có |Spearman| ≥ 0,5 với đầu vào luật. Model chuỗi nhận quỹ đạo nên vẫn có thể tính lại luật dù bỏ các đặc trưng này.
 - Điểm cao trên nhãn weak chỉ nói model chép luật tốt đến đâu; kết luận phải dựa trên tập gán tay.
+
+## Quyết định đã chốt về nguồn dữ liệu và nhãn
+- **Pipeline JSON (3.4b/3.4c) là nguồn chính** cho possession và tensor. Giai đoạn 1 mới của nhóm chỉ dùng để kiểm chứng chéo, không thay pipeline.
+- **Hai bộ luật nhãn (3.4c và Giai đoạn 2) trùng 53,78%** (n=939 possession lớp rõ của 3.4c).
+- **Giai đoạn 2 không có model**, không có chỉ số; chỉ có đặc trưng, luật gợi ý và bảng gán tay chưa điền.
+- **Không gửi `key.csv` cho người gán.**
 
 ## Chạy lại Giai đoạn 1–2 của nhóm (3.4d)
 Chi tiết: `docs/stage12_rerun_report.md`. Notebook ở thư mục cha chỉ chạy trên bản copy trong `runs/stage12_rerun/` bằng `scripts/run_notebook_cells.py` (venv không có nbconvert/papermill). Đối chiếu: `scripts/compare_stage1_possessions.py`.

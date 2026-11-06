@@ -16,15 +16,15 @@
 
 | Phase | Nội dung | Phụ thuộc Stage 2 | Trạng thái |
 |---|---|---|---|
-| 3.0 | Repo, môi trường, config, schema, CLAUDE.md, README, pytest | Không | Hoàn thành |
+| 3.0 | Repo, môi trường, config, schema, CLAUDE.md, README, pytest | Không | **Hoàn thành, đã duyệt** |
 | 3.1 | Synthetic data, Dataset/DataLoader, split theo game | Không | **Hoàn thành, đã duyệt** (commit 88dcc67) |
 | 3.2 | Training framework: trainer, metrics, early stopping, checkpoint | Không | **Hoàn thành, đã duyệt** |
 | 3.3 | Baseline XGBoost, LSTM, CNN-LSTM, model registry | Một phần | **Hoàn thành, đã duyệt** |
-| 3.4a | Khảo sát dữ liệu thật (`docs/data_survey.md`) | Không | **Hoàn thành (44b6b08)** |
-| 3.4b | Pipeline dữ liệu thật: giải nén 30 trận, parser SportVU, tách possession, tensor, dataset | Không | **Hoàn thành**; đã chốt phương án A |
-| 3.4c | 60 trận, weak labeler, gói gán tay, import và kappa | Có | **Hoàn thành, chờ duyệt** |
-| 3.4d | Chạy lại notebook Giai đoạn 1–2 của nhóm, đối chiếu với pipeline JSON (chỉ đo) | Có | **Hoàn thành, chờ duyệt** |
-| 3.5 | Huấn luyện, so sánh, error analysis | Có | Chưa bắt đầu |
+| 3.4a | Khảo sát dữ liệu thật (`docs/data_survey.md`) | Không | **Hoàn thành, đã duyệt** (44b6b08) |
+| 3.4b | Pipeline dữ liệu thật: giải nén 30 trận, parser SportVU, tách possession, tensor, dataset | Không | **Hoàn thành, đã duyệt**; đã chốt phương án A |
+| 3.4c | 60 trận, weak labeler, gói gán tay, import và kappa | Có | **Hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH** (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay) |
+| 3.4d | Chạy lại notebook Giai đoạn 1–2 của nhóm, đối chiếu với pipeline JSON (chỉ đo) | Có | **Hoàn thành, đã duyệt** |
+| 3.5 | Huấn luyện, so sánh, error analysis | Có | Chưa bắt đầu; bị chặn (mục 4) |
 | 3.6 | Predictor, app Streamlit, advisor rule-based, explainer (nền cho Giai đoạn 4) | Không | Chưa bắt đầu |
 
 ## 3. Đã thực hiện
@@ -103,7 +103,7 @@ Quyết định:
 
 Cách đọc: chênh lệch 0 của các model bất biến là do cấu trúc, không phải thành tích. Tập test chỉ có 250 possession từ 5 game nên chênh lệch giữa lstm, cnnlstm và xgboost nằm trong dao động giữa các seed; không kết luận model nào tốt hơn. Logreg đạt ~92% cho thấy synthetic dễ với bộ đặc trưng này.
 
-### Phase 3.4b: Pipeline dữ liệu thật (Hoàn thành, chờ duyệt)
+### Phase 3.4b: Pipeline dữ liệu thật (Hoàn thành, đã duyệt)
 
 Đã tạo: `data/sportvu.py`, `data/possession.py`, `configs/possession.yaml`, `scripts/extract_real_games.py`, `scripts/build_real_possessions.py`, `scripts/check_real_possessions.py`, `tests/test_real_pipeline.py`, `docs/real_games_manifest.csv`, `docs/figures/stage34b_direction_check.png`. Đã sửa: `dataset.py` (thêm `RealPossessionDataset`), `schema.py` (thêm `LabelSource.unlabeled`).
 
@@ -132,7 +132,7 @@ Mặc định chọn A vì tensor không có bước nhảy; đổi sang B đư�
 
 **Giới hạn:** JSON không có play-by-play, chỉ có `eventId`. Đầu đoạn gần ranh giới event trong 1 s ở 26,85%, mốc dịch +7 s là 23,99%, nên event gần như không dùng để kiểm chứng được. Đội tấn công và ranh giới possession chưa có ground truth.
 
-### Phase 3.4c: Weak labeler và gói gán tay (Hoàn thành, chờ duyệt)
+### Phase 3.4c: Weak labeler và gói gán tay (Hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH)
 
 Đã tạo: `labeling/weak.py`, `labeling/annotation.py`, `labeling/report.py`, `configs/labeling.yaml`, `scripts/run_weak_labeler.py`, `scripts/export_annotation_pack.py`, `scripts/import_annotations.py`, `tests/test_weak_labeling.py`, `docs/label_definitions.md`, `docs/annotation_guide.md`, `docs/real_games_rejected.csv`. Đã sửa: `scripts/extract_real_games.py`, `scripts/build_real_possessions.py`, `configs/possession.yaml`, `data/dataset.py`, `requirements.txt`, `docs/real_games_manifest.csv`.
 
@@ -168,7 +168,7 @@ Quyết định:
 
 Chưa làm: chưa có nhãn tay nên import chỉ chạy trên nhãn giả trong test; so nhãn weak với nhãn tay để lại cho 3.5; Trainer chưa nối với `training_subset`; ngưỡng chưa được nhóm duyệt; luật chưa được kiểm trên possession thật bằng mắt.
 
-### Phase 3.4d: Chạy lại Giai đoạn 1–2 (Hoàn thành, chờ duyệt)
+### Phase 3.4d: Chạy lại Giai đoạn 1–2 (Hoàn thành, đã duyệt)
 
 Chi tiết, output thô và phương án: `docs/stage12_rerun_report.md`. Đã tạo: `scripts/run_notebook_cells.py`, `scripts/compare_stage1_possessions.py`, báo cáo trên. Không đổi config, labeler hay gói gán tay; đầu ra chạy thử ở `runs/stage12_rerun/` (gitignore). Notebook gốc ở thư mục cha không bị sửa (hash trước và sau trùng nhau).
 
@@ -178,20 +178,15 @@ Chi tiết, output thô và phương án: `docs/stage12_rerun_report.md`. Đã t
 - **Hai bộ luật weak (3.4c và Giai đoạn 2) trùng 53,78%** trên 939 possession 3.4c gán lớp rõ. 38/250 possession của gói gán tay nằm trong 9 trận chung.
 - **Chờ nhóm quyết định:** có đổi định nghĩa nhãn theo Giai đoạn 2 không; dùng gói 250 (3.4c) hay bảng 300 (Giai đoạn 2) làm tập gán tay; có thêm đặc trưng Giai đoạn 2 làm bộ ablation ở 3.5 không. Trạng thái gán tay của gói hiện tại chưa được xác nhận.
 
-## 4. Vấn đề còn mở của Phase 3.1
+## 4. Việc đang chặn 3.5
 
-| # | Vấn đề | Việc cần làm |
+| # | Việc | Trạng thái |
 |---|---|---|
-| 1 | Synthetic quá dễ (96% > ngưỡng 70–88%) và đo trên **train**, không phải test | Đo trên tập test chia theo game; tăng nhiễu, tỉ lệ lai (~15%), chồng lấn tốc độ trong `synthetic.yaml` |
-| 2 | `pytest` báo 7 passed, trong khi 3.0 đã có 9 test | Chạy `pytest -v`, khôi phục test cũ nếu bị ghi đè |
-| 3 | `egg-info/SOURCES.txt` bị git theo dõi | `git rm -r --cached`, thêm `*.egg-info/` vào `.gitignore` |
-| 4 | Đặc trưng sanity check có "court diagonal nếu không có screener" và "trajectory length" | Tính hoàn toàn từ trajectory, không đọc `meta`; bỏ đặc trưng độ dài |
-| 5 | Chưa thấy test cho: lật 2 lần ra bản gốc, mask/pad, đủ 4 lớp mỗi split, 30 vs 31 game giống nhau, không rò rỉ game | Viết bổ sung và dán danh sách test |
-| 6 | Chưa báo phân bố độ dài T (kỳ vọng ~20–100 bước ở 5 fps), `git log` | Bổ sung vào báo cáo |
+| a | Nhóm chọn **một** gói gán tay duy nhất. Đề xuất: gói 3.4c (250 possession, 50 chung để tính kappa, riêng A/B/C 67/67/66) thay vì bảng 300 của Giai đoạn 2 | Chưa chọn |
+| b | Chốt `docs/label_definitions.md` **trước khi** gán: phương án `isolation` (2,86% < 3%), pick-and-pop A/B, cách đo đường chuyền, có đổi luật theo Giai đoạn 2 không (hai bộ luật trùng 53,78%, n=939). Nếu đổi thì chạy lại `run_weak_labeler.py` và `export_annotation_pack.py` | Chưa chốt |
+| c | Gán tay theo `docs/annotation_guide.md`. Không đưa `key.csv` cho người gán. Chỉ dùng nhãn tay khi kappa ≥ 0,6 trên 50 possession chung | **Chưa bắt đầu** |
 
-**Điều kiện duyệt 3.1:** ≥ 9 + N test đều pass; accuracy test 70–88% với chênh lệch train–test nhỏ; `git status` sạch; T khoảng 20–100.
-
-Prompt sửa lỗi đã được gửi cho Claude local; đang chờ báo cáo.
+*Mục "Vấn đề còn mở của Phase 3.1" (synthetic quá dễ, số test, egg-info, đặc trưng sanity check, test bổ sung, phân bố T): **ĐÃ GIẢI QUYẾT (88dcc67)**, 3.1 đã duyệt.*
 
 ## 5. Dữ liệu Stage 1 ở thư mục cha (chỉ đọc, chưa dùng)
 
@@ -219,9 +214,7 @@ Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
 
 ## 7. Bước tiếp theo
 
-0. Duyệt báo cáo 3.4d (`docs/stage12_rerun_report.md`, mục 4) và chọn một tập gán tay duy nhất (gói 250 hay bảng 300) trước khi gán.
-1. Duyệt báo cáo Phase 3.4c; nhóm duyệt `docs/label_definitions.md` và chọn phương án cho `isolation`, pick-and-pop, cách đo đường chuyền.
-2. Nếu đổi định nghĩa: chạy lại `run_weak_labeler.py` và `export_annotation_pack.py` **trước khi** gán tay.
-3. Việc nhóm phải tự làm: gán nhãn tay theo `docs/annotation_guide.md`.
-4. Sau đó: viết prompt Phase 3.5.
-5. Khi có kết quả Stage 2: lưu vào `docs/stage2_findings.md` và yêu cầu Claude local giải quyết toàn bộ `TODO(STAGE2)`.
+1. Nhóm giải quyết ba việc ở mục 4 theo thứ tự (a) → (b) → (c).
+2. Nếu (b) đổi định nghĩa: chạy lại `run_weak_labeler.py` và `export_annotation_pack.py` trước khi phát gói.
+3. Khi có nhãn tay và kappa ≥ 0,6: viết prompt Phase 3.5.
+4. Khi có kết quả Stage 2: lưu vào `docs/stage2_findings.md` và giải quyết toàn bộ `TODO(STAGE2)`.
