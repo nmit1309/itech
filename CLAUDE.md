@@ -10,7 +10,7 @@
 - hoopR (event/play-by-play) 
 - Basketball Strategy Dataset
 
-**Current Status**: Phase 3.4c - Weak labeler và gói gán tay ✅ COMPLETED (chờ duyệt); 3.5 chưa bắt đầu
+**Current Status**: Phase 3.4d - Chạy lại Giai đoạn 1–2 của nhóm, chỉ đo ✅ COMPLETED (chờ duyệt); 3.4c chờ duyệt; 3.5 chưa bắt đầu
 - Phase 2 (model research, feature definition, label specification) NOT completed
 - Building "foundation layer" first - everything depends on Stage 2 for placeholder configuration
 - Next phase: 3.5 - Huấn luyện và so sánh (chưa bắt đầu, chờ duyệt 3.4c và nhãn tay của nhóm)
@@ -115,22 +115,16 @@ pytest -q
 | 3.4a | Real data survey | ✅ Complete |
 | 3.4b | Real data pipeline: extract 30 games, SportVU parser, possession splitter, tensors, `RealPossessionDataset` | ✅ Complete |
 | 3.4c | 60 games, weak labeler, annotation pack, import/kappa, dataset label flags | ✅ Complete (chờ duyệt) |
+| 3.4d | Rerun parent notebooks "Giai đoạn 1/2" on copies, compare with JSON pipeline (measurement only) | ✅ Complete (chờ duyệt) |
 | 3.5 | Training & comparison: train/evaluate scripts, comparison table, error analysis | ⏳ Pending |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
 ## TODO(STAGE2) Items
-./CLAUDE.md:grep -r "# TODO(STAGE2):" . --include="*.py" --include="*.yaml" --include="*.yml" --include="*.md"
-./CLAUDE.md:- configs/data.yaml: All values marked with # TODO(STAGE2): 
-./CLAUDE.md:- Throughout code: Placeholder implementations marked with # TODO(STAGE2):
-./CLAUDE.md:- All config values dependent on Stage 2 are marked with # TODO(STAGE2):
-./configs/data.yaml:# TODO(STAGE2): Update paths based on actual data location
-./configs/data.yaml:origin_offset_x: 0.0  # TODO(STAGE2): Offset if needed
-./configs/data.yaml:origin_offset_y: 0.0  # TODO(STAGE2): Offset if needed
-./configs/features.yaml:# TODO(STAGE2): Define actual feature names and calculations
-./configs/features.yaml:feature_selection_method: none  # TODO(STAGE2): Consider mutual information, etc.
-./configs/model_cnnlstm.yaml:# TODO(STAGE2): Tune hyperparameters based on validation performance
-./configs/model_lstm.yaml:# TODO(STAGE2): Tune hyperparameters based on validation performance
-./configs/train.yaml:# TODO(STAGE2): Adjust based on actual data and experiments
+Find with `grep -rn "TODO(STAGE2)" configs src scripts tests`. As of 3.4d there are 10, all in `configs/` (none in code):
+- `data.yaml:2` paths; `data.yaml:27-28` origin_offset_x/y (3.4d: coordinates are feet in [0,94]x[0,50], 0 is correct; not yet closed)
+- `features.yaml:2` feature names; `features.yaml:5` fps; `features.yaml:36` feature selection
+- `model_lstm.yaml:2`, `model_cnnlstm.yaml:2`, `model_xgboost.yaml:2` hyperparameters; `train.yaml:2`
+Giai đoạn 2 của nhóm (3.4d) không huấn luyện model nên không giải quyết siêu tham số, fps hay chọn đặc trưng; chỉ cho ứng viên đặc trưng và một bộ luật thứ hai (`docs/stage12_rerun_report.md`).
 
 ## Quy ước chỉ số thực thể
 `trajectory[T, 11, 2]` (xác nhận từ `src/smartcoach/data/synthetic.py`: docstring dòng 4-5, `OFFENSE = range(5)`, `_add_defense` đặt hậu vệ tại `5 + i`, `BALL = 10`): **0-4 = đội tấn công** (trong synthetic 0 = ball-handler, 1 = screener), **5-9 = đội phòng thủ**, **10 = bóng**. Đo độ bền bằng `scripts/eval_shuffle.py <run_dir> --split val|test`: xáo trong từng đội, bóng giữ nguyên; `test` chỉ đọc số đã lưu vì `Trainer.test()` đo cả gốc và xáo trong cùng một lượt đọc.
@@ -160,6 +154,14 @@ Chi tiết và số đo: `docs/stage3_progress.md`, `docs/label_definitions.md`,
 - **Không đưa `key.csv` cho người gán.** Sheet chỉ có ID ngẫu nhiên.
 - **Circularity, 3.5 phải chạy ablation bỏ 14 đặc trưng này:** `ball_longitudinal_displacement`, `ball_path_length`, `ball_speed_max`, `ball_speed_mean`, `ball_speed_std`, `nearest_defender_distance_mean`, `nearest_defender_distance_min`, `nearest_player_speed_mean`, `nearest_player_switches`, `offense_hull_area_mean`, `offense_min_pair_distance_mean`, `offense_min_pair_distance_min`, `offense_min_pair_distance_std`, `offense_spread_mean`. Danh sách gồm đặc trưng trùng đầu vào luật theo cấu trúc (`circularity` trong `labeling.yaml`) và đặc trưng có |Spearman| ≥ 0,5 với đầu vào luật. Model chuỗi nhận quỹ đạo nên vẫn có thể tính lại luật dù bỏ các đặc trưng này.
 - Điểm cao trên nhãn weak chỉ nói model chép luật tốt đến đâu; kết luận phải dựa trên tập gán tay.
+
+## Chạy lại Giai đoạn 1–2 của nhóm (3.4d)
+Chi tiết: `docs/stage12_rerun_report.md`. Notebook ở thư mục cha chỉ chạy trên bản copy trong `runs/stage12_rerun/` bằng `scripts/run_notebook_cells.py` (venv không có nbconvert/papermill). Đối chiếu: `scripts/compare_stage1_possessions.py`.
+- **Giai đoạn 1 mới KHÔNG thay pipeline JSON.** Trên 9 trận chung, 94,46% possession pipeline được tìm lại (lệch ranh giới trung vị 0 s, đội 99,76%, hướng 98,93%), nhưng 21% possession Stage 1 không khớp, phần lớn là đoạn bóng chết; hướng từng possession trái đa số hiệp ở 10,51%; giữ confidence < 0,6 và shot clock tắt.
+- **Giai đoạn 2 không có model hay chỉ số**: 38 đặc trưng, luật gợi ý, bảng gán tay 300 chưa điền. Không dùng nhãn Stage 1 cũ.
+- **Hai bộ luật weak chỉ trùng 53,78%** trên lớp rõ của 3.4c (939 possession), nên định nghĩa nhãn chưa hội tụ.
+- Notebook chạy lỗi trên pandas 3 (reshape ArrowStringArray) và khi chạy từ trên xuống (cell 4 trước cell 6); có đường dẫn hardcode `C:\Users\ADMIN\Downloads`.
+- Không đổi config, labeler hay gói gán tay; các thay đổi đề xuất chờ nhóm duyệt.
 
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).

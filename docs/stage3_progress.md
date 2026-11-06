@@ -1,6 +1,6 @@
 # SmartCoach AI: Tóm tắt tiến độ Giai đoạn 3
 
-*Cập nhật: 01/11/2026. Đề tài: "SmartCoach AI: Mô hình hỗ trợ đề xuất chiến thuật bóng rổ dựa trên dữ liệu và trí tuệ nhân tạo" (We-iTech Innovators, Khoa CN&KHDL, ĐH Ngoại thương).*
+*Cập nhật: 06/11/2026. Đề tài: "SmartCoach AI: Mô hình hỗ trợ đề xuất chiến thuật bóng rổ dựa trên dữ liệu và trí tuệ nhân tạo" (We-iTech Innovators, Khoa CN&KHDL, ĐH Ngoại thương).*
 
 ---
 
@@ -23,6 +23,7 @@
 | 3.4a | Khảo sát dữ liệu thật (`docs/data_survey.md`) | Không | **Hoàn thành (44b6b08)** |
 | 3.4b | Pipeline dữ liệu thật: giải nén 30 trận, parser SportVU, tách possession, tensor, dataset | Không | **Hoàn thành**; đã chốt phương án A |
 | 3.4c | 60 trận, weak labeler, gói gán tay, import và kappa | Có | **Hoàn thành, chờ duyệt** |
+| 3.4d | Chạy lại notebook Giai đoạn 1–2 của nhóm, đối chiếu với pipeline JSON (chỉ đo) | Có | **Hoàn thành, chờ duyệt** |
 | 3.5 | Huấn luyện, so sánh, error analysis | Có | Chưa bắt đầu |
 | 3.6 | Predictor, app Streamlit, advisor rule-based, explainer (nền cho Giai đoạn 4) | Không | Chưa bắt đầu |
 
@@ -167,6 +168,16 @@ Quyết định:
 
 Chưa làm: chưa có nhãn tay nên import chỉ chạy trên nhãn giả trong test; so nhãn weak với nhãn tay để lại cho 3.5; Trainer chưa nối với `training_subset`; ngưỡng chưa được nhóm duyệt; luật chưa được kiểm trên possession thật bằng mắt.
 
+### Phase 3.4d: Chạy lại Giai đoạn 1–2 (Hoàn thành, chờ duyệt)
+
+Chi tiết, output thô và phương án: `docs/stage12_rerun_report.md`. Đã tạo: `scripts/run_notebook_cells.py`, `scripts/compare_stage1_possessions.py`, báo cáo trên. Không đổi config, labeler hay gói gán tay; đầu ra chạy thử ở `runs/stage12_rerun/` (gitignore). Notebook gốc ở thư mục cha không bị sửa (hash trước và sau trùng nhau).
+
+- **Giai đoạn 1 mới** (10 trận 01–02/01/2016): tái lập đúng output đã lưu, 2388 possession; chạy 576 s, RAM đỉnh 4,0 GB. Chạy từ trên xuống thì cell 4 lỗi do thứ tự, cell 7–10 lỗi vì thiếu hai ZIP `DATASET-20261022T035641Z-1-00{1,2}.zip` (thay bằng `.7z` có sẵn).
+- **Đối chiếu 9 trận chung với pipeline JSON** (IoU ≥ 0,5): Stage 1 khớp 79,02%, pipeline khớp 94,46%; lệch ranh giới trung vị 0 s; đội 99,76%; hướng 98,93%. Phần Stage 1 không khớp có trung vị 71% frame bóng chết. Hướng từng possession của Stage 1 trái đa số hiệp ở 10,51%. **Kết luận: giữ pipeline JSON.**
+- **Giai đoạn 2:** chạy được sau khi sửa một chỗ tương thích pandas 3. Có 38 đặc trưng, luật gợi ý (hòa 7,16%, eta²(duration, nhãn) 0,16) và bảng gán tay 300 chưa điền. Không có model, chỉ số hay tài liệu tham khảo; không dùng nhãn Stage 1 cũ.
+- **Hai bộ luật weak (3.4c và Giai đoạn 2) trùng 53,78%** trên 939 possession 3.4c gán lớp rõ. 38/250 possession của gói gán tay nằm trong 9 trận chung.
+- **Chờ nhóm quyết định:** có đổi định nghĩa nhãn theo Giai đoạn 2 không; dùng gói 250 (3.4c) hay bảng 300 (Giai đoạn 2) làm tập gán tay; có thêm đặc trưng Giai đoạn 2 làm bộ ablation ở 3.5 không. Trạng thái gán tay của gói hiện tại chưa được xác nhận.
+
 ## 4. Vấn đề còn mở của Phase 3.1
 
 | # | Vấn đề | Việc cần làm |
@@ -208,6 +219,7 @@ Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
 
 ## 7. Bước tiếp theo
 
+0. Duyệt báo cáo 3.4d (`docs/stage12_rerun_report.md`, mục 4) và chọn một tập gán tay duy nhất (gói 250 hay bảng 300) trước khi gán.
 1. Duyệt báo cáo Phase 3.4c; nhóm duyệt `docs/label_definitions.md` và chọn phương án cho `isolation`, pick-and-pop, cách đo đường chuyền.
 2. Nếu đổi định nghĩa: chạy lại `run_weak_labeler.py` và `export_annotation_pack.py` **trước khi** gán tay.
 3. Việc nhóm phải tự làm: gán nhãn tay theo `docs/annotation_guide.md`.
