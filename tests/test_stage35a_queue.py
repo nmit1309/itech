@@ -304,3 +304,51 @@ def test_no_addenda_keeps_original_six_jobs(tmp_path):
     qcfg = {"models": ["lstm"], "variants": ["raw", "resample32"]}
     assert q.freeze_addenda(pp, dict(plan), qcfg) == plan
     assert len(q.build_jobs(qcfg, plan, "C5", [42, 43, 44])) == 6
+
+
+ADDENDA2_QCFG = {"models": ["lstm"], "variants": ["raw", "resample32"],
+                 "addenda": ADDENDA_QCFG["addenda"] + [
+                     {"name": "matched_epoch_raw_e20", "variant": "raw", "match_plan_of": "raw",
+                      "epochs_from": "resample32"}]}
+
+
+def test_second_addendum_raw_e20_listed_last_and_first_addendum_unchanged(tmp_path):
+    pp = tmp_path / "plan.json"
+    old_plan = _frozen_plan(pp)
+    plan1 = q.freeze_addenda(pp, json.loads(pp.read_text(encoding="utf-8")), ADDENDA_QCFG)
+    first = json.loads(pp.read_text(encoding="utf-8"))["addenda"]
+    ids1 = [j.job_id for j in q.build_jobs(ADDENDA_QCFG, plan1, "C5", [42, 43, 44])]
+    plan2 = q.freeze_addenda(pp, json.loads(pp.read_text(encoding="utf-8")), ADDENDA2_QCFG)
+    on_disk = json.loads(pp.read_text(encoding="utf-8"))
+    assert on_disk["variants"] == old_plan["variants"] and on_disk["created"] == old_plan["created"]
+    assert on_disk["addenda"][0] == first[0]  # first addendum untouched
+    second = on_disk["addenda"][1]
+    assert (second["variant"], second["hidden"], second["epochs"]) == ("raw", 64, 20)
+    assert (second["hidden_from"], second["epochs_from"]) == ("raw", "resample32")
+    ids = [j.job_id for j in q.build_jobs(ADDENDA2_QCFG, plan2, "C5", [42, 43, 44])]
+    assert ids[:9] == ids1  # raw e8, resample32 e20, resample32 e8 keep their order
+    assert ids[9:] == [f"C5_lstm_raw_h64_e20_s{s}" for s in (42, 43, 44)]
+    # frozen: later config changes alter neither addendum
+    changed = {**ADDENDA2_QCFG, "addenda": [dict(a, epochs_from="raw") for a in ADDENDA2_QCFG["addenda"]]}
+    assert q.freeze_addenda(pp, json.loads(pp.read_text(encoding="utf-8")), changed)["addenda"] == on_disk["addenda"]
+    assert json.loads(pp.read_text(encoding="utf-8")) == on_disk
+
+
+def test_raw_e20_jobs_skipped_when_done_and_finished_runs_untouched(tmp_path):
+    pp = tmp_path / "plan.json"
+    _frozen_plan(pp)
+    plan = q.freeze_addenda(pp, json.loads(pp.read_text(encoding="utf-8")), ADDENDA2_QCFG)
+    jobs = q.build_jobs(ADDENDA2_QCFG, plan, "C5", [42, 43, 44])
+    runs, prog = tmp_path / "runs", tmp_path / "progress.csv"
+    for s in (42, 43, 44):
+        _done(runs / f"C5_lstm_raw_h64_e8_s{s}")
+    before = {p: p.read_bytes() for p in runs.rglob("test_metrics.json")}
+    runner = FakeRunner()
+    ran = q.run_queue(jobs, runs, prog, runner, max_jobs=1, cooldown_seconds=0, log=lambda s: None)
+    assert ran == ["C5_lstm_resample32_h64_e20_s42"]  # resample32 e20 still first
+    ran = q.run_queue(jobs, runs, prog, runner, max_jobs=20, cooldown_seconds=0, log=lambda s: None)
+    assert ran[-3:] == [f"C5_lstm_raw_h64_e20_s{s}" for s in (42, 43, 44)] and len(ran) == 8
+    assert all(p.read_bytes() == b for p, b in before.items())
+    rows = _progress(prog)
+    assert len(rows) == 12 and all(r["status"] == q.DONE for r in rows.values())
+    assert q.run_queue(jobs, runs, prog, runner, max_jobs=20, log=lambda s: None) == []

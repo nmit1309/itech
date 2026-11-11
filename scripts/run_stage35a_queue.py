@@ -243,7 +243,8 @@ def main() -> int:
         print("plan:", json.dumps(plan["variants"]))
         for a in plan.get("addenda", []):
             print(f"addendum {a['name']}: {a['variant']} h{a['hidden']} e{a['epochs']} "
-                  f"(copied from {a['match_plan_of']}, added {a['added']})")
+                  f"(hidden from {a.get('hidden_from', a['match_plan_of'])}, "
+                  f"epochs from {a.get('epochs_from', a['match_plan_of'])}, added {a['added']})")
         jobs = q.build_jobs(qcfg, plan, runner.mode, c["seeds"])
         legacy = legacy_dirs(runs_dir, jobs)
         if legacy:

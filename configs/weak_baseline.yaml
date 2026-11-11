@@ -85,3 +85,12 @@ sequence_queue:
         Added 2026-11-11 before any resample32 result existed: the time-only plan gave raw 8 epochs and
         resample32 20, so raw vs time-normalized would mix the effect of T with the amount of training.
         raw s42 best epoch was 8/8 (not converged).
+    - name: matched_epoch_raw_e20
+      variant: raw
+      match_plan_of: raw              # hidden from the frozen raw plan (h64)
+      epochs_from: resample32         # epochs from the frozen resample32 plan (20)
+      reason: >-
+        Added 2026-11-11 before any resample32 result existed: raw h64 e8 did not converge on any of the 3 seeds
+        (best epoch 8/8, val_macro_f1_shuffled still rising), and the real time was ~13 s/epoch versus the
+        32.24 s measured, so 20 epochs fit the 300 s budget. raw e8 test results were already seen by the user,
+        so this decision rests only on the val curves and the timing. Runs after all other jobs.

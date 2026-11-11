@@ -152,18 +152,24 @@ def freeze_addenda(plan_path: Path, plan: Dict[str, Any], qcfg: Dict[str, Any]) 
     Jobs added after the plan was frozen (qcfg["addenda"]), recorded in plan["addenda"] once and never changed.
 
     Each addendum names a variant and the variant whose frozen hidden/epochs it copies (match_plan_of),
-    e.g. resample32 with the epochs of raw. plan["variants"] (the original plan) is never modified; an
-    addendum already in the plan keeps its recorded hidden/epochs even if the config changes later.
+    e.g. resample32 with the epochs of raw. Optional epochs_from / hidden_from take only the epochs / hidden
+    from another frozen variant (e.g. raw hidden with the epochs of resample32). plan["variants"] (the original
+    plan) is never modified; an addendum already in the plan keeps its recorded hidden/epochs even if the
+    config changes later.
     """
     recorded = {a["name"]: a for a in plan.get("addenda", [])}
     changed = False
     for spec in qcfg.get("addenda") or []:
         if spec["name"] in recorded:
             continue
-        src = plan["variants"][spec["match_plan_of"]]
+        hidden_from = spec.get("hidden_from", spec["match_plan_of"])
+        epochs_from = spec.get("epochs_from", spec["match_plan_of"])
         entry = {"name": spec["name"], "variant": spec["variant"], "match_plan_of": spec["match_plan_of"],
-                 "hidden": int(src["hidden"]), "epochs": int(src["epochs"]),
-                 "reason": spec.get("reason", ""), "added": datetime.now().isoformat(timespec="seconds")}
+                 "hidden": int(plan["variants"][hidden_from]["hidden"]),
+                 "epochs": int(plan["variants"][epochs_from]["epochs"])}
+        if hidden_from != spec["match_plan_of"] or epochs_from != spec["match_plan_of"]:
+            entry.update({"hidden_from": hidden_from, "epochs_from": epochs_from})
+        entry.update({"reason": spec.get("reason", ""), "added": datetime.now().isoformat(timespec="seconds")})
         plan.setdefault("addenda", []).append(entry)
         recorded[spec["name"]] = entry
         changed = True

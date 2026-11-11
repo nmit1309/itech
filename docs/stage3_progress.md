@@ -24,7 +24,7 @@
 | 3.4b | Pipeline dữ liệu thật: giải nén 30 trận, parser SportVU, tách possession, tensor, dataset | Không | **Hoàn thành, đã duyệt**; đã chốt phương án A |
 | 3.4c | 60 trận, weak labeler, gói gán tay, import và kappa | Có | **Hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH** (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay) |
 | 3.4d | Chạy lại notebook Giai đoạn 1–2 của nhóm, đối chiếu với pipeline JSON (chỉ đo) | Có | **Hoàn thành, đã duyệt** |
-| 3.5a | Baseline trên nhãn weak (WEAK-LABEL ONLY): bảng C4/C5, kiểm tra cấp đội, tham chiếu chiến thuật, queue lstm | Không cần nhãn tay | **Đang làm**; còn queue lstm (raw e8, resample32 e20, resample32 e8 matched) × 3 seed |
+| 3.5a | Baseline trên nhãn weak (WEAK-LABEL ONLY): bảng C4/C5, kiểm tra cấp đội, tham chiếu chiến thuật, queue lstm | Không cần nhãn tay | **Đang làm**; raw e8 xong 3/3 seed (chưa hội tụ); còn queue lstm (resample32 e20, resample32 e8, raw e20) × 3 seed = 9 job |
 | 3.5b | Huấn luyện, so sánh, error analysis trên nhãn tay | Có | Chưa bắt đầu; bị chặn (mục 4) |
 | 3.6 | Predictor, app Streamlit, advisor rule-based, explainer (nền cho Giai đoạn 4) | Không | Chưa bắt đầu |
 
@@ -227,6 +227,13 @@ Cách đọc: noncircular7 thấp hơn circular14 nhiều (xgboost C5: 0,32 so v
   - Mục `variants` cũ, 6 job cũ và run raw s42 đã xong không đổi. Job addendum chạy sau 6 job cũ.
   - Phép so T chính: raw e8 với resample32 e8. Resample32 e20 chỉ để tham khảo.
   - **Nếu không chạy được job matched thì so sánh raw với time-normalized phải ghi là bị nhiễu bởi số epoch.**
+- **Raw e8 chưa hội tụ ở cả 3 seed.** Best epoch = 8/8 ở s42, s43, s44, và val_macro_f1_shuffled ở epoch cuối là lớn nhất: s42 0,4486→0,4593; s43 0,4313→0,4405; s44 0,4076→0,4494. Thời gian thực khoảng 13 s/epoch (s43, s44); s42 khoảng 33 s/epoch, máy bận hơn. Mức 32,24 s lúc đo vì thế cao hơn thực tế.
+- **Job raw e20 (addendum thứ hai, 11/11 lúc 12:24:34, trước khi có kết quả resample32 nào).** Thêm 3 job `C5_lstm_raw_h64_e20_s{42,43,44}`: hidden 64 lấy từ plan raw, 20 epoch lấy từ plan resample32 (`epochs_from: resample32` trong `sequence_queue.addenda`).
+  - Ghi một lần vào `addenda` của plan qua `freeze_addenda` (`--status`), rồi đóng băng. `variants`, addendum thứ nhất, 3 run raw e8 đã xong và 2 run cũ không đổi.
+  - Thứ tự: resample32 e20, rồi resample32 e8, raw e20 chạy sau cùng.
+  - Lý do: đường cong val chưa hội tụ, và thời gian thực thấp hơn dự kiến. Test raw e8 người dùng đã thấy, nên căn cứ chỉ là val và thời gian, không dựa vào test.
+  - Rủi ro thời gian: với 13 s/epoch, 20 epoch mất khoảng 260 s, vừa ngân sách 300 s. Nếu máy chậm như lúc chạy s42 (khoảng 33 s/epoch), job sẽ vượt ngân sách; ghi lại, không đổi cấu hình.
+- **Hai phép so T:** (a) raw e8 với resample32 e8; (b) raw e20 với resample32 e20. Việc resample32 e20 chạy trước raw e20 không ảnh hưởng căn cứ (cả hai job đã khai báo trước khi có kết quả). **Nếu (a) và (b) khác chiều thì báo cả hai, không chọn phép đẹp hơn.**
 
 **Kiểm tra cấp đội (Bước 3).** Kỳ vọng K1–K5 và phương pháp được đăng ký trước ở `docs/team_expectations.md` (commit `6e258d6` lúc 17:05, bảng tính lúc 17:07; chạy lại 11/11 cho kết quả giống hệt). Spearman giữa hướng kỳ vọng (+1/0/−1, 8 đội) và tỉ lệ nhãn weak trên possession tấn công; cột cuối là số cặp đội (+1, −1) xếp đúng thứ tự:
 
@@ -289,7 +296,7 @@ Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
 
 ## 7. Bước tiếp theo
 
-0. 3.5a: người chạy queue lstm (9 job: 6 theo plan + 3 matched-epoch; `--max-jobs 1` cho từng job); sau đó tổng hợp bảng cuối chỉ từ run của queue, cập nhật tài liệu, commit.
+0. 3.5a: người chạy queue lstm (12 job: 6 theo plan + 3 resample32 e8 + 3 raw e20; 3 raw e8 đã xong, còn 9; `--max-jobs 1` cho từng job); sau đó tổng hợp bảng cuối chỉ từ run của queue, cập nhật tài liệu, commit.
 1. Nhóm giải quyết ba việc ở mục 4 theo thứ tự (a) → (b) → (c).
 2. Nếu (b) đổi định nghĩa: chạy lại `run_weak_labeler.py` và `export_annotation_pack.py` trước khi phát gói.
 3. Khi có nhãn tay và kappa ≥ 0,6: viết prompt Phase 3.5.
