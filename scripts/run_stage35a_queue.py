@@ -239,7 +239,11 @@ def main() -> int:
     progress = ROOT / qcfg["progress_csv"]
     try:
         plan = q.load_or_freeze_plan(ROOT / qcfg["plan_file"], ROOT / qcfg["timing_file"], qcfg)
+        plan = q.freeze_addenda(ROOT / qcfg["plan_file"], plan, qcfg)
         print("plan:", json.dumps(plan["variants"]))
+        for a in plan.get("addenda", []):
+            print(f"addendum {a['name']}: {a['variant']} h{a['hidden']} e{a['epochs']} "
+                  f"(copied from {a['match_plan_of']}, added {a['added']})")
         jobs = q.build_jobs(qcfg, plan, runner.mode, c["seeds"])
         legacy = legacy_dirs(runs_dir, jobs)
         if legacy:

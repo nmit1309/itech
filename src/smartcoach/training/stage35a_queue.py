@@ -147,12 +147,46 @@ def load_or_freeze_plan(plan_path: Path, timing_path: Path, qcfg: Dict[str, Any]
     return plan
 
 
+def freeze_addenda(plan_path: Path, plan: Dict[str, Any], qcfg: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Jobs added after the plan was frozen (qcfg["addenda"]), recorded in plan["addenda"] once and never changed.
+
+    Each addendum names a variant and the variant whose frozen hidden/epochs it copies (match_plan_of),
+    e.g. resample32 with the epochs of raw. plan["variants"] (the original plan) is never modified; an
+    addendum already in the plan keeps its recorded hidden/epochs even if the config changes later.
+    """
+    recorded = {a["name"]: a for a in plan.get("addenda", [])}
+    changed = False
+    for spec in qcfg.get("addenda") or []:
+        if spec["name"] in recorded:
+            continue
+        src = plan["variants"][spec["match_plan_of"]]
+        entry = {"name": spec["name"], "variant": spec["variant"], "match_plan_of": spec["match_plan_of"],
+                 "hidden": int(src["hidden"]), "epochs": int(src["epochs"]),
+                 "reason": spec.get("reason", ""), "added": datetime.now().isoformat(timespec="seconds")}
+        plan.setdefault("addenda", []).append(entry)
+        recorded[spec["name"]] = entry
+        changed = True
+    if changed:
+        write_json_atomic(Path(plan_path), plan)
+    return plan
+
+
 def build_jobs(qcfg: Dict[str, Any], plan: Dict[str, Any], mode: str, seeds: Sequence[int]) -> List[Job]:
+    """Original plan jobs first (unchanged order and ids), then jobs from plan["addenda"]."""
     jobs = []
     for model in qcfg["models"]:
         for variant in qcfg["variants"]:
             p = plan["variants"][variant]
             jobs += [Job(mode, model, variant, int(s), int(p["hidden"]), int(p["epochs"])) for s in seeds]
+    seen = {j.job_id for j in jobs}
+    for model in qcfg["models"]:
+        for a in plan.get("addenda", []):
+            for s in seeds:
+                job = Job(mode, model, a["variant"], int(s), int(a["hidden"]), int(a["epochs"]))
+                if job.job_id not in seen:
+                    jobs.append(job)
+                    seen.add(job.job_id)
     return jobs
 
 

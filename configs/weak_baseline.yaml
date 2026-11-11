@@ -76,3 +76,12 @@ sequence_queue:
   progress_csv: runs/stage35a_progress.csv
   timing_file: runs/stage35a_timing.json
   plan_file: runs/stage35a_plan.json
+  # Jobs added after the plan was frozen; recorded once in plan_file["addenda"], plan_file["variants"] unchanged.
+  addenda:
+    - name: matched_epoch
+      variant: resample32
+      match_plan_of: raw              # same hidden and epochs as the frozen raw plan (h64, 8 epochs)
+      reason: >-
+        Added 2026-11-11 before any resample32 result existed: the time-only plan gave raw 8 epochs and
+        resample32 20, so raw vs time-normalized would mix the effect of T with the amount of training.
+        raw s42 best epoch was 8/8 (not converged).

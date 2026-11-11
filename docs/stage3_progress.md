@@ -24,7 +24,7 @@
 | 3.4b | Pipeline dữ liệu thật: giải nén 30 trận, parser SportVU, tách possession, tensor, dataset | Không | **Hoàn thành, đã duyệt**; đã chốt phương án A |
 | 3.4c | 60 trận, weak labeler, gói gán tay, import và kappa | Có | **Hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH** (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay) |
 | 3.4d | Chạy lại notebook Giai đoạn 1–2 của nhóm, đối chiếu với pipeline JSON (chỉ đo) | Có | **Hoàn thành, đã duyệt** |
-| 3.5a | Baseline trên nhãn weak (WEAK-LABEL ONLY): bảng C4/C5, kiểm tra cấp đội, tham chiếu chiến thuật, queue lstm | Không cần nhãn tay | **Đang làm**; còn lstm raw/time-normalized × 3 seed |
+| 3.5a | Baseline trên nhãn weak (WEAK-LABEL ONLY): bảng C4/C5, kiểm tra cấp đội, tham chiếu chiến thuật, queue lstm | Không cần nhãn tay | **Đang làm**; còn queue lstm (raw e8, resample32 e20, resample32 e8 matched) × 3 seed |
 | 3.5b | Huấn luyện, so sánh, error analysis trên nhãn tay | Có | Chưa bắt đầu; bị chặn (mục 4) |
 | 3.6 | Predictor, app Streamlit, advisor rule-based, explainer (nền cho Giai đoạn 4) | Không | Chưa bắt đầu |
 
@@ -210,10 +210,10 @@ Cách đọc: noncircular7 thấp hơn circular14 nhiều (xgboost C5: 0,32 so v
 - Muốn chắc chắn thì phải chạy lại bảng dạng bảng từ commit, vào thư mục mới. Việc đó đọc test thêm một lần, nên cần nhóm quyết định.
 
 **Model chuỗi: lstm raw seed 42 đã đọc test hai lần.**
-- Lần 1: 20 epoch, test macro-F1 0,5685, chạy 601 s, vượt ngân sách 10 phút. Run này được chuyển vào `excluded/`.
+- Lần 1: 20 epoch, test macro-F1 0,5685, chạy 601 s, vượt ngân sách 10 phút. Run này được chuyển vào `runs/weak_baselines_35a/excluded/`.
 - Lần 2: 15 epoch, 0,5400, 422 s.
 - Lý do đổi cấu hình là thời gian chạy, không phải kết quả.
-- **Quy tắc:** `runs/weak_baselines_35a/runs/C5_lstm_raw_s42`, `C5_lstm_raw_s43` (dở, epoch 11/15, chưa chạm test) và `excluded/*` (gồm `C5_lstm_raw_s43_interrupted_no_test`, dở ở epoch 7) **không đưa vào bảng cuối**. Chúng được giữ làm phụ lục kèm ghi chú này. Bảng cuối chỉ dùng run do queue tạo.
+- **Quy tắc:** `runs/weak_baselines_35a/runs/C5_lstm_raw_s42`, `C5_lstm_raw_s43` (dở, epoch 11/15, chưa chạm test) và `runs/weak_baselines_35a/excluded/*` (gồm `C5_lstm_raw_s43_interrupted_no_test`, dở ở epoch 7) **không đưa vào bảng cuối**. Chúng được giữ làm phụ lục kèm ghi chú này. Bảng cuối chỉ dùng run do queue tạo.
 
 **Queue lstm** (`scripts/run_stage35a_queue.py`, do người chạy trong terminal riêng):
 - Gồm lstm raw và lstm resample32 (chuẩn hóa thời gian về 32 bước), mỗi loại 3 seed; cnnlstm bỏ.
@@ -221,6 +221,12 @@ Cách đọc: noncircular7 thấp hơn circular14 nhiều (xgboost C5: 0,32 so v
 - Job đã có `test_metrics.json` thì bỏ qua. Job dở có `last.pt` thì resume; resume khớp chính xác vì thứ tự xáo train được seed lại theo (seed, epoch), có test kiểm tra. Job dở không có checkpoint thì xóa và chạy lại.
 - Nếu có dấu hiệu đã đọc test mà chưa lưu kết quả (marker `TEST_STARTED`, có confusion matrix mà không có `test_metrics.json`, hoặc file hỏng), queue dừng và chờ người quyết định.
 - Tiến độ ghi ở `runs/stage35a_progress.csv`.
+- **Plan đã chốt** (`runs/stage35a_plan.json`, 11:33:15): raw h64, 8 epoch (32,24 s/epoch); resample32 h64, 20 epoch (6,67 s/epoch).
+- **Job matched-epoch (bổ sung 11/11 lúc 11:50, trước khi có kết quả resample32 nào).** Vì plan chọn theo thời gian, hai biến thể có số epoch khác nhau (8 so với 20). Run raw s42 đã xong có best epoch = 8/8, tức chưa hội tụ. So raw với resample32 e20 vì thế sẽ trộn tác động của T với lượng huấn luyện. Đã thêm 3 job `C5_lstm_resample32_h64_e8_s{42,43,44}`, cùng hidden 64 và 8 epoch với raw:
+  - Khai báo ở `sequence_queue.addenda` trong `configs/weak_baseline.yaml`. Queue ghi một lần vào mục `addenda` của plan (hidden/epoch chép từ plan raw), sau đó đóng băng.
+  - Mục `variants` cũ, 6 job cũ và run raw s42 đã xong không đổi. Job addendum chạy sau 6 job cũ.
+  - Phép so T chính: raw e8 với resample32 e8. Resample32 e20 chỉ để tham khảo.
+  - **Nếu không chạy được job matched thì so sánh raw với time-normalized phải ghi là bị nhiễu bởi số epoch.**
 
 **Kiểm tra cấp đội (Bước 3).** Kỳ vọng K1–K5 và phương pháp được đăng ký trước ở `docs/team_expectations.md` (commit `6e258d6` lúc 17:05, bảng tính lúc 17:07; chạy lại 11/11 cho kết quả giống hệt). Spearman giữa hướng kỳ vọng (+1/0/−1, 8 đội) và tỉ lệ nhãn weak trên possession tấn công; cột cuối là số cặp đội (+1, −1) xếp đúng thứ tự:
 
@@ -283,7 +289,7 @@ Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
 
 ## 7. Bước tiếp theo
 
-0. 3.5a: người chạy queue lstm (`--measure`, rồi `--max-jobs 1` cho từng job); sau đó tổng hợp bảng cuối chỉ từ run của queue, cập nhật tài liệu, commit.
+0. 3.5a: người chạy queue lstm (9 job: 6 theo plan + 3 matched-epoch; `--max-jobs 1` cho từng job); sau đó tổng hợp bảng cuối chỉ từ run của queue, cập nhật tài liệu, commit.
 1. Nhóm giải quyết ba việc ở mục 4 theo thứ tự (a) → (b) → (c).
 2. Nếu (b) đổi định nghĩa: chạy lại `run_weak_labeler.py` và `export_annotation_pack.py` trước khi phát gói.
 3. Khi có nhãn tay và kappa ≥ 0,6: viết prompt Phase 3.5.
