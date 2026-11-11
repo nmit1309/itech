@@ -247,14 +247,61 @@ def cmd_sequence(c, args):
 
 
 def ms(series):
-    return f"{series.mean():.4f}±{series.std(ddof=0):.4f}"
+    """mean ± sample std (ddof=1) over seeds."""
+    return f"{series.mean():.4f}±{series.std(ddof=1):.4f}"
+
+
+SEQUENCE_MODELS = ("lstm", "cnnlstm")
+
+
+def queue_status(df):
+    """Convergence of the sequence runs made by the queue: best epoch vs last epoch run."""
+    seq = df[df["model"].isin(SEQUENCE_MODELS)].sort_values("job_id")
+    print("\n## sequence runs from the queue: best epoch vs last epoch (selection by val_macro_f1_shuffled)")
+    for _, r in seq.iterrows():
+        last = int(r["epochs_run"])
+        note = "chưa chắc hội tụ (best = last)" if int(r["best_epoch"]) == last else ""
+        stop = "early stop" if last < int(r["epochs_cap"]) else ""
+        print(f"  {r['job_id']:<34} epochs {last:>2}/{int(r['epochs_cap']):<2} best {int(r['best_epoch']):>2} "
+              f"{stop:<10} train {r['seconds']:.0f} s  {note}")
+
+
+def t_comparisons(df):
+    """Raw vs resample32 at matched epochs (a: e8, b: e20) and the effect of the number of epochs."""
+    seq = df[(df["model"] == "lstm") & (df["mode"] == "C5")]
+    by = {fs.replace("perframe54_", ""): g.set_index("seed")["test_macro_f1"] for fs, g in seq.groupby("features")}
+    print("\n## T comparisons, lstm C5 test macro-F1 (WEAK-LABEL ONLY); diff = first - second; std = sample std over seeds")
+    for name, a, b in (("(a) T, matched e8", "raw_h64_e8", "resample32_h64_e8"),
+                       ("(b) T, matched e20", "raw_h64_e20", "resample32_h64_e20"),
+                       ("epochs, raw", "raw_h64_e20", "raw_h64_e8"),
+                       ("epochs, resample32", "resample32_h64_e20", "resample32_h64_e8")):
+        if a not in by or b not in by:
+            print(f"  {name}: missing {a if a not in by else b}")
+            continue
+        x, y = by[a], by[b]
+        d = (x - y).dropna()
+        print(f"  {name}: {a} {ms(x)} vs {b} {ms(y)}; diff {x.mean() - y.mean():+.4f}; "
+              f"per seed {', '.join(f'{s}:{v:+.4f}' for s, v in d.items())} "
+              f"(paired std {d.std(ddof=1):.4f}); "
+              f"|diff| {'>' if abs(x.mean() - y.mean()) > max(x.std(ddof=1), y.std(ddof=1)) else '<='} max seed std "
+              f"{max(x.std(ddof=1), y.std(ddof=1)):.4f}")
 
 
 def cmd_summarize(c, args):
     out = Path(args.out)
     rows = [json.loads(line) for line in open(out / RESULTS, encoding="utf-8") if not line.startswith("#")]
     chance = {r["mode"]: r for r in rows if r["kind"] == "chance"}
-    df = pd.DataFrame([r for r in rows if r["kind"] != "chance"])
+    # Sequence-model rows count only when made by the queue (they carry job_id); the older
+    # runs (e.g. C5_lstm_raw_s42, which read test twice) stay out of the table.
+    dropped = [r for r in rows if r["kind"] != "chance" and r.get("model") in SEQUENCE_MODELS and not r.get("job_id")]
+    for r in dropped:
+        print(f"excluded (not from the queue): {r['mode']} {r['model']} {r['features']} seed {r['seed']}")
+    df = pd.DataFrame([r for r in rows if r["kind"] != "chance" and r not in dropped])
+    print(f"# {wb.WEAK_ONLY_BANNER}\n# Diagnostic table, not for the paper. Tabular runs (06/11) cannot be traced "
+          "exactly to a commit (dirty tree, no git_commit.txt). Feature sets differ between lstm (per-frame "
+          "trajectories) and tabular models (per-possession features): numbers only, no ranking claim.")
+    if "job_id" in df:
+        queue_status(df[df["job_id"].notna()])
     w = c["warnings"]
     for mode, class_names in c["modes"].items():
         sub = df[df["mode"] == mode]
@@ -284,20 +331,24 @@ def cmd_summarize(c, args):
         # warnings
         models = t[t["_kind"] == "model"]
         best = models.loc[models["_test"].idxmax()]
-        t_only = models[models["features"] == "T_only"]["_test"].max()
-        print(f"[warn i] T-only best test macro-F1 {t_only:.4f} vs best {best['_test']:.4f} ({best['model']}/{best['features']}); "
-              f"ratio {t_only / best['_test']:.3f} -> " + ("T giải thích phần lớn" if t_only >= w["t_only_share"] * best["_test"] else "below threshold"))
+        for _, tr_ in models[models["features"] == "T_only"].iterrows():
+            t_only = tr_["_test"]
+            print(f"[warn i] {tr_['model']} T-only test macro-F1 {t_only:.4f} vs best {best['_test']:.4f} "
+                  f"({best['model']}/{best['features']}); ratio {t_only / best['_test']:.3f} -> "
+                  + ("T giải thích phần lớn" if t_only >= w["t_only_share"] * best["_test"] else "below threshold"))
         for m in ("logreg", "xgboost"):
             nc = models[(models.model == m) & (models.features == "noncircular7")]["_test"].iloc[0]
             cc = models[(models.model == m) & (models.features == "circular14")]["_test"].iloc[0]
             flag = "model chủ yếu học lại đầu vào luật" if nc < cc - w["circular_gap"] else "below threshold"
             print(f"[warn ii] {m}: noncircular7 {nc:.4f} vs circular14 {cc:.4f} (gap {cc - nc:.4f}) -> {flag}")
         ctrl = t[t["_kind"] == "control"].iloc[0]
+        cg = sub[sub["kind"] == "control"]
         for s, v in (("val", ctrl["_val"]), ("test", ctrl["_test"])):
             lim = ch[f"{s}_chance"] + c["chance"]["margin"]
-            print(f"[warn iii] shuffled-label control {s} macro-F1 {v:.4f} vs chance+{c['chance']['margin']} = {lim:.4f} -> "
-                  + ("LỖI PIPELINE (rò rỉ)" if v > lim else "OK ~ chance"))
-        if mode == c["main_mode"]:
+            per = ", ".join(f"{x:.4f}" for x in cg[f"{s}_macro_f1"])
+            print(f"[warn iii] shuffled-label control {s} macro-F1 mean {v:.4f} (seeds {per}) vs chance+{c['chance']['margin']} "
+                  f"= {lim:.4f} -> " + ("LỖI PIPELINE (rò rỉ)" if (cg[f"{s}_macro_f1"] > lim).any() else "OK ~ chance"))
+        if True:  # every mode; top-3 chosen by VAL, never by test
             top = models.sort_values("_val", ascending=False).head(3)
             print(f"\n## top-3 by mean VAL macro-F1 ({mode}); TEST confusion summed over seeds (rows=true, cols=pred)")
             for _, r in top.iterrows():
@@ -315,6 +366,7 @@ def cmd_summarize(c, args):
                 with open(out / f"confusion_{mode}_{r['model']}_{r['features']}.csv", "w", encoding="utf-8", newline="") as f:
                     f.write(f"# {wb.WEAK_ONLY_BANNER}\n")
                     cmdf.to_csv(f)
+    t_comparisons(df)
 
 
 def main() -> int:

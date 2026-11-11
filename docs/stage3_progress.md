@@ -24,7 +24,7 @@
 | 3.4b | Pipeline dữ liệu thật: giải nén 30 trận, parser SportVU, tách possession, tensor, dataset | Không | **Hoàn thành, đã duyệt**; đã chốt phương án A |
 | 3.4c | 60 trận, weak labeler, gói gán tay, import và kappa | Có | **Hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH** (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay) |
 | 3.4d | Chạy lại notebook Giai đoạn 1–2 của nhóm, đối chiếu với pipeline JSON (chỉ đo) | Có | **Hoàn thành, đã duyệt** |
-| 3.5a | Baseline trên nhãn weak (WEAK-LABEL ONLY): bảng C4/C5, kiểm tra cấp đội, tham chiếu chiến thuật, queue lstm | Không cần nhãn tay | **Đang làm**; raw e8 xong 3/3 seed (chưa hội tụ); còn queue lstm (resample32 e20, resample32 e8, raw e20) × 3 seed = 9 job |
+| 3.5a | Baseline trên nhãn weak (WEAK-LABEL ONLY): bảng C4/C5, kiểm tra cấp đội, tham chiếu chiến thuật, queue lstm | Không cần nhãn tay | **Hoàn thành, chờ duyệt**; queue lstm 12/12 job xong, mỗi run đọc test đúng một lần; bảng cuối ở mục 3.5a |
 | 3.5b | Huấn luyện, so sánh, error analysis trên nhãn tay | Có | Chưa bắt đầu; bị chặn (mục 4) |
 | 3.6 | Predictor, app Streamlit, advisor rule-based, explainer (nền cho Giai đoạn 4) | Không | Chưa bắt đầu |
 
@@ -179,13 +179,13 @@ Chi tiết, output thô và phương án: `docs/stage12_rerun_report.md`. Đã t
 - **Hai bộ luật weak (3.4c và Giai đoạn 2) trùng 53,78%** trên 939 possession 3.4c gán lớp rõ. 38/250 possession của gói gán tay nằm trong 9 trận chung.
 - **Chờ nhóm quyết định:** có đổi định nghĩa nhãn theo Giai đoạn 2 không; dùng gói 250 (3.4c) hay bảng 300 (Giai đoạn 2) làm tập gán tay; có thêm đặc trưng Giai đoạn 2 làm bộ ablation ở 3.5 không. Trạng thái gán tay của gói hiện tại chưa được xác nhận.
 
-### Phase 3.5a: Baseline trên nhãn weak (đang làm)
+### Phase 3.5a: Baseline trên nhãn weak (hoàn thành, chờ duyệt)
 
 **WEAK-LABEL ONLY: đo khả năng học lại luật weak 3.4c, KHÔNG phải độ chính xác nhận diện chiến thuật.** Không đọc hay tạo nhãn tay. Possession đã đưa đi gán (gói 3.4c qua cột `possession_id` của `key.csv`; bảng 300 của Giai đoạn 2 qua đối chiếu 3.4d, IoU ≥ 0,5) bị loại khỏi train/val/test. Bảng Stage 2 lộ nhãn gợi ý và `game_id` nên không dùng làm tập đánh giá. Split theo trận, seed 42: 42/9/9 trận. C5 = 4 lớp + `ambiguous` (chế độ chính); C4 = bỏ `ambiguous`.
 
 Đã tạo: `training/weak_baselines.py`, `training/stage35a_queue.py`, `evaluation/team_profile.py`, `scripts/run_weak_baselines.py`, `scripts/run_stage35a_queue.py`, `scripts/team_profile.py`, `configs/weak_baseline.yaml`, `tests/test_weak_baselines.py`, `tests/test_stage35a_queue.py`, `docs/team_expectations.md` (commit riêng `6e258d6`), `docs/tactics_reference.md`. Đã sửa: `models/baselines.py`, `models/baseline_xgb.py` (số lớp tùy chọn), `training/trainer.py` (`class_names` tùy chọn; ghi `test_metrics.json` qua file tạm), `configs/train.yaml` (mục `cpu`).
 
-**Bảng dạng bảng, test macro-F1, trung bình ± độ lệch chuẩn mẫu qua seed 42/43/44** (`runs/weak_baselines_35a/results.jsonl`, đã đối chiếu 55/55 dòng model với `test_metrics.json`):
+**Bảng dạng bảng, test macro-F1, trung bình ± độ lệch chuẩn mẫu qua seed 42/43/44** (bảng cuối có cả lstm ở phần "Kết quả queue lstm" bên dưới) (`runs/weak_baselines_35a/results.jsonl`, đã đối chiếu 55/55 dòng model với `test_metrics.json`):
 
 | Model / đặc trưng | C5 | C4 |
 |---|---|---|
@@ -234,6 +234,103 @@ Cách đọc: noncircular7 thấp hơn circular14 nhiều (xgboost C5: 0,32 so v
   - Lý do: đường cong val chưa hội tụ, và thời gian thực thấp hơn dự kiến. Test raw e8 người dùng đã thấy, nên căn cứ chỉ là val và thời gian, không dựa vào test.
   - Rủi ro thời gian: với 13 s/epoch, 20 epoch mất khoảng 260 s, vừa ngân sách 300 s. Nếu máy chậm như lúc chạy s42 (khoảng 33 s/epoch), job sẽ vượt ngân sách; ghi lại, không đổi cấu hình.
 - **Hai phép so T:** (a) raw e8 với resample32 e8; (b) raw e20 với resample32 e20. Việc resample32 e20 chạy trước raw e20 không ảnh hưởng căn cứ (cả hai job đã khai báo trước khi có kết quả). **Nếu (a) và (b) khác chiều thì báo cả hai, không chọn phép đẹp hơn.**
+
+**Kết quả queue lstm (11/11, 12/12 job, C5).** Output đầy đủ: `runs/weak_baselines_35a/summary_final_35a.txt` (`python scripts/run_weak_baselines.py summarize --out runs/weak_baselines_35a`), `compare_C4.csv`, `compare_C5.csv`, `confusion_*.csv`.
+
+Kiểm tra đọc test một lần, cả 12 run:
+- mỗi run có đúng một `test_metrics.json` hợp lệ;
+- không còn marker `TEST_STARTED` hay file `.tmp`;
+- mỗi `job_id` có đúng một dòng trong `results.jsonl`, `test_macro_f1` và `best_epoch` khớp `test_metrics.json`.
+
+Queue ghi một dòng mỗi lần đọc test, nên điều này cũng đúng cho run từng resume. Riêng việc run nào đã resume thì không có dấu trên đĩa (`epoch_times.csv` liên tục).
+
+| Job | Epoch chạy/trần | Best epoch | Train (s) | Ghi chú |
+|---|---|---|---|---|
+| raw e8 s42/s43/s44 | 8/8 cả 3 | 8/8/8 | 265/111/101 | **chưa chắc hội tụ** (best = cuối) cả 3 |
+| resample32 e8 s42/s43/s44 | 8/8 cả 3 | 7/6/8 | 17/15/24 | s44 **chưa chắc hội tụ** |
+| resample32 e20 s42/s43/s44 | 18 (early stop)/20/20 | 13/17/19 | 37/42/41 | s44 best 19/20, sát cuối |
+| raw e20 s42/s43/s44 | 20/20 cả 3 | 19/17/19 | 340/255/257 | best sát cuối; s42 vượt ngân sách 300 s (epoch 12–14 khoảng 40 s, máy bận), dưới mức cảnh báo 1,2× |
+
+**Bảng compare cuối, test macro-F1, trung bình ± std mẫu (ddof=1) qua seed 42/43/44.**
+
+Phạm vi bảng:
+- **Bảng chẩn đoán, không đưa vào bài.** Run dạng bảng không truy vết chính xác được về một commit (xem trên).
+- Hàng lstm chỉ lấy từ run do queue tạo; dòng `perframe54_raw` s42 cũ bị lọc tự động.
+- lstm nhận quỹ đạo theo frame, model dạng bảng nhận đặc trưng theo possession. Vì đặc trưng khác nhau, bảng chỉ báo số, **không kết luận model nào hơn**.
+
+| Model / đặc trưng | C5 | C4 |
+|---|---|---|
+| majority | 0,1233±0,0000 | 0,1672±0,0000 |
+| logreg T-only | 0,2538±0,0000 | 0,3711±0,0000 |
+| xgboost T-only | 0,2673±0,0088 | 0,3832±0,0090 |
+| logreg circular14 | 0,4012±0,0000 | 0,5548±0,0000 |
+| logreg noncircular7 | 0,2437±0,0000 | 0,3726±0,0000 |
+| logreg all21 | 0,4001±0,0000 | 0,5591±0,0000 |
+| xgboost circular14 | 0,4726±0,0054 | 0,6579±0,0091 |
+| xgboost noncircular7 | 0,3219±0,0065 | 0,4614±0,0409 |
+| xgboost all21 | 0,5064±0,0050 | 0,6722±0,0033 |
+| lstm raw h64 e8 | 0,4449±0,0132 | (không chạy) |
+| lstm raw h64 e20 | 0,5513±0,0186 | (không chạy) |
+| lstm resample32 h64 e8 | 0,4995±0,0040 | (không chạy) |
+| lstm resample32 h64 e20 | 0,5678±0,0079 | (không chạy) |
+| control nhãn xáo (xgboost all21) | 0,1771±0,0194 | 0,2487±0,0139 |
+| chance test | 0,1997 | 0,2488 |
+
+F1 theo lớp C5 (test, trung bình ± std):
+
+| Model | pick_and_roll | isolation | motion_offense | fast_break | ambiguous |
+|---|---|---|---|---|---|
+| xgboost all21 | 0,4914±0,0119 | 0,3343±0,0424 | 0,5746±0,0107 | 0,4942±0,0172 | 0,6376±0,0052 |
+| lstm raw e8 | 0,1713±0,0530 | 0,2549±0,0220 | 0,5222±0,0143 | 0,6679±0,0377 | 0,6080±0,0378 |
+| lstm raw e20 | 0,5183±0,0394 | 0,3045±0,0606 | 0,5375±0,0547 | 0,7540±0,0504 | 0,6424±0,0316 |
+| lstm resample32 e8 | 0,4041±0,0724 | 0,3153±0,0673 | 0,5139±0,0486 | 0,5939±0,0425 | 0,6704±0,0162 |
+| lstm resample32 e20 | 0,5467±0,0498 | 0,3420±0,0384 | 0,5581±0,0385 | 0,7211±0,0231 | 0,6712±0,0166 |
+
+F1 theo lớp của các model còn lại nằm trong `compare_C5.csv`/`compare_C4.csv`.
+
+**Cảnh báo tự động.** Ngưỡng lấy từ `configs/weak_baseline.yaml`.
+- **T-only ≥ 0,8 × tốt nhất: không kích hoạt.**
+  - C5: tỉ lệ 0,447 (logreg) và 0,471 (xgboost) so với 0,5678.
+  - C4: tỉ lệ 0,552 và 0,570 so với 0,6722.
+- **noncircular7 < circular14 − 0,10: KÍCH HOẠT** ở cả 4 trường hợp, tức model chủ yếu học lại đầu vào luật. Khoảng cách:
+  - C5: logreg 0,1575, xgboost 0,1507.
+  - C4: logreg 0,1822, xgboost 0,1966.
+- **Control nhãn xáo > chance + 0,05: không kích hoạt**, xét từng seed.
+  - C5 test: 0,1881/0,1546/0,1885, ngưỡng 0,2497.
+  - C4 test: 0,2536/0,2595/0,2330, ngưỡng 0,2988.
+
+**Confusion matrix 3 model tốt nhất.** Chọn theo **val** macro-F1 trung bình, không theo test. Ma trận lấy trên tập test, cộng qua 3 seed; hàng = thật.
+
+C5: chọn được lstm resample32 e20 (val 0,5943), lstm raw e20 (0,5548), lstm resample32 e8 (0,5162). Recall/precision của hai lớp khó:
+
+| Model | `ambiguous` recall/precision | `isolation` recall/precision |
+|---|---|---|
+| lstm resample32 e20 | 0,613/0,743 | 0,546/0,249 |
+| lstm raw e20 | 0,567/0,744 | 0,704/0,190 |
+| lstm resample32 e8 | 0,661/0,682 | 0,417/0,241 |
+
+Hỗ trợ trên test (3 seed): `ambiguous` 2358, `isolation` 108.
+
+Lỗi chính lặp lại ở cả 3 model:
+- `pick_and_roll` bị đoán thành `motion_offense` (373–464 trên 1473).
+- `ambiguous` bị đoán thành các lớp khác. Riêng `ambiguous` → `isolation` là 115–274, nên precision của `isolation` thấp (0,19–0,25).
+
+C4: chọn được xgboost all21, xgboost circular14, logreg circular14. `isolation` có recall 0,648/0,676/0,806, precision 0,543/0,493/0,284. `pick_and_roll` → `motion_offense` khoảng 530 trên 1473.
+
+**So sánh T (lstm C5, test macro-F1; hiệu = raw − resample32).** (a) và (b) **cùng chiều** (resample32 cao hơn), nhưng mức độ khác:
+- **(a) e8:** 0,4449±0,0132 so với 0,4995±0,0040. Hiệu −0,0546; theo seed −0,0443/−0,0670/−0,0525. |hiệu| lớn hơn std seed lớn nhất (0,0132).
+- **(b) e20:** 0,5513±0,0186 so với 0,5678±0,0079. Hiệu −0,0165; theo seed −0,0259/**+0,0058**/−0,0293. |hiệu| **không vượt** std seed (0,0186), và seed 43 ngược chiều. Phép này không phân biệt được hai biến thể.
+
+Ảnh hưởng của số epoch lớn hơn ảnh hưởng của T:
+- raw e20 − raw e8: +0,1065 (theo seed +0,0762/+0,1389/+0,1043).
+- resample32 e20 − resample32 e8: +0,0683 (+0,0578/+0,0661/+0,0811).
+
+Ba yếu tố gây nhiễu khi đọc phép so T:
+1. **Số epoch.** Raw học chậm hơn theo epoch; khoảng cách ở e8 thu hẹp mạnh ở e20.
+2. **Độ dài chuỗi.** resample32 có 32 bước, raw tối đa 150 bước (trung vị 58). Vì vậy cùng số epoch không có nghĩa cùng lượng tính toán, và resample32 làm mất thông tin T tuyệt đối mà raw vẫn có.
+3. **Best epoch sát cuối.** raw e8 (cả 3 seed), resample32 e8 s44, raw e20 (19/17/19) và resample32 e20 s44 (19) đều có best epoch bằng hoặc sát epoch cuối, nên chưa model nào chắc đã hội tụ. Hiệu ở (a) có thể chủ yếu phản ánh tốc độ học.
+
+Không suy ra rằng chuẩn hóa thời gian tốt hơn hay kém hơn.
 
 **Kiểm tra cấp đội (Bước 3).** Kỳ vọng K1–K5 và phương pháp được đăng ký trước ở `docs/team_expectations.md` (commit `6e258d6` lúc 17:05, bảng tính lúc 17:07; chạy lại 11/11 cho kết quả giống hệt). Spearman giữa hướng kỳ vọng (+1/0/−1, 8 đội) và tỉ lệ nhãn weak trên possession tấn công; cột cuối là số cặp đội (+1, −1) xếp đúng thứ tự:
 
@@ -296,7 +393,7 @@ Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
 
 ## 7. Bước tiếp theo
 
-0. 3.5a: người chạy queue lstm (12 job: 6 theo plan + 3 resample32 e8 + 3 raw e20; 3 raw e8 đã xong, còn 9; `--max-jobs 1` cho từng job); sau đó tổng hợp bảng cuối chỉ từ run của queue, cập nhật tài liệu, commit.
+0. 3.5a: xong (queue 12/12, bảng cuối ở mục 3.5a), chờ duyệt. Chưa bắt đầu 3.5b.
 1. Nhóm giải quyết ba việc ở mục 4 theo thứ tự (a) → (b) → (c).
 2. Nếu (b) đổi định nghĩa: chạy lại `run_weak_labeler.py` và `export_annotation_pack.py` trước khi phát gói.
 3. Khi có nhãn tay và kappa ≥ 0,6: viết prompt Phase 3.5.

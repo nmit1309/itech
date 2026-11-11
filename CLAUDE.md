@@ -10,7 +10,7 @@
 - hoopR (event/play-by-play) 
 - Basketball Strategy Dataset
 
-**Current Status**: 3.0–3.3, 3.4a, 3.4b, 3.4d hoàn thành, đã duyệt. 3.4c hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay). **3.5a đang làm** (baseline trên nhãn weak, WEAK-LABEL ONLY): xong bảng C4/C5, kiểm tra cấp đội, `docs/tactics_reference.md`; raw e8 xong 3/3 seed (chưa hội tụ, best epoch 8/8 ở cả 3); còn queue lstm (resample32 e20, resample32 e8, raw e20; × 3 seed = 9 job), do người chạy. 3.5b (đánh giá trên nhãn tay) chưa bắt đầu.
+**Current Status**: 3.0–3.3, 3.4a, 3.4b, 3.4d hoàn thành, đã duyệt. 3.4c hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay). **3.5a hoàn thành, chờ duyệt** (baseline trên nhãn weak, WEAK-LABEL ONLY): bảng C4/C5, kiểm tra cấp đội, `docs/tactics_reference.md`, queue lstm 12/12 job (mỗi run đọc test đúng một lần); bảng cuối ở `docs/stage3_progress.md` mục 3.5a. 3.5b (đánh giá trên nhãn tay) chưa bắt đầu.
 - Phase 2 (model research, feature definition, label specification) NOT completed
 - Building "foundation layer" first - everything depends on Stage 2 for placeholder configuration
 - **Đang chặn 3.5** (chi tiết `docs/stage3_progress.md` mục 4): (a) nhóm chọn một gói gán tay duy nhất (đề xuất gói 3.4c, 250 possession, 50 chung); (b) chốt `docs/label_definitions.md` trước khi gán; (c) gán tay CHƯA bắt đầu, chỉ dùng khi kappa ≥ 0,6.
@@ -19,7 +19,7 @@
 - Train: `python scripts/train.py --model <majority|logreg|xgboost|dummy|lstm|cnnlstm> --seed 42` (SYNTHETIC - not for reporting)
 - Compare: `python scripts/compare_models.py --seeds 42,43,44`, ghi vào `runs/compare_<thời gian>/` (SYNTHETIC - not for reporting)
 - Order sensitivity of a run: `python scripts/eval_shuffle.py runs/<run> --split val`
-- 3.5a (WEAK-LABEL ONLY, đọc `configs/weak_baseline.yaml`): `python scripts/run_weak_baselines.py <stage0|tabular|summarize> --out runs/weak_baselines_35a`; đội: `python scripts/team_profile.py --out runs/weak_baselines_35a`
+- 3.5a (WEAK-LABEL ONLY, đọc `configs/weak_baseline.yaml`): `python scripts/run_weak_baselines.py <stage0|tabular|summarize> --out runs/weak_baselines_35a` (`summarize` chỉ đọc kết quả đã lưu, không đọc test); đội: `python scripts/team_profile.py --out runs/weak_baselines_35a`
 - 3.5a queue lstm (người chạy trong terminal riêng, Claude KHÔNG chạy job huấn luyện hay lệnh nền): `python scripts/run_stage35a_queue.py --measure`, `--status`, `cmd /c start /low /b /wait python scripts/run_stage35a_queue.py --max-jobs 1`
 - Check Phase 3.1 data with `python scripts/sanity_check.py` (T distribution, split report, TRAIN/TEST accuracy; SYNTHETIC - not for reporting)
 - Phase 4 (later): Context-aware tactic recommendations + LLM explanations
@@ -118,7 +118,7 @@ pytest -q
 | 3.4b | Real data pipeline: extract 30 games, SportVU parser, possession splitter, tensors, `RealPossessionDataset` | ✅ Complete (đã duyệt) |
 | 3.4c | 60 games, weak labeler, annotation pack, import/kappa, dataset label flags | ✅ Complete về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH |
 | 3.4d | Rerun parent notebooks "Giai đoạn 1/2" on copies, compare with JSON pipeline (measurement only) | ✅ Complete (đã duyệt) |
-| 3.5a | Label-free baselines on weak labels (WEAK-LABEL ONLY): tabular C4/C5, team check, tactics reference, lstm queue | 🔄 Đang làm (còn lstm queue) |
+| 3.5a | Label-free baselines on weak labels (WEAK-LABEL ONLY): tabular C4/C5, team check, tactics reference, lstm queue | ✅ Complete, chờ duyệt |
 | 3.5b | Training & comparison on hand labels, error analysis | ⏳ Pending (bị chặn, xem Current Status) |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
@@ -172,7 +172,7 @@ Chi tiết: `docs/stage12_rerun_report.md`. Notebook ở thư mục cha chỉ ch
 - Notebook chạy lỗi trên pandas 3 (reshape ArrowStringArray) và khi chạy từ trên xuống (cell 4 trước cell 6); có đường dẫn hardcode `C:\Users\ADMIN\Downloads`.
 - Không đổi config, labeler hay gói gán tay; các thay đổi đề xuất chờ nhóm duyệt.
 
-## Phase 3.5a: baseline trên nhãn weak (đang làm)
+## Phase 3.5a: baseline trên nhãn weak (hoàn thành, chờ duyệt)
 Chi tiết, số đo: `docs/stage3_progress.md` mục 3.5a. **Mọi số là WEAK-LABEL ONLY**: đo khả năng học lại luật weak 3.4c, không phải độ chính xác nhận diện chiến thuật.
 - **Quy tắc cứng:** không đọc/tạo nhãn tay; không sửa `labeling.yaml`, `label_definitions.md`, `annotation_guide.md`, gói gán tay; test đọc đúng một lần mỗi run; chọn cấu hình chỉ bằng val; possession đã đưa đi gán (gói 3.4c và bảng 300 Giai đoạn 2 khớp IoU ≥ 0,5) bị loại khỏi cả 3 split. Bảng Stage 2 (300) lộ nhãn gợi ý và `game_id` nên **không** dùng làm tập đánh giá.
 - **Claude không chạy job huấn luyện hay lệnh nền.** Người chạy `scripts/run_stage35a_queue.py` trong terminal riêng. Queue: lstm raw và lstm resample32 × seed 42/43/44; cnnlstm bỏ. Epoch và hidden chọn **chỉ theo thời gian đo** (`--measure`, ngân sách 300 s/job), plan chốt ở `runs/stage35a_plan.json`. Giới hạn CPU ở `configs/train.yaml` mục `cpu` (3 luồng torch/OMP, xgboost n_jobs 2).
@@ -180,6 +180,17 @@ Chi tiết, số đo: `docs/stage3_progress.md` mục 3.5a. **Mọi số là WEA
 - **Job matched-epoch (bổ sung 11/11, trước khi có kết quả resample32 nào):** plan theo thời gian cho raw h64/8 epoch, resample32 h64/20 epoch; raw s42 có best epoch = 8/8 (chưa hội tụ), nên so raw với time-normalized sẽ trộn tác động của T với lượng huấn luyện. Thêm 3 job `C5_lstm_resample32_h64_e8_s{42,43,44}` qua `sequence_queue.addenda` (`configs/weak_baseline.yaml`), ghi một lần vào `runs/stage35a_plan.json` mục `addenda`; mục `variants` cũ và 6 job cũ không đổi. Phép so T chính là raw e8 với resample32 e8; resample32 e20 chỉ để tham khảo. **Nếu không chạy được job matched thì so sánh raw với time-normalized phải ghi là bị nhiễu bởi số epoch.**
 - **Job raw e20 (addendum thứ hai, 11/11 lúc 12:24, trước khi có kết quả resample32 nào):** raw h64 e8 chưa hội tụ ở **cả 3 seed** (best epoch = 8/8, val_macro_f1_shuffled còn tăng); thời gian thực khoảng 13 s/epoch (s43, s44), thấp hơn 32,24 s lúc đo. Thêm 3 job `C5_lstm_raw_h64_e20_s{42,43,44}` (hidden của plan raw, epoch của plan resample32, qua `epochs_from`), ghi một lần vào `addenda` của plan. `variants`, addendum thứ nhất và các run đã xong không đổi; raw e20 chạy sau cùng. Test raw e8 người dùng đã thấy, nên căn cứ thêm job chỉ là đường cong val và thời gian.
 - **Hai phép so T:** (a) raw e8 với resample32 e8; (b) raw e20 với resample32 e20. Việc resample32 e20 chạy trước raw e20 không ảnh hưởng căn cứ. **Nếu (a) và (b) khác chiều thì báo cả hai, không chọn phép đẹp hơn.**
+- **Kết quả cuối (C5 test macro-F1, mean±std mẫu, 3 seed; bảng chẩn đoán, không đưa vào bài; không xếp hạng lstm với xgboost vì đặc trưng khác nhau):**
+  - lstm: raw e8 0,4449±0,0132; raw e20 0,5513±0,0186; resample32 e8 0,4995±0,0040; resample32 e20 0,5678±0,0079.
+  - xgboost all21: 0,5064±0,0050.
+  - Chưa chắc hội tụ (best epoch = epoch cuối): raw e8 cả 3 seed, resample32 e8 s44. raw e20 có best 19/17/19 trên 20.
+  - Cảnh báo noncircular7 < circular14 − 0,10 kích hoạt ở cả C4 và C5. T-only và control nhãn xáo không kích hoạt.
+  - `summarize` chỉ nhận dòng model chuỗi có `job_id`, tức do queue tạo; std là ddof=1.
+- **Phép so T cùng chiều nhưng yếu:**
+  - (a) e8: raw − resample32 = −0,0546, lớn hơn std seed.
+  - (b) e20: −0,0165, không vượt std 0,0186; seed 43 ngược chiều.
+  - Số epoch ảnh hưởng lớn hơn T: raw +0,1065, resample32 +0,0683 từ e8 lên e20.
+  - Không kết luận chuẩn hóa thời gian tốt hơn hay kém hơn.
 - **Kiểm tra cấp đội** (kỳ vọng đăng ký trước ở `docs/team_expectations.md`, commit `6e258d6` trước khi tính): K3 `pick_and_roll` Spearman 0,632 (5/5 cặp) và K4 `motion_offense` 0,756 (6/6) nhất quán với tài liệu; K1 `fast_break` −0,220 (0/2) **không tái hiện**; K2 tempo −0,097 (1/2); K5 `isolation` chỉ 2 cặp đội nên không trích Spearman. Phòng thủ (thăm dò): switch-heavy và hedge/funnel/drop không khác nhau. **Không tinh chỉnh ngưỡng `fast_break` theo kết quả này.** Mỗi đội ~4 trận, nhiều ô xlsx "Not verified": chỉ là hạn chế cho bài báo; trọng tài là nhãn tay.
 - **Truy vết mã nguồn của run dạng bảng chưa chắc:** run C4/C5 (06/11 16:47–16:48) chạy khi cây làm việc có file sửa chưa commit và không ghi `git_commit.txt`; `scripts/run_weak_baselines.py` bị sửa lúc 16:51:49, sau các run đó.
 
