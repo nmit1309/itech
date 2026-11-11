@@ -285,3 +285,91 @@ def test_convergence_queue_fixed_plan_frozen_and_35a_untouched(tmp_path):
     plan35a = json.loads((ROOT / a["plan_file"]).read_text(encoding="utf-8")) if (ROOT / a["plan_file"]).exists() else None
     if plan35a is not None:
         assert len(q.build_jobs(a, plan35a, "C5", c["seeds"])) == 12
+
+
+# ---------------------------------------------------------------- --force-low-agreement (preregistration, Sửa đổi 1)
+
+def test_force_low_agreement_skips_only_the_threshold(tmp_path):
+    _, m, a = _fake_manual(tmp_path, fleiss=0.55)
+    with pytest.raises(me.ManualLabelsInvalid, match="kappa_min"):
+        me.load_manual_labels(m, a, 0.6)
+    got, agreement = me.load_manual_labels(m, a, 0.6, allow_low_agreement=True)
+    assert len(got) == 60 and me.is_low_agreement(agreement, 0.6)
+    assert "LOW AGREEMENT" in me.low_agreement_banner(agreement, 0.6) and "0.5500" in me.low_agreement_banner(agreement, 0.6)
+    for bad in (None, "nan", float("nan"), "x"):
+        a.write_text(json.dumps({"fleiss": bad}))
+        with pytest.raises(me.ManualLabelsInvalid, match="missing or not finite"):
+            me.load_manual_labels(m, a, 0.6, allow_low_agreement=True)
+    _, m, a = _fake_manual(tmp_path, n=3, fleiss=0.3, label_override=["isolation", "ambiguous", "other"])
+    with pytest.raises(me.ManualLabelsInvalid, match="labels outside"):
+        me.load_manual_labels(m, a, 0.6, allow_low_agreement=True)
+    _, m, a = _fake_manual(tmp_path, fleiss=0.7)
+    assert not me.is_low_agreement(me.load_manual_labels(m, a, 0.6, allow_low_agreement=True)[1], 0.6)
+
+
+def _overlap_config(tmp_path, fleiss):
+    frame, m, a = _fake_manual(tmp_path, fleiss=fleiss)
+    run = tmp_path / "runs" / "M_s{seed}"
+    for s in (42, 43, 44):
+        _fake_run(Path(str(run).format(seed=s)), [frame["possession_id"].iloc[0]] if s == 43 else [])
+    cfg = {"source": "P1", "manual_labels": m.as_posix(), "agreement": a.as_posix(), "kappa_min": 0.6,
+           "out_dir": tmp_path.as_posix(), "seeds": [42, 43, 44], "bootstrap": {"n": 10, "seed": 1, "level": 0.95},
+           "weighting": {"key_csv": "none.csv", "cells": ["weak_label", "T_bin"]},
+           "models": [{"name": "M", "kind": "tabular", "run_dir": run.as_posix()}]}
+    import yaml
+    (tmp_path / "c.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    return tmp_path / "c.yaml"
+
+
+def test_script_low_agreement_refused_by_default_and_flag_keeps_other_checks(tmp_path, capsys):
+    c = _overlap_config(tmp_path, fleiss=0.55)
+    mod = _load("evaluate_on_manual3", ROOT / "scripts" / "evaluate_on_manual.py")
+    assert mod.main(["--config", str(c), "--out", str(tmp_path / "out")]) == 2
+    printed = capsys.readouterr().out
+    assert "NOT RUN" in printed and "kappa_min" in printed
+    # with the flag the threshold is skipped, but the provenance check still refuses the leaking run
+    assert mod.main(["--config", str(c), "--out", str(tmp_path / "out"), "--force-low-agreement"]) == 3
+    printed = capsys.readouterr().out
+    assert "LOW AGREEMENT" in printed and "1 hand-labeled" in printed
+    assert not (tmp_path / "out").exists()
+
+
+def _fake_results(tmp_path):
+    frame, m, a = _fake_manual(tmp_path, n=40, seed=3, fleiss=0.5)
+    manual, agreement = me.load_manual_labels(m, a, 0.6, allow_low_agreement=True)
+    split = {g: "test" for g in manual["game_id"]}
+    preds = {("M", 42): ["ambiguous"] * len(manual), ("M", 43): manual["label"].tolist()}
+    results = me.evaluate_all(manual, preds, split, 20, 0, 0.95)
+    pred_df = manual[["possession_id", "game_id", "label", "unanimous"]].assign(M_s42="ambiguous")
+    info = {"source": "P1", "n_manual": len(manual), "other_share": 0.2, "human_kappa": me.human_kappa(agreement),
+            "subset_n": {"all": len(manual)}}
+    return results, pred_df, info, agreement
+
+
+def test_low_agreement_marks_every_table_and_file(tmp_path, capsys):
+    mod = _load("evaluate_on_manual4", ROOT / "scripts" / "evaluate_on_manual.py")
+    results, pred_df, info, agreement = _fake_results(tmp_path)
+    banner = me.low_agreement_banner(agreement, 0.6)
+    out = tmp_path / "flagged"
+    mod.write_outputs(out, results, pred_df, info, banner)
+    assert (out / me.LOW_AGREEMENT_FILE).read_text(encoding="utf-8").startswith("LOW AGREEMENT")
+    for name in ("metrics.csv", "summary.csv", "predictions.csv"):
+        df = pd.read_csv(out / name, encoding="utf-8")
+        assert df.columns[0] == "agreement_flag" and (df["agreement_flag"] == "LOW AGREEMENT").all() and len(df)
+    assert all(c["agreement_flag"] == "LOW AGREEMENT" for c in json.loads((out / "confusion.json").read_text(encoding="utf-8")))
+    saved = json.loads((out / "info.json").read_text(encoding="utf-8"))
+    assert saved["agreement_flag"] == "LOW AGREEMENT" and "0.5000" in saved["agreement_banner"]
+    capsys.readouterr()
+    mod.print_tables(info, results, banner)
+    printed = capsys.readouterr().out
+    # two tables, each opened by the full banner and closed by the marker; the summary rows carry it too
+    assert printed.count(f"### {banner}") == 2 and printed.count("### LOW AGREEMENT") == 4
+    assert printed.count("LOW AGREEMENT") >= 4 + 2  # header markers + summary rows (model M: 3 subsets x 2 schemes)
+
+    plain = tmp_path / "plain"
+    mod.write_outputs(plain, results, pred_df, info, None)
+    assert not (plain / me.LOW_AGREEMENT_FILE).exists()
+    for f in plain.iterdir():
+        assert "LOW AGREEMENT" not in f.read_text(encoding="utf-8")
+    mod.print_tables(info, results, None)
+    assert "LOW AGREEMENT" not in capsys.readouterr().out

@@ -6,6 +6,7 @@ source: P1                      # P1 = 3.4c pack (250); P2 = Stage 2 table (300)
 manual_labels: data/real/annotation/manual_labels.csv     # written by scripts/import_annotations.py
 agreement: data/real/annotation/agreement.json
 kappa_min: 0.6                  # Fleiss kappa on the shared possessions; below it nothing is evaluated
+                                # unless --force-low-agreement: exploratory, every table marked LOW AGREEMENT
 out_dir: runs/                  # results in runs/eval_manual_<stamp>/; an existing directory is refused
 
 seeds: [42, 43, 44]

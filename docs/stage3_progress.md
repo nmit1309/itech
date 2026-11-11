@@ -358,7 +358,7 @@ Không suy ra rằng chuẩn hóa thời gian tốt hơn hay kém hơn.
 - Các ngưỡng luật được nhắc tới (roll 4,0 ft, fast break qua nửa sân trong 4,0 s, `allow_pop: false`) khớp `labeling.yaml`.
 - Tài liệu không đổi định nghĩa nhãn.
 
-### Phase 3.5b-prep: chuẩn bị đánh giá trên nhãn tay (mã xong, chờ người chạy)
+### Phase 3.5b-prep: chuẩn bị đánh giá trên nhãn tay (hoàn thành, chờ duyệt)
 
 Không đọc, tạo hay import nhãn tay. Lúc commit bản đăng ký trước, `data/real/annotation/` chỉ có `annotation_sheet.csv`, `key.csv`, `sheet_A/B/C.csv`, `images/`, `gifs/`; chưa có `manual_labels.csv`.
 
@@ -377,6 +377,26 @@ Không quét siêu tham số. Nếu best epoch = 40 thì ghi là chưa hội t�
 **Bước 4: evaluator.** `src/smartcoach/evaluation/manual_eval.py`, `scripts/evaluate_on_manual.py`, `configs/eval_manual.yaml`. Thứ tự kiểm tra trước mọi dự đoán: nhãn tay có và hợp lệ (định dạng `import_annotations.py`, `label_source=manual`, nhãn trong 4 lớp + `other`, Fleiss ≥ 0,6), thư mục output mới (mã 2); mọi run có provenance, `exclude_annotated` bật và không possession gán tay nào trong train/val (mã 3). Ghi `metrics.csv` (mỗi model × seed × tập con × 4/5 lớp × trọng số), `summary.csv` (trung bình ± std qua seed), `confusion.json`, `predictions.csv`, `info.json` (kappa người–người, tỉ lệ `other`, n từng tập con, commit từng run). Bootstrap dùng tổng confusion theo đơn vị (possession hoặc trận) nhân số lần được chọn, tương đương lấy lại toàn bộ possession của trận được chọn (có test so với cách lấy lại tường minh). Chạy thử khi chưa có nhãn tay: `NOT RUN: No hand labels at ...`, mã 2.
 
 **Kiểm thử:** `tests/test_manual_eval.py` 15 test trên nhãn tay GIẢ do test sinh; toàn bộ 274 test pass trong khoảng 46 s.
+
+**Bước 5: kết quả chạy lại và hội tụ (11/11, người chạy; Claude chỉ đọc kết quả, không chạy job huấn luyện).**
+
+*Chạy lại bảng dạng bảng* (`runs/weak_baselines_35b_rerun`): 60 run (C4/C5 × logreg/xgboost × 4 bộ đặc trưng + majority + control nhãn xáo, 3 seed). `git_commit.txt` của thư mục và của cả 60 run là `d786e7c600f0…`, không có "-dirty". Mỗi run có đúng một `test_metrics.json`, có `model.pkl`, `fit_ids.json`, `run_info.json` (`exclude_annotated: true` ở cả 60). `compare --ref runs/weak_baselines_35a`: 62/62 dòng (54 model + 6 control nhãn xáo + 2 dòng chance) khớp ở mọi trường so sánh (val/test macro-F1, accuracy, confusion, best_epoch; mọi trường của dòng chance); không dòng nào thiếu; kết luận "xác nhận tái lập, không có thông tin mới". `compare` không ghi file nên Claude chạy lại nó để đọc kết quả; lệnh chỉ đọc hai `results.jsonl`, không đọc split nào. Hệ quả: các số dạng bảng của 3.5a giờ truy vết được về commit sạch `d786e7c`.
+
+*Queue hội tụ* (`runs/stage35b_plan.json` tạo 17:41:33, plan `resample32 h64 e40`; `runs/stage35b_progress.csv`). Số trên nhãn weak, WEAK-LABEL ONLY, chỉ để chẩn đoán:
+
+| job | trạng thái | epoch chạy | best epoch | dừng | best val_macro_f1_shuffled | test macro-F1 | s/epoch |
+|---|---|---|---|---|---|---|---|
+| `C5_lstm_resample32_h64_e40_s42` | done | 18 | 13 | sớm (patience 5) | 0,5866 | 0,5611 | ~2,0 |
+| `C5_lstm_resample32_h64_e40_s43` | done | 28 | 23 | sớm (patience 5) | 0,6185 | 0,6002 | ~2,0 |
+| `C5_lstm_resample32_h64_e40_s44` | done | 28 | 23 | sớm (patience 5) | 0,6091 | 0,5589 | ~2,0 |
+| trung bình ± std (ddof=1) | | | | | 0,6047±0,0164 | 0,5734±0,0232 | |
+
+- Không run nào chạm trần 40 và không run nào có best epoch sát epoch cuối: cả ba dừng đúng best + 5. Coi là hội tụ theo tiêu chí đã đăng ký.
+- Mỗi run có đúng một `test_metrics.json`, `results.jsonl` có đúng 3 dòng (mỗi `job_id` một dòng), `git_commit.txt` = `d786e7c` (không "-dirty"), `run_info.json` có `exclude_annotated: true` và `class_names`, `fit_ids.json` có 8054 train / 1818 val, `best.pt` có sẵn (evaluator đọc `best.pt`).
+- **s42 trùng hệt 3.5a:** `C5_lstm_resample32_h64_e20_s42` cũng dừng ở epoch 18, best 13, val 0,5866, test 0,5611. Huấn luyện tất định với cùng seed; với mô hình s42 thì đây là lần đọc test thứ hai, không đem lại thông tin mới.
+- s43/s44 có best epoch 23, lớn hơn trần 20 của 3.5a (resample32 e20 3.5a: best 13/17/19): trần 20 epoch đã cắt sớm hai seed này. Không dùng chênh lệch test giữa e20 và e40 để chọn gì.
+
+**Bước 6: quy tắc đồng thuận thấp.** Sửa đổi 1 của `docs/eval_preregistration.md`, commit riêng `9cb13f7` ("Docs: preregistered low-agreement rule"), trước khi sửa mã và trước khi có nhãn tay. `evaluate_on_manual.py --force-low-agreement`: mặc định vẫn từ chối Fleiss < 0,6 (mã 2); cờ chỉ bỏ kiểm tra ngưỡng, thiếu hoặc Fleiss không hữu hạn vẫn từ chối; mọi kiểm tra khác (định dạng, output mới, provenance, không chồng train/val) giữ nguyên. Khi Fleiss < ngưỡng: hai bảng in ra được kẹp giữa dòng `### LOW AGREEMENT…`, `metrics.csv`/`summary.csv`/`predictions.csv` có cột đầu `agreement_flag = LOW AGREEMENT`, mỗi mục `confusion.json` và `info.json` có `agreement_flag`, thêm `LOW_AGREEMENT.txt`. Kết quả chỉ để thăm dò và tính là lần chấm duy nhất trên bộ nhãn đó. Thêm 3 test (`tests/test_manual_eval.py`); toàn bộ 277 test pass trong 48 s.
 
 ## 4. Việc đang chặn 3.5
 
@@ -414,7 +434,7 @@ Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
 
 ## 7. Bước tiếp theo
 
-0. 3.5a: xong (queue 12/12, bảng cuối ở mục 3.5a), chờ duyệt. 3.5b-prep: mã xong; người chạy bảng dạng bảng từ commit sạch, `compare`, rồi queue hội tụ (lệnh trong `CLAUDE.md`). Chưa bắt đầu 3.5b.
+0. 3.5a: xong (queue 12/12, bảng cuối ở mục 3.5a), chờ duyệt. 3.5b-prep: xong, chờ duyệt (chạy lại bảng dạng bảng khớp 62/62; queue hội tụ 3/3 dừng sớm; cờ `--force-low-agreement`). Model M1–M6 đã sẵn sàng cho evaluator. Chưa bắt đầu 3.5b.
 1. Nhóm giải quyết ba việc ở mục 4 theo thứ tự (a) → (b) → (c).
 2. Nếu (b) đổi định nghĩa: chạy lại `run_weak_labeler.py` và `export_annotation_pack.py` trước khi phát gói.
 3. Khi có nhãn tay và kappa ≥ 0,6: viết prompt Phase 3.5.

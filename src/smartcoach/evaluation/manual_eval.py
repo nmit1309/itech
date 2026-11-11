@@ -33,6 +33,8 @@ OUTSIDE = "(outside)"                 # a prediction outside the scored classes 
 MANUAL_COLUMNS = ["possession_id", "game_id", "label", "label_source", "n_annotators", "unanimous"]
 FIT_IDS_FILE = "fit_ids.json"
 RUN_INFO_FILE = "run_info.json"
+LOW_AGREEMENT = "LOW AGREEMENT"
+LOW_AGREEMENT_FILE = "LOW_AGREEMENT.txt"
 
 
 class ManualLabelsMissing(FileNotFoundError):
@@ -49,9 +51,24 @@ class TrainingOverlap(RuntimeError):
 
 # ---------------------------------------------------------------- inputs
 
-def load_manual_labels(manual_path: str | Path, agreement_path: str | Path, kappa_min: float
-                       ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
-    """manual_labels.csv and agreement.json as written by import_annotations.py, checked."""
+def is_low_agreement(agreement: Dict[str, Any], kappa_min: float) -> bool:
+    """Fleiss below kappa_min (Fleiss itself must be present and finite; load_manual_labels checks that)."""
+    return float(agreement["fleiss"]) < float(kappa_min)
+
+
+def low_agreement_banner(agreement: Dict[str, Any], kappa_min: float) -> str:
+    """Marker for every table of a --force-low-agreement run (docs/eval_preregistration.md, Sửa đổi 1)."""
+    return (f"{LOW_AGREEMENT}: Fleiss kappa {float(agreement['fleiss']):.4f} < kappa_min {float(kappa_min)}; "
+            "exploratory only, not a main result (docs/eval_preregistration.md, Sửa đổi 1)")
+
+
+def load_manual_labels(manual_path: str | Path, agreement_path: str | Path, kappa_min: float,
+                       allow_low_agreement: bool = False) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+    """
+    manual_labels.csv and agreement.json as written by import_annotations.py, checked.
+    allow_low_agreement (--force-low-agreement) skips only the Fleiss >= kappa_min check; a missing or
+    non-finite Fleiss is still refused, and so is every format problem.
+    """
     manual_path, agreement_path = Path(manual_path), Path(agreement_path)
     if not manual_path.exists():
         raise ManualLabelsMissing(f"No hand labels at {manual_path}; run scripts/import_annotations.py first.")
@@ -78,9 +95,17 @@ def load_manual_labels(manual_path: str | Path, agreement_path: str | Path, kapp
         raise ManualLabelsInvalid(f"{manual_path}: " + "; ".join(problems))
     agreement = json.loads(agreement_path.read_text(encoding="utf-8"))
     fleiss = agreement.get("fleiss")
-    if fleiss is None or not np.isfinite(float(fleiss)) or float(fleiss) < float(kappa_min):
-        raise ManualLabelsInvalid(f"Fleiss kappa {fleiss} < kappa_min {kappa_min} (or missing): hand labels "
-                                  "may not be used (docs/eval_preregistration.md).")
+    try:
+        finite = fleiss is not None and bool(np.isfinite(float(fleiss)))
+    except (TypeError, ValueError):
+        finite = False
+    if not finite:
+        raise ManualLabelsInvalid(f"Fleiss kappa missing or not finite ({fleiss!r}) in {agreement_path}: hand "
+                                  "labels may not be used, with or without --force-low-agreement.")
+    if float(fleiss) < float(kappa_min) and not allow_low_agreement:
+        raise ManualLabelsInvalid(f"Fleiss kappa {fleiss} < kappa_min {kappa_min}: hand labels may not be used "
+                                  "(docs/eval_preregistration.md); --force-low-agreement runs an exploratory "
+                                  "evaluation marked LOW AGREEMENT.")
     frame = frame.assign(unanimous=frame["unanimous"] == "True", n_annotators=frame["n_annotators"].astype(int))
     return frame.reset_index(drop=True), agreement
 

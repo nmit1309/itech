@@ -10,7 +10,7 @@
 - hoopR (event/play-by-play) 
 - Basketball Strategy Dataset
 
-**Current Status**: 3.0–3.3, 3.4a, 3.4b, 3.4d hoàn thành, đã duyệt. 3.4c hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay). **3.5a hoàn thành, chờ duyệt** (baseline trên nhãn weak, WEAK-LABEL ONLY): bảng C4/C5, kiểm tra cấp đội, `docs/tactics_reference.md`, queue lstm 12/12 job (mỗi run đọc test đúng một lần); bảng cuối ở `docs/stage3_progress.md` mục 3.5a. **3.5b-prep xong về mã** (đăng ký trước `docs/eval_preregistration.md`, commit `2a09cb9`; queue hội tụ; evaluator nhãn tay), chờ người chạy chạy lại bảng dạng bảng và queue hội tụ. 3.5b (đánh giá trên nhãn tay) chưa bắt đầu; chưa có nhãn tay.
+**Current Status**: 3.0–3.3, 3.4a, 3.4b, 3.4d hoàn thành, đã duyệt. 3.4c hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay). **3.5a hoàn thành, chờ duyệt** (baseline trên nhãn weak, WEAK-LABEL ONLY): bảng C4/C5, kiểm tra cấp đội, `docs/tactics_reference.md`, queue lstm 12/12 job (mỗi run đọc test đúng một lần); bảng cuối ở `docs/stage3_progress.md` mục 3.5a. **3.5b-prep xong, chờ duyệt** (đăng ký trước `docs/eval_preregistration.md`, commit `2a09cb9`, sửa đổi 1 `9cb13f7`; queue hội tụ; evaluator nhãn tay): bảng dạng bảng chạy lại từ commit sạch khớp 3.5a 62/62 dòng; queue hội tụ 3/3 job dừng sớm, không chạm trần. 3.5b (đánh giá trên nhãn tay) chưa bắt đầu; chưa có nhãn tay.
 - Phase 2 (model research, feature definition, label specification) NOT completed
 - Building "foundation layer" first - everything depends on Stage 2 for placeholder configuration
 - **Đang chặn 3.5** (chi tiết `docs/stage3_progress.md` mục 4): (a) nhóm chọn một gói gán tay duy nhất (đề xuất gói 3.4c, 250 possession, 50 chung); (b) chốt `docs/label_definitions.md` trước khi gán; (c) gán tay CHƯA bắt đầu, chỉ dùng khi kappa ≥ 0,6.
@@ -22,7 +22,7 @@
 - 3.5a (WEAK-LABEL ONLY, đọc `configs/weak_baseline.yaml`): `python scripts/run_weak_baselines.py <stage0|tabular|summarize> --out runs/weak_baselines_35a` (`summarize` chỉ đọc kết quả đã lưu, không đọc test); đội: `python scripts/team_profile.py --out runs/weak_baselines_35a`
 - 3.5a queue lstm (người chạy trong terminal riêng, Claude KHÔNG chạy job huấn luyện hay lệnh nền): `python scripts/run_stage35a_queue.py --measure`, `--status`, `cmd /c start /low /b /wait python scripts/run_stage35a_queue.py --max-jobs 1`
 - 3.5b-prep (người chạy): bảng dạng bảng từ commit sạch `python scripts/run_weak_baselines.py tabular --require-clean --out runs/weak_baselines_35b_rerun`, so với 3.5a `python scripts/run_weak_baselines.py compare --out runs/weak_baselines_35b_rerun --ref runs/weak_baselines_35a`; queue hội tụ `python scripts/run_stage35a_queue.py --queue sequence_queue_35b --status`, rồi `cmd /c start /low /wait python scripts/run_stage35a_queue.py --queue sequence_queue_35b --max-jobs 3`
-- 3.5b (chỉ khi có `manual_labels.csv` do `import_annotations.py` tạo và Fleiss kappa ≥ 0,6): `python scripts/evaluate_on_manual.py` (đọc `configs/eval_manual.yaml`)
+- 3.5b (chỉ khi có `manual_labels.csv` do `import_annotations.py` tạo và Fleiss kappa ≥ 0,6): `python scripts/evaluate_on_manual.py` (đọc `configs/eval_manual.yaml`). Fleiss < 0,6: mặc định từ chối (mã 2); `--force-low-agreement` chạy thăm dò, mọi bảng/file gắn `LOW AGREEMENT` (sửa đổi 1 của bản đăng ký trước)
 - Check Phase 3.1 data with `python scripts/sanity_check.py` (T distribution, split report, TRAIN/TEST accuracy; SYNTHETIC - not for reporting)
 - Phase 4 (later): Context-aware tactic recommendations + LLM explanations
 
@@ -121,7 +121,7 @@ pytest -q
 | 3.4c | 60 games, weak labeler, annotation pack, import/kappa, dataset label flags | ✅ Complete về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH |
 | 3.4d | Rerun parent notebooks "Giai đoạn 1/2" on copies, compare with JSON pipeline (measurement only) | ✅ Complete (đã duyệt) |
 | 3.5a | Label-free baselines on weak labels (WEAK-LABEL ONLY): tabular C4/C5, team check, tactics reference, lstm queue | ✅ Complete, chờ duyệt |
-| 3.5b-prep | Preregistration, convergence queue, manual-label evaluator (no hand label) | ✅ Mã xong; chờ người chạy bảng dạng bảng + queue |
+| 3.5b-prep | Preregistration, convergence queue, manual-label evaluator (no hand label) | ✅ Complete (rerun khớp 62/62, queue 3/3), chờ duyệt |
 | 3.5b | Training & comparison on hand labels, error analysis | ⏳ Pending (bị chặn, xem Current Status) |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
@@ -203,7 +203,12 @@ Chi tiết: `docs/stage3_progress.md` mục 3.5b-prep. Không đọc, tạo hay 
 - **Queue hội tụ** `sequence_queue_35b` trong `configs/weak_baseline.yaml`: plan cố định (`fixed_plan`) đóng băng ở `runs/stage35b_plan.json`, tách khỏi queue 3.5a (output `runs/stage35b_convergence`, progress riêng); 3 job `C5_lstm_resample32_h64_e40_s{42,43,44}`, patience 5 theo `val_macro_f1_shuffled`; `require_clean_git` nên job chỉ chạy từ commit sạch.
 - **Run mới ghi provenance:** `git_commit.txt`, `fit_ids.json` (id train/val), `run_info.json` (`exclude_annotated`), `model.pkl` cho model dạng bảng (lưu trước khi đọc test). `tabular --require-clean` từ chối cây bẩn và từ chối `--out` đã có `results.jsonl`.
 - **Chạy lại bảng dạng bảng** (`runs/weak_baselines_35b_rerun`) là **lần đọc test thứ hai** cho cùng cấu hình 3.5a, chỉ để truy vết mã nguồn và có `model.pkl`; không dùng để chọn gì. `compare` báo "xác nhận tái lập, không có thông tin mới" hoặc liệt kê từng trường lệch.
-- **Evaluator** (`evaluation/manual_eval.py`, `scripts/evaluate_on_manual.py`): thoát mã 2 khi thiếu/sai nhãn tay hoặc Fleiss < 0,6; thoát mã 3 khi run thiếu provenance, `exclude_annotated` không bật, hoặc possession gán tay nằm trong train/val; CI bootstrap 2000 lần theo possession và theo trận (cụm); trọng số hậu phân tầng (nhãn weak × nhóm T) cho P1; tập con val/test và đồng thuận. Đã kiểm thử bằng nhãn tay giả do test sinh.
+- **Evaluator** (`evaluation/manual_eval.py`, `scripts/evaluate_on_manual.py`): thoát mã 2 khi thiếu/sai nhãn tay hoặc Fleiss < 0,6 (trừ khi có `--force-low-agreement`: chỉ bỏ ngưỡng, thiếu Fleiss vẫn từ chối, mọi bảng in và mọi file kết quả gắn `LOW AGREEMENT`, thêm `LOW_AGREEMENT.txt`; kết quả chỉ để thăm dò và vẫn tính là lần chấm duy nhất trên bộ nhãn đó, xem `docs/eval_preregistration.md` mục Sửa đổi 1, commit `9cb13f7`); thoát mã 3 khi run thiếu provenance, `exclude_annotated` không bật, hoặc possession gán tay nằm trong train/val; CI bootstrap 2000 lần theo possession và theo trận (cụm); trọng số hậu phân tầng (nhãn weak × nhóm T) cho P1; tập con val/test và đồng thuận. Đã kiểm thử bằng nhãn tay giả do test sinh.
+
+- **Kết quả chạy (11/11, người chạy):**
+  - `tabular --require-clean` → `runs/weak_baselines_35b_rerun`: 60 run, `git_commit.txt` đều là `d786e7c`, không "-dirty"; mỗi run có đúng một `test_metrics.json`, có `model.pkl`, `fit_ids.json`, `run_info.json` (`exclude_annotated: true`). `compare` với 3.5a: 62/62 dòng khớp mọi trường, "xác nhận tái lập, không có thông tin mới". Run dạng bảng 3.5a giờ đã truy vết được về `d786e7c`.
+  - Queue `sequence_queue_35b` → `runs/stage35b_convergence`: 3/3 job xong, commit `d786e7c`, đều **dừng sớm** do patience 5, không chạm trần 40. s42: best 13/18 epoch; s43: 23/28; s44: 23/28. Best val_macro_f1_shuffled 0,6047±0,0164; test macro-F1 0,5734±0,0232 (WEAK-LABEL ONLY, chỉ chẩn đoán). Có `best.pt` và `fit_ids.json` cho evaluator.
+  - s42 e40 trùng hệt s42 e20 của 3.5a (cùng dừng ở epoch 18, best 13, test 0,5611): huấn luyện tất định, và test của mô hình này đã đọc lần thứ hai. s43/s44 có best 23 > 20, tức trần 20 epoch ở 3.5a đã cắt sớm hai seed này.
 
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).

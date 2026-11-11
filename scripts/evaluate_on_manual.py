@@ -8,6 +8,10 @@ manual_labels.csv and agreement.json with Fleiss kappa >= kappa_min:
 Order of checks, before any prediction: hand labels present and valid (exit 2), output directory new
 (exit 2), every model run has provenance and none of the hand-labeled possessions in its train/val
 (exit 3). Each model is scored once on the hand labels; an existing output directory is refused.
+
+--force-low-agreement (docs/eval_preregistration.md, Sửa đổi 1): skips only the Fleiss >= kappa_min check
+(a missing Fleiss is still refused); every printed table and every output file is marked LOW AGREEMENT,
+and the result is exploratory only. It still counts as the one scoring of each model on that label set.
 """
 
 from __future__ import annotations
@@ -86,6 +90,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(ROOT / "configs" / "eval_manual.yaml"))
     ap.add_argument("--out", default=None)
+    ap.add_argument("--force-low-agreement", action="store_true",
+                    help="run even if Fleiss kappa < kappa_min; every table is marked LOW AGREEMENT and the "
+                         "result is exploratory only (docs/eval_preregistration.md, Sửa đổi 1)")
     args = ap.parse_args(argv)
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -93,12 +100,17 @@ def main(argv=None) -> int:
         pass
     cfg = load_config(args.config)
 
-    # 1. hand labels: present, valid, kappa above threshold
+    # 1. hand labels: present, valid, kappa above threshold (or --force-low-agreement)
     try:
-        manual, agreement = me.load_manual_labels(ROOT / cfg["manual_labels"], ROOT / cfg["agreement"], cfg["kappa_min"])
+        manual, agreement = me.load_manual_labels(ROOT / cfg["manual_labels"], ROOT / cfg["agreement"],
+                                                  cfg["kappa_min"], allow_low_agreement=args.force_low_agreement)
     except (me.ManualLabelsMissing, me.ManualLabelsInvalid) as e:
         print(f"NOT RUN: {e}")
         return 2
+    banner = me.low_agreement_banner(agreement, cfg["kappa_min"]) \
+        if me.is_low_agreement(agreement, cfg["kappa_min"]) else None
+    if banner:
+        print(f"### {banner}")
     out = Path(args.out) if args.out else ROOT / cfg["out_dir"] / f"eval_manual_{datetime.now():%Y%m%d_%H%M%S}"
     if out.exists():
         print(f"NOT RUN: {out} exists; each model is scored once on the hand labels.")
@@ -158,17 +170,9 @@ def main(argv=None) -> int:
     b = cfg["bootstrap"]
     results = me.evaluate_all(manual, predictions, split_of_game, b["n"], b["seed"], b["level"], weights)
 
-    out.mkdir(parents=True)
-    flat = pd.DataFrame([{k: v for k, v in r.items() if k != "confusion"} for r in results])
-    flat.to_csv(out / "metrics.csv", index=False, encoding="utf-8")
-    me.summarize_over_seeds(results).to_csv(out / "summary.csv", index=False, encoding="utf-8")
-    with open(out / "confusion.json", "w", encoding="utf-8") as f:
-        json.dump([{k: r[k] for k in ("model", "seed", "subset", "scheme", "weighting", "confusion") if k in r}
-                   for r in results], f, ensure_ascii=False, indent=1)
     pred_df = manual[["possession_id", "game_id", "label", "unanimous"]].copy()
     for (name, seed), p in predictions.items():
         pred_df[f"{name}" + ("" if seed is None else f"_s{seed}")] = p
-    pred_df.to_csv(out / "predictions.csv", index=False, encoding="utf-8")
     info = {
         "preregistration": "docs/eval_preregistration.md", "source": cfg["source"],
         "manual_labels_sha256": _sha(ROOT / cfg["manual_labels"]), "n_manual": int(len(manual)),
@@ -179,14 +183,54 @@ def main(argv=None) -> int:
         "runs": {f"{n}_s{s}": {"run_dir": str(rd), "git_commit": (rd / "git_commit.txt").read_text(encoding="utf-8").strip()
                                if (rd / "git_commit.txt").exists() else None}
                  for n, k, s, rd in runs if rd is not None},
-        "bootstrap": b,
+        "bootstrap": b, "kappa_min": cfg["kappa_min"], "force_low_agreement": bool(args.force_low_agreement),
+        "agreement_flag": me.LOW_AGREEMENT if banner else None,
     }
-    (out / "info.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps({k: info[k] for k in ("source", "n_manual", "other_share", "human_kappa", "subset_n")},
-                     ensure_ascii=False, indent=2))
-    print(me.summarize_over_seeds(results).to_string(index=False))
+    write_outputs(out, results, pred_df, info, banner)
+    print_tables(info, results, banner)
     print(f"-> {out}")
     return 0
+
+
+def _flag(df: pd.DataFrame, banner) -> pd.DataFrame:
+    """LOW AGREEMENT as the first column of a table when banner is set."""
+    if banner:
+        df = df.copy()
+        df.insert(0, "agreement_flag", me.LOW_AGREEMENT)
+    return df
+
+
+def write_outputs(out: Path, results, pred_df: pd.DataFrame, info, banner=None) -> None:
+    """metrics.csv, summary.csv, confusion.json, predictions.csv, info.json; every one marked when banner is set."""
+    out.mkdir(parents=True)
+    if banner:
+        (out / me.LOW_AGREEMENT_FILE).write_text(banner + "\n", encoding="utf-8")
+    flat = pd.DataFrame([{k: v for k, v in r.items() if k != "confusion"} for r in results])
+    _flag(flat, banner).to_csv(out / "metrics.csv", index=False, encoding="utf-8")
+    _flag(me.summarize_over_seeds(results), banner).to_csv(out / "summary.csv", index=False, encoding="utf-8")
+    conf = [{k: r[k] for k in ("model", "seed", "subset", "scheme", "weighting", "confusion") if k in r}
+            for r in results]
+    if banner:
+        conf = [{"agreement_flag": me.LOW_AGREEMENT, **c} for c in conf]
+    with open(out / "confusion.json", "w", encoding="utf-8") as f:
+        json.dump(conf, f, ensure_ascii=False, indent=1)
+    _flag(pred_df, banner).to_csv(out / "predictions.csv", index=False, encoding="utf-8")
+    if banner:
+        info = {"agreement_flag": me.LOW_AGREEMENT, "agreement_banner": banner, **info}
+    (out / "info.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def print_tables(info, results, banner=None) -> None:
+    """The two printed tables; each is preceded and followed by the LOW AGREEMENT banner when set."""
+    tables = [json.dumps({k: info[k] for k in ("source", "n_manual", "other_share", "human_kappa", "subset_n")},
+                         ensure_ascii=False, indent=2),
+              _flag(me.summarize_over_seeds(results), banner).to_string(index=False)]
+    for t in tables:
+        if banner:
+            print(f"### {banner}")
+        print(t)
+        if banner:
+            print(f"### {me.LOW_AGREEMENT}")
 
 
 if __name__ == "__main__":
