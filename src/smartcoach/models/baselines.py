@@ -18,8 +18,11 @@ class MajorityModel:
     best_epoch = 1
     early_stopped = False
 
+    def __init__(self, num_classes: int = NUM_CLASSES):
+        self.num_classes = num_classes
+
     def fit(self, X: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, **_val: Any) -> "MajorityModel":
-        self.frequencies_ = np.bincount(y, minlength=NUM_CLASSES) / len(y)
+        self.frequencies_ = np.bincount(y, minlength=self.num_classes) / len(y)
         return self
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
@@ -39,7 +42,8 @@ class LogRegModel:
     best_epoch = 1
     early_stopped = False
 
-    def __init__(self, C: float, max_iter: int):
+    def __init__(self, C: float, max_iter: int, num_classes: int = NUM_CLASSES):
+        self.num_classes = num_classes
         self.scaler = StandardScaler()
         self.classifier = LogisticRegression(C=C, max_iter=max_iter)
 
@@ -49,7 +53,7 @@ class LogRegModel:
 
     def predict_proba(self, X: np.ndarray) -> np.ndarray:
         # Always NUM_CLASSES columns, even if train lacked a class
-        probabilities = np.zeros((X.shape[0], NUM_CLASSES))
+        probabilities = np.zeros((X.shape[0], self.num_classes))
         probabilities[:, self.classifier.classes_] = self.classifier.predict_proba(self.scaler.transform(X))
         return probabilities
 

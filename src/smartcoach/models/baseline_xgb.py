@@ -12,11 +12,13 @@ NUM_CLASSES = len(TACTIC_CLASSES)
 SELECTION_SET = "val_shuffled"
 
 
-def _classification_metrics(predictions: np.ndarray, data: xgb.DMatrix) -> List[Tuple[str, float]]:
+def _classification_metrics(
+    predictions: np.ndarray, data: xgb.DMatrix, num_classes: int = NUM_CLASSES
+) -> List[Tuple[str, float]]:
     """Custom metric của xgboost: macro-F1 trên đủ các lớp, giống training/metrics.py."""
     y_true = data.get_label().astype(int)
     y_pred = predictions.argmax(axis=1)
-    macro_f1 = f1_score(y_true, y_pred, labels=list(range(NUM_CLASSES)), average="macro", zero_division=0)
+    macro_f1 = f1_score(y_true, y_pred, labels=list(range(num_classes)), average="macro", zero_division=0)
     return [("accuracy", float(accuracy_score(y_true, y_pred))), ("macro_f1", float(macro_f1))]
 
 
@@ -34,12 +36,14 @@ class XGBoostModel:
         reg_lambda: float,
         n_jobs: int,
         seed: int,
+        num_classes: int = NUM_CLASSES,
     ):
+        self.num_classes = num_classes
         self.n_estimators = n_estimators
         self.early_stopping_rounds = early_stopping_rounds
         self.params = {
             "objective": "multi:softprob",
-            "num_class": NUM_CLASSES,
+            "num_class": num_classes,
             "eval_metric": "mlogloss",
             "eta": learning_rate,
             "max_depth": max_depth,
@@ -79,7 +83,7 @@ class XGBoostModel:
                 (xgb.DMatrix(X_val, label=y_val), "val"),
                 (xgb.DMatrix(X_val_shuffled, label=y_val), SELECTION_SET),
             ],
-            custom_metric=_classification_metrics,
+            custom_metric=lambda p, d: _classification_metrics(p, d, self.num_classes),
             callbacks=[stopper],
             evals_result=results,
             verbose_eval=False,

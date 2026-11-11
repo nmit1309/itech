@@ -3,6 +3,7 @@
 import csv
 import json
 import math
+import os
 import random
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -103,7 +104,9 @@ class Trainer:
         self.run_dir = Path(run_dir)
         self.seed = config["seed"]
         self.data_label = config.get("data_label")
-        self.class_weights = class_weights_from_train(train_loader.dataset).to(device)
+        # Optional: Phase 3.5a trains on 5 classes (4 + ambiguous); default stays the 4 tactics
+        self.class_names = list(config.get("class_names", TACTIC_CLASSES))
+        self.class_weights = class_weights_from_train(train_loader.dataset, len(self.class_names)).to(device)
         self.early_stopping = EarlyStopping(config["patience"], config["min_delta"])
         self.scheduler = self._build_scheduler()
         self.selection_metric = config.get("selection_metric", SELECTION_ORIGINAL)
@@ -177,9 +180,9 @@ class Trainer:
             if generator is not None:
                 y_shuffled.extend(self.model(permute_players(x, generator), mask).argmax(dim=1).tolist())
         loss = total_loss / total_weight if total_weight > 0 else math.nan
-        result = {"loss": loss, "metrics": compute_metrics(y_true, y_pred)}
+        result = {"loss": loss, "metrics": compute_metrics(y_true, y_pred, self.class_names)}
         if generator is not None:
-            result["shuffled_metrics"] = compute_metrics(y_true, y_shuffled)
+            result["shuffled_metrics"] = compute_metrics(y_true, y_shuffled, self.class_names)
         return result
 
     def validate(self) -> Dict[str, Any]:
@@ -273,6 +276,9 @@ class Trainer:
             **metrics,
         }
         write_confusion_matrix(self.run_dir, metrics, self.data_label)
-        with open(test_path, "w", encoding="utf-8") as f:
+        # Temp file then rename, so an interruption never leaves a half-written test_metrics.json
+        temp_path = test_path.with_name(test_path.name + ".tmp")
+        with open(temp_path, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, indent=2)
+        os.replace(temp_path, test_path)
         return payload

@@ -1,6 +1,6 @@
 # SmartCoach AI: Tóm tắt tiến độ Giai đoạn 3
 
-*Cập nhật: 06/11/2026. Đề tài: "SmartCoach AI: Mô hình hỗ trợ đề xuất chiến thuật bóng rổ dựa trên dữ liệu và trí tuệ nhân tạo" (We-iTech Innovators, Khoa CN&KHDL, ĐH Ngoại thương).*
+*Cập nhật: 11/11/2026. Đề tài: "SmartCoach AI: Mô hình hỗ trợ đề xuất chiến thuật bóng rổ dựa trên dữ liệu và trí tuệ nhân tạo" (We-iTech Innovators, Khoa CN&KHDL, ĐH Ngoại thương).*
 
 ---
 
@@ -24,7 +24,8 @@
 | 3.4b | Pipeline dữ liệu thật: giải nén 30 trận, parser SportVU, tách possession, tensor, dataset | Không | **Hoàn thành, đã duyệt**; đã chốt phương án A |
 | 3.4c | 60 trận, weak labeler, gói gán tay, import và kappa | Có | **Hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH** (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay) |
 | 3.4d | Chạy lại notebook Giai đoạn 1–2 của nhóm, đối chiếu với pipeline JSON (chỉ đo) | Có | **Hoàn thành, đã duyệt** |
-| 3.5 | Huấn luyện, so sánh, error analysis | Có | Chưa bắt đầu; bị chặn (mục 4) |
+| 3.5a | Baseline trên nhãn weak (WEAK-LABEL ONLY): bảng C4/C5, kiểm tra cấp đội, tham chiếu chiến thuật, queue lstm | Không cần nhãn tay | **Đang làm**; còn lstm raw/time-normalized × 3 seed |
+| 3.5b | Huấn luyện, so sánh, error analysis trên nhãn tay | Có | Chưa bắt đầu; bị chặn (mục 4) |
 | 3.6 | Predictor, app Streamlit, advisor rule-based, explainer (nền cho Giai đoạn 4) | Không | Chưa bắt đầu |
 
 ## 3. Đã thực hiện
@@ -178,6 +179,74 @@ Chi tiết, output thô và phương án: `docs/stage12_rerun_report.md`. Đã t
 - **Hai bộ luật weak (3.4c và Giai đoạn 2) trùng 53,78%** trên 939 possession 3.4c gán lớp rõ. 38/250 possession của gói gán tay nằm trong 9 trận chung.
 - **Chờ nhóm quyết định:** có đổi định nghĩa nhãn theo Giai đoạn 2 không; dùng gói 250 (3.4c) hay bảng 300 (Giai đoạn 2) làm tập gán tay; có thêm đặc trưng Giai đoạn 2 làm bộ ablation ở 3.5 không. Trạng thái gán tay của gói hiện tại chưa được xác nhận.
 
+### Phase 3.5a: Baseline trên nhãn weak (đang làm)
+
+**WEAK-LABEL ONLY: đo khả năng học lại luật weak 3.4c, KHÔNG phải độ chính xác nhận diện chiến thuật.** Không đọc hay tạo nhãn tay. Possession đã đưa đi gán (gói 3.4c qua cột `possession_id` của `key.csv`; bảng 300 của Giai đoạn 2 qua đối chiếu 3.4d, IoU ≥ 0,5) bị loại khỏi train/val/test. Bảng Stage 2 lộ nhãn gợi ý và `game_id` nên không dùng làm tập đánh giá. Split theo trận, seed 42: 42/9/9 trận. C5 = 4 lớp + `ambiguous` (chế độ chính); C4 = bỏ `ambiguous`.
+
+Đã tạo: `training/weak_baselines.py`, `training/stage35a_queue.py`, `evaluation/team_profile.py`, `scripts/run_weak_baselines.py`, `scripts/run_stage35a_queue.py`, `scripts/team_profile.py`, `configs/weak_baseline.yaml`, `tests/test_weak_baselines.py`, `tests/test_stage35a_queue.py`, `docs/team_expectations.md` (commit riêng `6e258d6`), `docs/tactics_reference.md`. Đã sửa: `models/baselines.py`, `models/baseline_xgb.py` (số lớp tùy chọn), `training/trainer.py` (`class_names` tùy chọn; ghi `test_metrics.json` qua file tạm), `configs/train.yaml` (mục `cpu`).
+
+**Bảng dạng bảng, test macro-F1, trung bình ± độ lệch chuẩn mẫu qua seed 42/43/44** (`runs/weak_baselines_35a/results.jsonl`, đã đối chiếu 55/55 dòng model với `test_metrics.json`):
+
+| Model / đặc trưng | C5 | C4 |
+|---|---|---|
+| majority | 0,1233 | 0,1672 |
+| logreg T-only | 0,2538 | 0,3711 |
+| xgboost T-only | 0,2673±0,0088 | 0,3832±0,0090 |
+| logreg circular14 | 0,4012 | 0,5548 |
+| logreg noncircular7 | 0,2437 | 0,3726 |
+| logreg all21 | 0,4001 | 0,5591 |
+| xgboost circular14 | 0,4726±0,0054 | 0,6579±0,0091 |
+| xgboost noncircular7 | 0,3219±0,0065 | 0,4614±0,0409 |
+| xgboost all21 | 0,5064±0,0050 | 0,6722±0,0033 |
+| control nhãn xáo (xgboost all21), 3 seed | 0,188 / 0,155 / 0,189 | 0,254 / 0,259 / 0,233 |
+| chance test (max uniform/stratified/majority) | 0,1997 | 0,2488 |
+
+Cách đọc: noncircular7 thấp hơn circular14 nhiều (xgboost C5: 0,32 so với 0,47), tức model chủ yếu dựa vào đặc trưng trùng đầu vào luật. Control nhãn xáo nằm quanh mức chance nên không thấy rò rỉ pipeline.
+
+**Truy vết mã nguồn của các run dạng bảng: không chắc chắn.** Run C4/C5 chạy 06/11 lúc 16:47–16:48, khi cây làm việc có 4 file sửa chưa commit (`baselines.py`, `baseline_xgb.py`, `trainer.py`, cùng các file 3.5a chưa track). Script 3.5a không ghi `git_commit.txt`, nên không có dấu "-dirty" nào được lưu. Thời điểm sửa file:
+- Sửa trước khi chạy: `baselines.py`, `baseline_xgb.py` (16:44:20), `weak_baselines.py` (16:45:59). Các file `model_*.yaml`, `features.yaml`, `handcrafted.py`, `metrics.py` sửa từ 01/11.
+- `scripts/run_weak_baselines.py` sửa lúc **16:51:49**, **sau** các run dạng bảng, có thể là lúc thêm lệnh cho model chuỗi. Vì vậy không khẳng định được rằng commit `Phase 3.5a: queue runner, team check, tactics reference` chứa đúng mã đã tạo các run dạng bảng; chỉ chắc phần thư viện (`weak_baselines.py`, `baselines.py`, `baseline_xgb.py`).
+- `configs/weak_baseline.yaml` và `configs/train.yaml` được sửa ngày 11/11 (chỉ thêm mục `sequence_queue` và `cpu`, không đổi khóa cũ). Đường chạy dạng bảng không đọc `train.yaml`.
+- Muốn chắc chắn thì phải chạy lại bảng dạng bảng từ commit, vào thư mục mới. Việc đó đọc test thêm một lần, nên cần nhóm quyết định.
+
+**Model chuỗi: lstm raw seed 42 đã đọc test hai lần.**
+- Lần 1: 20 epoch, test macro-F1 0,5685, chạy 601 s, vượt ngân sách 10 phút. Run này được chuyển vào `excluded/`.
+- Lần 2: 15 epoch, 0,5400, 422 s.
+- Lý do đổi cấu hình là thời gian chạy, không phải kết quả.
+- **Quy tắc:** `runs/weak_baselines_35a/runs/C5_lstm_raw_s42`, `C5_lstm_raw_s43` (dở, epoch 11/15, chưa chạm test) và `excluded/*` (gồm `C5_lstm_raw_s43_interrupted_no_test`, dở ở epoch 7) **không đưa vào bảng cuối**. Chúng được giữ làm phụ lục kèm ghi chú này. Bảng cuối chỉ dùng run do queue tạo.
+
+**Queue lstm** (`scripts/run_stage35a_queue.py`, do người chạy trong terminal riêng):
+- Gồm lstm raw và lstm resample32 (chuẩn hóa thời gian về 32 bước), mỗi loại 3 seed; cnnlstm bỏ.
+- Epoch và hidden chọn **chỉ theo thời gian đo** (`--measure`: 1 epoch train và 1 lượt val, không dùng chỉ số), ngân sách 300 s/job. Lấy hidden đầu tiên trong [64, 32] chạy được ít nhất 8 epoch, tối đa 20 epoch. Plan chốt ở `runs/stage35a_plan.json`.
+- Job đã có `test_metrics.json` thì bỏ qua. Job dở có `last.pt` thì resume; resume khớp chính xác vì thứ tự xáo train được seed lại theo (seed, epoch), có test kiểm tra. Job dở không có checkpoint thì xóa và chạy lại.
+- Nếu có dấu hiệu đã đọc test mà chưa lưu kết quả (marker `TEST_STARTED`, có confusion matrix mà không có `test_metrics.json`, hoặc file hỏng), queue dừng và chờ người quyết định.
+- Tiến độ ghi ở `runs/stage35a_progress.csv`.
+
+**Kiểm tra cấp đội (Bước 3).** Kỳ vọng K1–K5 và phương pháp được đăng ký trước ở `docs/team_expectations.md` (commit `6e258d6` lúc 17:05, bảng tính lúc 17:07; chạy lại 11/11 cho kết quả giống hệt). Spearman giữa hướng kỳ vọng (+1/0/−1, 8 đội) và tỉ lệ nhãn weak trên possession tấn công; cột cuối là số cặp đội (+1, −1) xếp đúng thứ tự:
+
+| Kỳ vọng | Spearman | Cặp đúng | Đọc |
+|---|---|---|---|
+| K3 `pick_and_roll` | 0,632 | 5/5 | nhất quán với tài liệu |
+| K4 `motion_offense` | 0,756 | 6/6 | nhất quán với tài liệu |
+| K1 `fast_break` | −0,220 | 0/2 | **không tái hiện** (GSW 3,7% < SAS 4,5%; CLE 3,4%) |
+| K2 tempo (trung vị độ dài possession) | −0,097 | 1/2 | không tái hiện |
+| K5 `isolation` | (không trích) | 2/2 | chỉ 2 cặp đội và lớp chiếm 2,86%, nên không trích Spearman |
+
+- **Phần thăm dò về phòng thủ** (chỉ mô tả, tính trên possession mà đội phòng thủ): nhóm switch-heavy (GSW, ATL; n=833) và nhóm hedge/funnel/drop (MIA, TOR, LAC; n=1226) **không khác nhau**: `pick_and_roll` 29,3% so với 28,6%, `ambiguous` 43,0% so với 45,3%.
+- **Hạn chế cho bài báo:**
+  - Mỗi đội chỉ có ~4 trận, nên CI bootstrap theo trận rộng.
+  - 8 đội là quá ít điểm cho Spearman.
+  - Nhiều ô xlsx ghi "Not verified" hoặc là snapshot, playoffs hay mùa khác.
+  - File xlsx không có danh sách nguồn.
+- **Không tinh chỉnh ngưỡng `fast_break` (hay bất kỳ ngưỡng nào) theo kết quả này.** Trọng tài là nhãn tay ở 3.5b.
+
+**Tham chiếu chiến thuật (Bước 4):** `docs/tactics_reference.md` liệt kê hành động theo đội và các hành động nằm ngoài 4 lớp, kèm ô nguồn và mức tin cậy, để dùng cho error analysis ở 3.5b. Đã kiểm:
+- 43/43 ô trích dẫn đều có nội dung trong xlsx.
+- 4 ô ghi "Not verified" (`Offense!L6/L8/L9/L10`) khớp với file.
+- Dòng 3–10 của cả hai sheet ứng với GSW, SAS, OKC, LAC, CLE, TOR, MIA, ATL.
+- Các ngưỡng luật được nhắc tới (roll 4,0 ft, fast break qua nửa sân trong 4,0 s, `allow_pop: false`) khớp `labeling.yaml`.
+- Tài liệu không đổi định nghĩa nhãn.
+
 ## 4. Việc đang chặn 3.5
 
 | # | Việc | Trạng thái |
@@ -214,6 +283,7 @@ Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
 
 ## 7. Bước tiếp theo
 
+0. 3.5a: người chạy queue lstm (`--measure`, rồi `--max-jobs 1` cho từng job); sau đó tổng hợp bảng cuối chỉ từ run của queue, cập nhật tài liệu, commit.
 1. Nhóm giải quyết ba việc ở mục 4 theo thứ tự (a) → (b) → (c).
 2. Nếu (b) đổi định nghĩa: chạy lại `run_weak_labeler.py` và `export_annotation_pack.py` trước khi phát gói.
 3. Khi có nhãn tay và kappa ≥ 0,6: viết prompt Phase 3.5.

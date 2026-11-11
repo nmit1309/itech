@@ -29,6 +29,12 @@ scheduler:
 # Device configuration (auto: use CUDA if available, otherwise CPU)
 device: auto
 
+# CPU load limits, read by scripts/run_stage35a_queue.py before torch is imported
+# (torch.set_num_threads and OMP_NUM_THREADS/MKL_NUM_THREADS = num_threads)
+cpu:
+  num_threads: 3
+  xgboost_n_jobs: 2
+
 # Random seed
 seed: 42
 

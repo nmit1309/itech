@@ -10,7 +10,7 @@
 - hoopR (event/play-by-play) 
 - Basketball Strategy Dataset
 
-**Current Status**: 3.0–3.3, 3.4a, 3.4b, 3.4d hoàn thành, đã duyệt. 3.4c hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay). 3.5 chưa bắt đầu.
+**Current Status**: 3.0–3.3, 3.4a, 3.4b, 3.4d hoàn thành, đã duyệt. 3.4c hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay). **3.5a đang làm** (baseline trên nhãn weak, WEAK-LABEL ONLY): xong bảng C4/C5, kiểm tra cấp đội, `docs/tactics_reference.md`; còn lstm raw và lstm time-normalized × 3 seed, do người chạy bằng queue. 3.5b (đánh giá trên nhãn tay) chưa bắt đầu.
 - Phase 2 (model research, feature definition, label specification) NOT completed
 - Building "foundation layer" first - everything depends on Stage 2 for placeholder configuration
 - **Đang chặn 3.5** (chi tiết `docs/stage3_progress.md` mục 4): (a) nhóm chọn một gói gán tay duy nhất (đề xuất gói 3.4c, 250 possession, 50 chung); (b) chốt `docs/label_definitions.md` trước khi gán; (c) gán tay CHƯA bắt đầu, chỉ dùng khi kappa ≥ 0,6.
@@ -19,6 +19,8 @@
 - Train: `python scripts/train.py --model <majority|logreg|xgboost|dummy|lstm|cnnlstm> --seed 42` (SYNTHETIC - not for reporting)
 - Compare: `python scripts/compare_models.py --seeds 42,43,44`, ghi vào `runs/compare_<thời gian>/` (SYNTHETIC - not for reporting)
 - Order sensitivity of a run: `python scripts/eval_shuffle.py runs/<run> --split val`
+- 3.5a (WEAK-LABEL ONLY, đọc `configs/weak_baseline.yaml`): `python scripts/run_weak_baselines.py <stage0|tabular|summarize> --out runs/weak_baselines_35a`; đội: `python scripts/team_profile.py --out runs/weak_baselines_35a`
+- 3.5a queue lstm (người chạy trong terminal riêng, Claude KHÔNG chạy job huấn luyện hay lệnh nền): `python scripts/run_stage35a_queue.py --measure`, `--status`, `cmd /c start /low /b /wait python scripts/run_stage35a_queue.py --max-jobs 1`
 - Check Phase 3.1 data with `python scripts/sanity_check.py` (T distribution, split report, TRAIN/TEST accuracy; SYNTHETIC - not for reporting)
 - Phase 4 (later): Context-aware tactic recommendations + LLM explanations
 
@@ -26,7 +28,7 @@
 ```
 smartcoach-model/
   CLAUDE.md, README.md, requirements.txt, pyproject.toml
-  configs/        (data.yaml, features.yaml, possession.yaml, labeling.yaml, train.yaml, model_<dummy|majority|logreg|xgboost|lstm|cnnlstm>.yaml)
+  configs/        (data.yaml, features.yaml, possession.yaml, labeling.yaml, train.yaml, weak_baseline.yaml, model_<dummy|majority|logreg|xgboost|lstm|cnnlstm>.yaml)
   data/           (raw/, interim/, processed/, synthetic/, real/)
   src/smartcoach/
     schema.py        (Pydantic: Possession, TrackingFrame, TacticLabel, PredictionResult, Context)
@@ -34,12 +36,12 @@ smartcoach-model/
     labeling/        (weak.py: luật hình học; annotation.py: gói gán tay, kappa, import; report.py: eta², so nhãn weak với nhãn tay)
     features/        (sequence.py: per-frame; handcrafted.py: per-possession)
     models/          (registry.py, dummy.py, baselines.py, baseline_xgb.py, lstm.py, cnn_lstm.py)
-    training/        (trainer.py, tabular.py, metrics.py, callbacks.py, experiment.py)
-    evaluation/      (shuffle.py; planned: report.py, confusion.py, error_analysis.py)
+    training/        (trainer.py, tabular.py, metrics.py, callbacks.py, experiment.py, weak_baselines.py, stage35a_queue.py)
+    evaluation/      (shuffle.py, team_profile.py; planned: report.py, confusion.py, error_analysis.py)
     inference/       (predictor.py)
     advisor/         (rules.py, explainer.py)   # Foundation for Phase 4
   app/streamlit_app.py
-  scripts/         (make_synthetic.py, train.py, compare_models.py, eval_shuffle.py, sanity_check.py, evaluate.py, run_app.py, extract_real_games.py, build_real_possessions.py, check_real_possessions.py, run_weak_labeler.py, export_annotation_pack.py, import_annotations.py)
+  scripts/         (make_synthetic.py, train.py, compare_models.py, eval_shuffle.py, sanity_check.py, evaluate.py, run_app.py, extract_real_games.py, build_real_possessions.py, check_real_possessions.py, run_weak_labeler.py, export_annotation_pack.py, import_annotations.py, run_weak_baselines.py, run_stage35a_queue.py, team_profile.py)
   tests/
   runs/            (gitignore)
 ```
@@ -116,7 +118,8 @@ pytest -q
 | 3.4b | Real data pipeline: extract 30 games, SportVU parser, possession splitter, tensors, `RealPossessionDataset` | ✅ Complete (đã duyệt) |
 | 3.4c | 60 games, weak labeler, annotation pack, import/kappa, dataset label flags | ✅ Complete về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH |
 | 3.4d | Rerun parent notebooks "Giai đoạn 1/2" on copies, compare with JSON pipeline (measurement only) | ✅ Complete (đã duyệt) |
-| 3.5 | Training & comparison: train/evaluate scripts, comparison table, error analysis | ⏳ Pending (bị chặn, xem Current Status) |
+| 3.5a | Label-free baselines on weak labels (WEAK-LABEL ONLY): tabular C4/C5, team check, tactics reference, lstm queue | 🔄 Đang làm (còn lstm queue) |
+| 3.5b | Training & comparison on hand labels, error analysis | ⏳ Pending (bị chặn, xem Current Status) |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
 ## TODO(STAGE2) Items
@@ -168,6 +171,14 @@ Chi tiết: `docs/stage12_rerun_report.md`. Notebook ở thư mục cha chỉ ch
 - **Hai bộ luật weak chỉ trùng 53,78%** trên lớp rõ của 3.4c (939 possession), nên định nghĩa nhãn chưa hội tụ.
 - Notebook chạy lỗi trên pandas 3 (reshape ArrowStringArray) và khi chạy từ trên xuống (cell 4 trước cell 6); có đường dẫn hardcode `C:\Users\ADMIN\Downloads`.
 - Không đổi config, labeler hay gói gán tay; các thay đổi đề xuất chờ nhóm duyệt.
+
+## Phase 3.5a: baseline trên nhãn weak (đang làm)
+Chi tiết, số đo: `docs/stage3_progress.md` mục 3.5a. **Mọi số là WEAK-LABEL ONLY**: đo khả năng học lại luật weak 3.4c, không phải độ chính xác nhận diện chiến thuật.
+- **Quy tắc cứng:** không đọc/tạo nhãn tay; không sửa `labeling.yaml`, `label_definitions.md`, `annotation_guide.md`, gói gán tay; test đọc đúng một lần mỗi run; chọn cấu hình chỉ bằng val; possession đã đưa đi gán (gói 3.4c và bảng 300 Giai đoạn 2 khớp IoU ≥ 0,5) bị loại khỏi cả 3 split. Bảng Stage 2 (300) lộ nhãn gợi ý và `game_id` nên **không** dùng làm tập đánh giá.
+- **Claude không chạy job huấn luyện hay lệnh nền.** Người chạy `scripts/run_stage35a_queue.py` trong terminal riêng. Queue: lstm raw và lstm resample32 × seed 42/43/44; cnnlstm bỏ. Epoch và hidden chọn **chỉ theo thời gian đo** (`--measure`, ngân sách 300 s/job), plan chốt ở `runs/stage35a_plan.json`. Giới hạn CPU ở `configs/train.yaml` mục `cpu` (3 luồng torch/OMP, xgboost n_jobs 2).
+- **Run lstm cũ KHÔNG vào bảng cuối:** lstm raw seed 42 đã đọc test **hai lần** ở hai cấu hình (20 epoch: 0,5685, 601 s, vượt ngân sách 10 phút; rồi 15 epoch: 0,5400); lý do đổi là thời gian, không phải kết quả. `runs/weak_baselines_35a/runs/C5_lstm_raw_s42`, `C5_lstm_raw_s43` (dở, epoch 11) và `excluded/*` chỉ là phụ lục kèm ghi chú; bảng cuối chỉ dùng run do queue tạo (tên `C5_lstm_<variant>_h<H>_e<E>_s<seed>`). Dòng `perframe54_raw` của s42 cũ trong `results.jsonl` cũng không đưa vào bảng.
+- **Kiểm tra cấp đội** (kỳ vọng đăng ký trước ở `docs/team_expectations.md`, commit `6e258d6` trước khi tính): K3 `pick_and_roll` Spearman 0,632 (5/5 cặp) và K4 `motion_offense` 0,756 (6/6) nhất quán với tài liệu; K1 `fast_break` −0,220 (0/2) **không tái hiện**; K2 tempo −0,097 (1/2); K5 `isolation` chỉ 2 cặp đội nên không trích Spearman. Phòng thủ (thăm dò): switch-heavy và hedge/funnel/drop không khác nhau. **Không tinh chỉnh ngưỡng `fast_break` theo kết quả này.** Mỗi đội ~4 trận, nhiều ô xlsx "Not verified": chỉ là hạn chế cho bài báo; trọng tài là nhãn tay.
+- **Truy vết mã nguồn của run dạng bảng chưa chắc:** run C4/C5 (06/11 16:47–16:48) chạy khi cây làm việc có file sửa chưa commit và không ghi `git_commit.txt`; `scripts/run_weak_baselines.py` bị sửa lúc 16:51:49, sau các run đó.
 
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).

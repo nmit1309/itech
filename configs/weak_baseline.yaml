@@ -1,0 +1,78 @@
+# Phase 3.5a: label-free baselines on the 3.4c weak labels.
+# WEAK-LABEL ONLY: measures how well models re-learn the 3.4c weak rules, NOT tactic recognition accuracy.
+# One config per model, no augmentation, no hyperparameter search. Selection uses val only.
+
+possessions: data/real/possessions_unlabeled.pkl
+weak_labels: data/real/weak_labels.csv   # only possession_id, game_id, label are read (rule inputs are not features)
+out_dir: runs/                           # results go to runs/weak_baselines_<stamp>/
+feature_cache: runs/weak_baseline_cache/possession_features.npz
+
+seeds: [42, 43, 44]
+modes:
+  C4: [pick_and_roll, isolation, motion_offense, fast_break]                 # ambiguous dropped
+  C5: [pick_and_roll, isolation, motion_offense, fast_break, ambiguous]      # main mode
+main_mode: C5
+
+# Possessions sent out for hand labeling are removed from train/val/test of these runs,
+# so 3.5b can score on hand labels the models never saw.
+exclude_annotated: true
+annotated_sources:
+  key_csv: data/real/annotation/key.csv          # 3.4c pack; only the possession_id column is read
+  stage2_sheet: runs/stage12_rerun/stage2_work/stage2_output/labeling_sheet.csv   # Stage 2 table (300), Stage 1 ids
+  stage2_matches: runs/stage12_rerun/compare/stage1_vs_pipeline_matches.csv      # 3.4d Stage 1 -> pipeline matching
+  min_iou: 0.5
+
+# Feature sets for tabular models (names from configs/features.yaml)
+circular14:
+  - ball_longitudinal_displacement
+  - ball_path_length
+  - ball_speed_max
+  - ball_speed_mean
+  - ball_speed_std
+  - nearest_defender_distance_mean
+  - nearest_defender_distance_min
+  - nearest_player_speed_mean
+  - nearest_player_switches
+  - offense_hull_area_mean
+  - offense_min_pair_distance_mean
+  - offense_min_pair_distance_min
+  - offense_min_pair_distance_std
+  - offense_spread_mean
+# noncircular7 = features.yaml possession_features minus circular14; all21 = all of them
+
+shuffled_label_control:
+  model: xgboost
+  features: all21
+  permutation_seed: 20240
+chance:
+  n_draws: 2000
+  seed: 7
+  margin: 0.05          # control above chance + margin => pipeline leak
+
+warnings:
+  t_only_share: 0.8     # T-only macro-F1 >= share x best macro-F1
+  circular_gap: 0.10    # noncircular7 < circular14 - gap
+
+sequence:
+  resample_steps: 32    # time-normalized variant: linear interpolation to a fixed length
+  batch_size: 32
+  max_minutes_per_run: 10
+  epochs: 20            # may be lowered after measuring one epoch; the value used is written to each run
+  patience: 5
+
+# scripts/run_stage35a_queue.py: one job = (model, variant, seed). cnnlstm is dropped.
+# Epochs and hidden size are chosen from measured seconds per epoch only (--measure), never from a metric:
+# first hidden in hidden_candidates that fits epochs_min epochs in budget_seconds; epochs capped at epochs_max.
+# The plan is frozen in plan_file at the first queue start.
+sequence_queue:
+  models: [lstm]
+  variants: [raw, resample32]     # resample32 = time-normalized (sequence.resample_steps)
+  budget_seconds: 300
+  safety: 0.9
+  epochs_min: 8
+  epochs_max: 20
+  hidden_candidates: [64, 32]
+  out: runs/weak_baselines_35a    # run dirs in <out>/runs/<job_id>/, rows appended to <out>/results.jsonl
+  progress_csv: runs/stage35a_progress.csv
+  timing_file: runs/stage35a_timing.json
+  plan_file: runs/stage35a_plan.json
