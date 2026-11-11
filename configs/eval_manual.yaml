@@ -1,0 +1,42 @@
+# Phase 3.5b: evaluation on hand labels, as pre-registered in docs/eval_preregistration.md (commit 2a09cb9).
+# Do not add models, change thresholds or mappings after hand labels are seen; record any change in the
+# "Sửa đổi" section of the preregistration with its date and reason.
+
+source: P1                      # P1 = 3.4c pack (250); P2 = Stage 2 table (300), needs its own importer first
+manual_labels: data/real/annotation/manual_labels.csv     # written by scripts/import_annotations.py
+agreement: data/real/annotation/agreement.json
+kappa_min: 0.6                  # Fleiss kappa on the shared possessions; below it nothing is evaluated
+out_dir: runs/                  # results in runs/eval_manual_<stamp>/; an existing directory is refused
+
+seeds: [42, 43, 44]
+bootstrap:
+  n: 2000
+  seed: 20261111
+  level: 0.95
+
+# P1 only: post-stratification weights, cell = (weak label, T bin) from key.csv; population = all usable
+# possessions (weak_labels.csv) with the same T bins as the pack (configs/labeling.yaml annotation.t_bin_edges).
+weighting:
+  key_csv: data/real/annotation/key.csv
+  cells: [weak_label, T_bin]
+
+# Closed list (M1-M6). {seed} is replaced by each seed. kind: tabular (model.pkl), sequence (best.pt),
+# weak_rule (labels of weak_labels.csv, no training).
+models:
+  - name: M1_majority
+    kind: tabular
+    run_dir: runs/weak_baselines_35b_rerun/runs/C5_majority_all21_s{seed}
+  - name: M2_xgboost_T_only
+    kind: tabular
+    run_dir: runs/weak_baselines_35b_rerun/runs/C5_xgboost_T_only_s{seed}
+  - name: M3_weak_rule
+    kind: weak_rule
+  - name: M4_xgboost_all21
+    kind: tabular
+    run_dir: runs/weak_baselines_35b_rerun/runs/C5_xgboost_all21_s{seed}
+  - name: M5_xgboost_noncircular7
+    kind: tabular
+    run_dir: runs/weak_baselines_35b_rerun/runs/C5_xgboost_noncircular7_s{seed}
+  - name: M6_lstm_resample32_h64_e40
+    kind: sequence
+    run_dir: runs/stage35b_convergence/runs/C5_lstm_resample32_h64_e40_s{seed}

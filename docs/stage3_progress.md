@@ -25,6 +25,7 @@
 | 3.4c | 60 trận, weak labeler, gói gán tay, import và kappa | Có | **Hoàn thành về kỹ thuật, CHỜ NHÓM QUYẾT ĐỊNH** (isolation 2,86% < 3%, ambiguous 44,99%, A/B pick-and-pop, chọn gói gán tay) |
 | 3.4d | Chạy lại notebook Giai đoạn 1–2 của nhóm, đối chiếu với pipeline JSON (chỉ đo) | Có | **Hoàn thành, đã duyệt** |
 | 3.5a | Baseline trên nhãn weak (WEAK-LABEL ONLY): bảng C4/C5, kiểm tra cấp đội, tham chiếu chiến thuật, queue lstm | Không cần nhãn tay | **Hoàn thành, chờ duyệt**; queue lstm 12/12 job xong, mỗi run đọc test đúng một lần; bảng cuối ở mục 3.5a |
+| 3.5b-prep | Đăng ký trước, queue lstm tới hội tụ, evaluator nhãn tay (không có nhãn tay) | Không cần nhãn tay | **Mã xong**; chờ người chạy bảng dạng bảng từ commit sạch và queue hội tụ |
 | 3.5b | Huấn luyện, so sánh, error analysis trên nhãn tay | Có | Chưa bắt đầu; bị chặn (mục 4) |
 | 3.6 | Predictor, app Streamlit, advisor rule-based, explainer (nền cho Giai đoạn 4) | Không | Chưa bắt đầu |
 
@@ -357,6 +358,26 @@ Không suy ra rằng chuẩn hóa thời gian tốt hơn hay kém hơn.
 - Các ngưỡng luật được nhắc tới (roll 4,0 ft, fast break qua nửa sân trong 4,0 s, `allow_pop: false`) khớp `labeling.yaml`.
 - Tài liệu không đổi định nghĩa nhãn.
 
+### Phase 3.5b-prep: chuẩn bị đánh giá trên nhãn tay (mã xong, chờ người chạy)
+
+Không đọc, tạo hay import nhãn tay. Lúc commit bản đăng ký trước, `data/real/annotation/` chỉ có `annotation_sheet.csv`, `key.csv`, `sheet_A/B/C.csv`, `images/`, `gifs/`; chưa có `manual_labels.csv`.
+
+**Bước 1: đăng ký trước.** `docs/eval_preregistration.md`, commit riêng `2a09cb9` ("Docs: pre-registered manual-label evaluation"). Nhóm chưa chọn gói, nên đăng ký cả hai phương án: P1 gói 3.4c (250; có trọng số hậu phân tầng theo ô nhãn weak × nhóm T của `key.csv`) và P2 bảng 300 Giai đoạn 2, ẩn nhãn gợi ý (chưa có bộ nhập; chỉ số chưa trọng số). Model đóng M1–M6, chỉ số chính/phụ, bootstrap theo possession và theo trận, lệch mẫu, phân tích nhạy cảm (trận val/test; bỏ possession có bất đồng) và quy tắc "mỗi model chấm nhãn tay một lần" đúng như prompt.
+
+**Bước 2: queue lstm tới hội tụ.** Mục `sequence_queue_35b` trong `configs/weak_baseline.yaml`:
+- plan cố định `resample32: {hidden: 64, epochs: 40}`, đóng băng một lần vào `runs/stage35b_plan.json` (`freeze_fixed_plan`); sửa config sau đó không đổi plan;
+- patience 5 theo `val_macro_f1_shuffled` (`sequence.patience`, như 3.5a), seed 42/43/44, `exclude_annotated: true` giữ nguyên;
+- output, plan và progress riêng (`runs/stage35b_convergence`, `runs/stage35b_progress.csv`), nên queue 3.5a, plan 3.5a và 12 run đã xong không bị đụng tới (có test kiểm tra);
+- `require_clean_git: true`: job mới chỉ chạy từ commit sạch; job resume phải cùng commit với lúc bắt đầu;
+- mỗi run ghi `git_commit.txt`, `fit_ids.json`, `run_info.json`.
+Không quét siêu tham số. Nếu best epoch = 40 thì ghi là chưa hội tụ, không thêm epoch.
+
+**Bước 3: chạy lại bảng dạng bảng.** `run_weak_baselines.py tabular --require-clean --out runs/weak_baselines_35b_rerun`: cùng 4 bộ đặc trưng × logreg/xgboost (và majority), C4/C5, 3 seed, control nhãn xáo. Mỗi run giờ có thêm `model.pkl` (lưu trước khi đọc test), `git_commit.txt` (từ chối nếu "-dirty"), `fit_ids.json`, `run_info.json`. **Đây là lần đọc test thứ hai cho cùng cấu hình 3.5a, không dùng để chọn gì.** `compare --out runs/weak_baselines_35b_rerun --ref runs/weak_baselines_35a` chỉ đọc hai `results.jsonl` và in "xác nhận tái lập, không có thông tin mới" khi mọi trường (val/test macro-F1, accuracy, confusion, best_epoch; mọi trường của dòng chance) khớp hệt, ngược lại liệt kê từng trường lệch. Đã thử `compare` 3.5a với chính nó: 62/62 dòng, "xác nhận tái lập". **Chưa chạy lại thật** (người chạy).
+
+**Bước 4: evaluator.** `src/smartcoach/evaluation/manual_eval.py`, `scripts/evaluate_on_manual.py`, `configs/eval_manual.yaml`. Thứ tự kiểm tra trước mọi dự đoán: nhãn tay có và hợp lệ (định dạng `import_annotations.py`, `label_source=manual`, nhãn trong 4 lớp + `other`, Fleiss ≥ 0,6), thư mục output mới (mã 2); mọi run có provenance, `exclude_annotated` bật và không possession gán tay nào trong train/val (mã 3). Ghi `metrics.csv` (mỗi model × seed × tập con × 4/5 lớp × trọng số), `summary.csv` (trung bình ± std qua seed), `confusion.json`, `predictions.csv`, `info.json` (kappa người–người, tỉ lệ `other`, n từng tập con, commit từng run). Bootstrap dùng tổng confusion theo đơn vị (possession hoặc trận) nhân số lần được chọn, tương đương lấy lại toàn bộ possession của trận được chọn (có test so với cách lấy lại tường minh). Chạy thử khi chưa có nhãn tay: `NOT RUN: No hand labels at ...`, mã 2.
+
+**Kiểm thử:** `tests/test_manual_eval.py` 15 test trên nhãn tay GIẢ do test sinh; toàn bộ 274 test pass trong khoảng 46 s.
+
 ## 4. Việc đang chặn 3.5
 
 | # | Việc | Trạng thái |
@@ -393,7 +414,7 @@ Khảo sát sơ bộ do Claude local báo (chưa kiểm chứng sâu):
 
 ## 7. Bước tiếp theo
 
-0. 3.5a: xong (queue 12/12, bảng cuối ở mục 3.5a), chờ duyệt. Chưa bắt đầu 3.5b.
+0. 3.5a: xong (queue 12/12, bảng cuối ở mục 3.5a), chờ duyệt. 3.5b-prep: mã xong; người chạy bảng dạng bảng từ commit sạch, `compare`, rồi queue hội tụ (lệnh trong `CLAUDE.md`). Chưa bắt đầu 3.5b.
 1. Nhóm giải quyết ba việc ở mục 4 theo thứ tự (a) → (b) → (c).
 2. Nếu (b) đổi định nghĩa: chạy lại `run_weak_labeler.py` và `export_annotation_pack.py` trước khi phát gói.
 3. Khi có nhãn tay và kappa ≥ 0,6: viết prompt Phase 3.5.

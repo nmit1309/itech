@@ -132,6 +132,8 @@ def load_or_freeze_plan(plan_path: Path, timing_path: Path, qcfg: Dict[str, Any]
     if plan_path.exists():
         with open(plan_path, encoding="utf-8") as f:
             return json.load(f)
+    if qcfg.get("fixed_plan"):
+        return freeze_fixed_plan(plan_path, qcfg)
     if not timing_path.exists():
         raise QueueStopped(f"No timing file {timing_path}; run the script with --measure first.")
     with open(timing_path, encoding="utf-8") as f:
@@ -144,6 +146,28 @@ def load_or_freeze_plan(plan_path: Path, timing_path: Path, qcfg: Dict[str, Any]
     }
     plan_path.parent.mkdir(parents=True, exist_ok=True)
     write_json_atomic(plan_path, plan)
+    return plan
+
+
+def freeze_fixed_plan(plan_path: Path, qcfg: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    A plan declared in the config (qcfg["fixed_plan"]: variant -> hidden, epochs), not from timing.
+    Written once to plan_path, then frozen like a timed plan: a later config edit does not change it.
+    Used by the 3.5b convergence queue (epochs is a cap; early stopping ends the run).
+    """
+    fixed = qcfg["fixed_plan"]
+    missing = [v for v in qcfg["variants"] if v not in fixed]
+    if missing:
+        raise QueueStopped(f"fixed_plan has no entry for variants {missing}")
+    plan = {
+        "created": datetime.now().isoformat(timespec="seconds"),
+        "rule": "fixed in config (not from timing): " + str(qcfg.get("reason", "")).strip(),
+        "budget_seconds": qcfg.get("budget_seconds"),
+        "variants": {v: {"hidden": int(fixed[v]["hidden"]), "epochs": int(fixed[v]["epochs"])}
+                     for v in qcfg["variants"]},
+    }
+    Path(plan_path).parent.mkdir(parents=True, exist_ok=True)
+    write_json_atomic(Path(plan_path), plan)
     return plan
 
 

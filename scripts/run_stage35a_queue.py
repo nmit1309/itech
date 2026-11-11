@@ -8,6 +8,10 @@ Meant to be started by a person in their own terminal (venv active, from smartco
   python scripts/run_stage35a_queue.py --measure           # time 1 train epoch + 1 val pass (no metric used)
   cmd /c start /low /wait python scripts/run_stage35a_queue.py --max-jobs 1
 
+3.5b-prep convergence queue (lstm resample32 h64, cap 40 epochs, patience 5; fixed plan, own output):
+  python scripts/run_stage35a_queue.py --queue sequence_queue_35b --status
+  cmd /c start /low /wait python scripts/run_stage35a_queue.py --queue sequence_queue_35b --max-jobs 3
+
 Rules (see src/smartcoach/training/stage35a_queue.py): finished jobs and jobs with test_metrics.json
 are skipped; partial jobs with last.pt resume; partial jobs without a checkpoint are deleted and
 restarted; a job whose test split may have been read without a saved result stops the queue.
@@ -102,7 +106,35 @@ class Runner:
                           "job_id": job.job_id})
         return tr
 
+    def provenance(self, job, run_dir, resume):
+        """
+        git_commit.txt, fit_ids.json and run_info.json for the manual-label evaluator (3.5b-prep on).
+        With require_clean_git the job only starts (or resumes) from a clean commit, the same one it started from.
+        """
+        commit = wb.git_state()
+        if self.qcfg.get("require_clean_git"):
+            try:
+                commit = wb.require_clean_tree()
+            except RuntimeError as e:
+                raise q.QueueStopped(str(e)) from None
+            saved = run_dir / wb.GIT_COMMIT_FILE
+            if resume and saved.exists() and saved.read_text(encoding="utf-8").strip() != commit:
+                raise q.QueueStopped(f"{run_dir} started at commit {saved.read_text(encoding='utf-8').strip()}, "
+                                     f"HEAD is now {commit}; not resuming. Ask the person in charge.")
+        d = self.data()
+        if "ids" not in d:   # tiny datasets in tests carry no possession ids
+            return
+        if resume and (run_dir / wb.FIT_IDS_FILE).exists():
+            return
+        rows, _ = rwb.mode_arrays(d, self.class_names)
+        wb.write_provenance(run_dir, rwb.fit_ids(d, rows),
+                            rwb.run_info(self.c, d, self.mode, self.class_names, model=job.model,
+                                         variant=job.variant, hidden=job.hidden, epochs_cap=job.epochs,
+                                         patience=self.sc["patience"], resample_steps=self.sc["resample_steps"],
+                                         seed=job.seed, job_id=job.job_id), commit)
+
     def __call__(self, job, run_dir, resume):
+        self.provenance(job, run_dir, resume)
         tr = self.trainer(job, run_dir)
         if resume:
             ck = load_checkpoint(run_dir / q.LAST_CHECKPOINT)
@@ -224,16 +256,27 @@ def main() -> int:
     ap.add_argument("--cooldown-seconds", type=float, default=60.0)
     ap.add_argument("--measure", action="store_true", help="time one epoch per variant/hidden, then exit")
     ap.add_argument("--status", action="store_true", help="print plan and job states, run nothing")
+    ap.add_argument("--queue", default="sequence_queue",
+                    help="config section of configs/weak_baseline.yaml: sequence_queue (3.5a) or sequence_queue_35b")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     c = rwb.cfg()
-    qcfg = c["sequence_queue"]
+    if args.queue not in c or not args.queue.startswith("sequence_queue"):
+        print(f"No queue section {args.queue!r} in configs/weak_baseline.yaml")
+        return 2
+    qcfg = c[args.queue]
+    nxt = ("cmd /c start /low /wait python scripts/run_stage35a_queue.py --max-jobs 1"
+           + ("" if args.queue == "sequence_queue" else f" --queue {args.queue}"))
     print(wb.WEAK_ONLY_BANNER)
+    print(f"queue: {args.queue}")
     print(thread_report(), flush=True)
     runner = Runner(c, qcfg)
     if args.measure:
+        if qcfg.get("fixed_plan"):
+            print("This queue has a fixed plan; nothing to measure.")
+            return 2
         cmd_measure(runner, qcfg)
-        print("\nNext: cmd /c start /low /wait python scripts/run_stage35a_queue.py --max-jobs 1")
+        print(f"\nNext: {nxt}")
         return 0
     runs_dir = ROOT / qcfg["out"] / "runs"
     progress = ROOT / qcfg["progress_csv"]
@@ -265,7 +308,7 @@ def main() -> int:
               f"Progress: {progress}", flush=True)
         return 130
     print(f"progress -> {progress}")
-    print("Next: cmd /c start /low /wait python scripts/run_stage35a_queue.py --max-jobs 1")
+    print(f"Next: {nxt}")
     return 0
 
 

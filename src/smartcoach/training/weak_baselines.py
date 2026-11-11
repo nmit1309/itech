@@ -10,6 +10,8 @@ possessions sent out for labeling. Possession meta is never read; features come 
 from __future__ import annotations
 
 import json
+import pickle
+import subprocess
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -33,6 +35,46 @@ T_FEATURE = "T"
 TEST_METRICS_FILE = "test_metrics.json"
 SPLITS = ("train", "val", "test")
 STAGE2_SUGGESTION_COLUMNS = ("suggested_tactic", "top_score", "margin", "needs_manual_review")
+# Provenance written next to each run from 3.5b-prep on (read back by the manual-label evaluator)
+MODEL_FILE = "model.pkl"
+FIT_IDS_FILE = "fit_ids.json"        # possession ids used to fit (train) and select (val) the model
+RUN_INFO_FILE = "run_info.json"
+GIT_COMMIT_FILE = "git_commit.txt"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+# ---------------------------------------------------------------- provenance
+
+def git_state(repo: Path = REPO_ROOT) -> str:
+    """HEAD commit, with "-dirty" when the working tree has tracked or untracked changes; "unknown" without git."""
+    try:
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True,
+                                check=True).stdout.strip()
+        status = subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True,
+                                check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return f"{commit}-dirty" if status else commit
+
+
+def require_clean_tree(repo: Path = REPO_ROOT) -> str:
+    """The commit to record; raises when the tree is dirty or git is unavailable."""
+    state = git_state(repo)
+    if state == "unknown" or state.endswith("-dirty"):
+        raise RuntimeError(f"Working tree is not a clean commit ({state}); commit first, then rerun.")
+    return state
+
+
+def write_provenance(run_dir: Path, fit_ids: Dict[str, Sequence[str]], info: Dict[str, Any],
+                     commit: Optional[str] = None) -> None:
+    """fit_ids.json (train/val possession ids), run_info.json and git_commit.txt in run_dir."""
+    run_dir = Path(run_dir)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    with open(run_dir / FIT_IDS_FILE, "w", encoding="utf-8") as f:
+        json.dump({k: [str(i) for i in v] for k, v in fit_ids.items()}, f)
+    with open(run_dir / RUN_INFO_FILE, "w", encoding="utf-8") as f:
+        json.dump(info, f, ensure_ascii=False, indent=2)
+    (run_dir / GIT_COMMIT_FILE).write_text((commit or git_state()) + "\n", encoding="utf-8")
 
 
 # ---------------------------------------------------------------- possessions sent out for labeling
@@ -215,13 +257,15 @@ def build_tabular(name: str, num_classes: int, seed: int, model_configs: Dict[st
 def run_tabular(
     name: str, X: Dict[str, np.ndarray], y: Dict[str, np.ndarray], class_names: Sequence[str], seed: int,
     model_configs: Dict[str, Dict[str, Any]], run_dir: Path, permute_train_seed: Optional[int] = None,
+    save_model: bool = False,
 ) -> Dict[str, Any]:
     """
     Fit on train (class weights from train only), select on val, score test once.
 
     Tabular features are permutation invariant by construction (3.3), so val equals val after
     shuffling players and X_val is passed as the shuffled copy. permute_train_seed shuffles the train
-    labels for the label-shuffle control.
+    labels for the label-shuffle control. save_model pickles the fitted model to run_dir/model.pkl
+    before the test split is scored.
     """
     k = len(class_names)
     y_train = y["train"]
@@ -234,6 +278,12 @@ def run_tabular(
     model.fit(X["train"], y_train, weights, X_val=X["val"], y_val=y["val"], X_val_shuffled=X["val"])
     seconds = time.perf_counter() - started
     val = compute_metrics(y["val"], model.predict(X["val"]), list(class_names))
+    if save_model:
+        if (Path(run_dir) / TEST_METRICS_FILE).exists():
+            raise RuntimeError(f"Test set was already evaluated for this run: {run_dir}")
+        Path(run_dir).mkdir(parents=True, exist_ok=True)
+        with open(Path(run_dir) / MODEL_FILE, "wb") as f:
+            pickle.dump(model, f)
     test = evaluate_test_once(run_dir, y["test"], lambda: model.predict(X["test"]), class_names,
                               {"seed": seed, "best_epoch": model.best_epoch})
     n_params = model.num_parameters()

@@ -94,3 +94,24 @@ sequence_queue:
         (best epoch 8/8, val_macro_f1_shuffled still rising), and the real time was ~13 s/epoch versus the
         32.24 s measured, so 20 epochs fit the 300 s budget. raw e8 test results were already seen by the user,
         so this decision rests only on the val curves and the timing. Runs after all other jobs.
+
+# Phase 3.5b-prep: lstm time-normalized trained to convergence, for the manual-label evaluation
+# (docs/eval_preregistration.md, model M6). Separate queue: its own plan, progress and output, so the
+# 3.5a queue, plan and finished runs are untouched. Started with --queue sequence_queue_35b.
+# Plan fixed here (not from timing), frozen into plan_file at the first start. epochs is a cap: early
+# stopping (sequence.patience = 5, on val_macro_f1_shuffled as in 3.5a) ends the run. No hyperparameter search.
+# exclude_annotated (above) still applies.
+sequence_queue_35b:
+  models: [lstm]
+  variants: [resample32]
+  fixed_plan:
+    resample32: {hidden: 64, epochs: 40}
+  reason: >-
+    3.5b-prep, 2026-11-11, before any hand label exists: resample32 h64 trained to convergence (cap 40 epochs,
+    patience 5); in 3.5a resample32 e20 had best epoch 13/17/19, near the cap.
+  require_clean_git: true         # refuse to start a new job unless the tree is a clean commit; git_commit.txt per run
+  budget_seconds: 300             # only for the over-budget warning
+  out: runs/stage35b_convergence
+  progress_csv: runs/stage35b_progress.csv
+  timing_file: runs/stage35a_timing.json   # not used (fixed plan)
+  plan_file: runs/stage35b_plan.json

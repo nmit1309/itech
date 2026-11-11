@@ -141,10 +141,27 @@ def cmd_stage0(c, args):
               "train class counts:", np.bincount(y["train"], minlength=len(names)).tolist())
 
 
+def fit_ids(d, rows):
+    """Possession ids each model is fitted (train) and selected (val) on."""
+    return {"train": d["ids"][rows["train"]].tolist(), "val": d["ids"][rows["val"]].tolist()}
+
+
+def run_info(c, d, mode, class_names, **extra):
+    return {"data_label": wb.WEAK_ONLY_BANNER, "mode": mode, "class_names": list(class_names),
+            "exclude_annotated": bool(c["exclude_annotated"]),
+            "excluded_ids_per_source": {k: len(v) for k, v in d["excluded"].items()},
+            "pkl_sha": d["pkl_sha"], **extra}
+
+
 def cmd_tabular(c, args):
     out = Path(args.out)
+    commit = wb.require_clean_tree() if args.require_clean else wb.git_state()
+    if (out / RESULTS).exists():
+        raise SystemExit(f"{out / RESULTS} exists; use a new --out directory (each run reads test once).")
     out.mkdir(parents=True, exist_ok=True)
     (out / "README.txt").write_text(wb.WEAK_ONLY_BANNER + "\n", encoding="utf-8")
+    (out / wb.GIT_COMMIT_FILE).write_text(commit + "\n", encoding="utf-8")
+    print(f"git: {commit}")
     d = load_data(c, need_trajectories=False)
     model_cfgs = {m: load_config(ROOT / "configs" / f"model_{m}.yaml") for m in ("logreg", "xgboost")}
     sets = wb.feature_sets(d["feature_names"], c["circular14"])
@@ -170,7 +187,12 @@ def cmd_tabular(c, args):
                 X = {s: d["X"][r][:, [col[n] for n in sets[fs]]] for s, r in rows.items()}
             for seed in c["seeds"]:
                 tag = f"{mode}_{model}_{fs}{'_shuffledlabels' if perm is not None else ''}_s{seed}"
-                res = wb.run_tabular(model, X, y, class_names, seed, model_cfgs, out / "runs" / tag, perm)
+                names = ["T"] if fs == "T_only" else sets[fs]
+                wb.write_provenance(out / "runs" / tag, fit_ids(d, rows),
+                                    run_info(c, d, mode, class_names, model=model, features=fs, feature_names=names,
+                                             seed=seed, permute_train_seed=perm), commit)
+                res = wb.run_tabular(model, X, y, class_names, seed, model_cfgs, out / "runs" / tag, perm,
+                                     save_model=True)
                 meta = {"kind": "control" if perm is not None else "model", "mode": mode, "model": model,
                         "features": fs + ("+shuffled_labels" if perm is not None else ""), "seed": seed,
                         "n_features": X["train"].shape[1], "run_dir": str(out / "runs" / tag)}
@@ -369,22 +391,77 @@ def cmd_summarize(c, args):
     t_comparisons(df)
 
 
+COMPARE_FIELDS = ("val_macro_f1", "val_acc", "test_macro_f1", "test_acc", "test_confusion", "best_epoch")
+
+
+def _row_key(r):
+    return (r["kind"], r["mode"], r.get("model"), r.get("features"), r.get("seed"))
+
+
+def compare_results(new_rows, ref_rows):
+    """
+    Rows of a rerun vs the same (kind, mode, model, features, seed) in a reference results.jsonl.
+    Returns (n_compared, missing_in_ref, differences); chance rows compare every numeric field.
+    """
+    ref = {}
+    for r in ref_rows:
+        ref.setdefault(_row_key(r), r)
+    compared, missing, diffs = 0, [], []
+    for r in new_rows:
+        k = _row_key(r)
+        if k not in ref:
+            missing.append(k)
+            continue
+        compared += 1
+        fields = COMPARE_FIELDS if r["kind"] != "chance" else [f for f in r if f not in ("kind", "mode")]
+        for f in fields:
+            if r.get(f) != ref[k].get(f):
+                diffs.append({"key": k, "field": f, "new": r.get(f), "ref": ref[k].get(f)})
+    return compared, missing, diffs
+
+
+def _read_rows(path):
+    return [json.loads(line) for line in open(path, encoding="utf-8") if line.strip() and not line.startswith("#")]
+
+
+def cmd_compare(c, args):
+    """Saved results only (no split is read): rerun --out vs --ref, field by field."""
+    # sequence models are not part of the tabular rerun
+    new_rows = [r for r in _read_rows(Path(args.out) / RESULTS) if r.get("model") not in SEQUENCE_MODELS]
+    ref_rows = [r for r in _read_rows(Path(args.ref) / RESULTS) if r.get("model") not in SEQUENCE_MODELS]
+    n, missing, diffs = compare_results(new_rows, ref_rows)
+    print(f"# {wb.WEAK_ONLY_BANNER}\n# second test read of the same configurations; not used to choose anything")
+    print(f"compared rows: {n}; rows of the rerun absent from the reference: {len(missing)}; "
+          f"reference rows: {len(ref_rows)}; rerun rows: {len(new_rows)}")
+    for k in missing:
+        print("  missing in reference:", k)
+    if not diffs and not missing and n == len(ref_rows):
+        print("xác nhận tái lập, không có thông tin mới")
+        return
+    print(f"LỆCH: {len(diffs)} field(s) differ")
+    for x in diffs:
+        print(f"  {x['key']} {x['field']}: rerun {x['new']} vs 3.5a {x['ref']}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["stage0", "tabular", "time-epoch", "sequence", "summarize"])
+    ap.add_argument("command", choices=["stage0", "tabular", "time-epoch", "sequence", "summarize", "compare"])
     ap.add_argument("--out", default=None)
+    ap.add_argument("--ref", default="runs/weak_baselines_35a", help="compare: reference output directory")
+    ap.add_argument("--require-clean", action="store_true",
+                    help="tabular: refuse to run unless the working tree is a clean commit")
     ap.add_argument("--models", default="lstm,cnnlstm")
     ap.add_argument("--variants", default="raw,resample32")
     ap.add_argument("--epochs", default="20", help="an int, or model:variant=N,... per combination")
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     c = cfg()
-    if args.command in ("tabular", "sequence", "summarize") and args.out is None:
+    if args.command in ("tabular", "sequence", "summarize", "compare") and args.out is None:
         if args.command != "tabular":
             ap.error("--out is required")
         args.out = str(ROOT / c["out_dir"] / f"weak_baselines_{datetime.now():%Y%m%d_%H%M%S}")
     {"stage0": cmd_stage0, "tabular": cmd_tabular, "time-epoch": cmd_time_epoch,
-     "sequence": cmd_sequence, "summarize": cmd_summarize}[args.command](c, args)
+     "sequence": cmd_sequence, "summarize": cmd_summarize, "compare": cmd_compare}[args.command](c, args)
     return 0
 
 
