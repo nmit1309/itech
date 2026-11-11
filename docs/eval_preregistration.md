@@ -78,3 +78,17 @@ Mỗi phân tích nhạy cảm báo đủ chỉ số chính, chỉ số phụ v�
 - Không sửa luật weak, `labeling.yaml`, `label_definitions.md` sau khi thấy nhãn tay rồi chấm lại trên cùng tập nhãn tay đó.
 - Báo mọi model trong danh sách mục 2, kể cả khi kết quả xấu; không bỏ model nào khỏi bảng.
 - Mọi số trên nhãn weak (3.5a) vẫn ghi WEAK-LABEL ONLY; chỉ số ở đây là số trên nhãn tay và phải ghi rõ phương án (P1/P2), n, và mẫu không đại diện.
+
+## Sửa đổi
+
+### Sửa đổi 1 (11/11/2026): quy tắc khi đồng thuận thấp
+
+*Ghi TRƯỚC khi có nhãn tay: lúc sửa, `data/real/annotation/` chưa có `manual_labels.csv` hay `agreement.json`, chưa ai gán tay, chưa ai biết Fleiss kappa. Không đổi mục 1–7 ở trên.*
+
+Lý do: nếu Fleiss < 0,6, nhóm vẫn có thể cần xem model khớp nhãn tay đến đâu để quyết định gán lại hay sửa định nghĩa nhãn. Không có quy tắc đăng ký trước thì đó sẽ là phân tích tùy tiện sau khi thấy kappa.
+
+1. **Mặc định không đổi.** Fleiss < `kappa_min` (0,6) hoặc thiếu Fleiss thì `scripts/evaluate_on_manual.py` từ chối chạy (mã 2), như mục 1. Ngưỡng 0,6 không đổi.
+2. **Cờ `--force-low-agreement`** chỉ bỏ qua kiểm tra ngưỡng Fleiss. Mọi kiểm tra khác vẫn giữ: định dạng nhãn tay, phải có giá trị Fleiss (thiếu hoặc không hữu hạn thì vẫn từ chối), thư mục output phải mới, provenance của từng run, không có possession gán tay trong train/val.
+3. **Đánh dấu.** Khi dùng cờ và Fleiss < `kappa_min`, mọi bảng in ra màn hình và mọi file kết quả (`metrics.csv`, `summary.csv`, `predictions.csv`, `confusion.json`, `info.json`) mang nhãn `LOW AGREEMENT` kèm giá trị Fleiss và ngưỡng; thư mục output có thêm `LOW_AGREEMENT.txt`. Nếu dùng cờ mà Fleiss ≥ ngưỡng thì cờ không có tác dụng, kết quả không gắn nhãn.
+4. **Diễn giải.** Kết quả `LOW AGREEMENT` chỉ là thăm dò: không phải kết quả chính, không đưa vào bài như độ chính xác nhận diện chiến thuật, không dùng để xếp hạng model hay chọn bất cứ thứ gì (mục 7 vẫn áp dụng). Khi trích dẫn phải nêu Fleiss, n phần gán chung và Cohen từng cặp.
+5. **Một lần cho mỗi model.** Lần chạy có cờ tính là lần chấm duy nhất của mỗi model trên **bộ nhãn tay đó**. Nếu sau đó nhóm gán lại hoặc sửa định nghĩa nhãn để kappa đạt ngưỡng, bộ nhãn mới là một tập đánh giá mới: phải ghi một mục "Sửa đổi" mới, nói rõ nhóm đã thấy kết quả `LOW AGREEMENT` của model, và báo cả hai lần chấm; không được thay lần trước bằng lần sau.
