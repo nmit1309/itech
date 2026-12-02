@@ -124,7 +124,7 @@ pytest -q
 | 3.5b-prep | Preregistration, convergence queue, manual-label evaluator (no hand label) | ✅ Complete (rerun khớp 62/62, queue 3/3), chờ duyệt |
 | 3.5b-0 | Import + audit of Stage 2 hand labels (one annotator), blind pack 60, proposed eval sets (no model run) | ✅ Đã duyệt có điều kiện (02/12) |
 | 3.5b B0/B0.5 | Retrain M1–M6 with corrected exclusion list; preregistration amendment 2 | ✅ Complete, chờ duyệt (báo cáo `reports/3.5b-B0_report.md`) |
-| 3.5b | Training & comparison on hand labels, error analysis | ⏳ Pending (bị chặn, xem Current Status) |
+| 3.5b | One-time evaluation on hand labels (single annotator, TẠM THỜI), error analysis, 3d survey | ✅ Complete, chờ duyệt (`reports/3.5b_report.md`) |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
 ## TODO(STAGE2) Items
@@ -227,6 +227,13 @@ Chi tiết: `reports/3.5b-B0_report.md`, `reports/3.5b-B0/b0_check.md`.
 - **Checkpoint M1–M6 cũ (`weak_baselines_35b_rerun`, `stage35b_convergence`) và run lstm 3.5a không được chạy trên nhãn tay.**
 - Sửa đổi 2 của bản đăng ký trước: commit `3d61db8`. E-main = 217, `--single-annotator`, `unclear` ≡ `other`, kết quả "tạm thời" tới khi có kappa gói mù.
 - Gói `stage3_input` của nhóm: chỉ `labels_FINAL` (trùng byte với raw) là nguồn; không nạp `train_sequences.npz`.
+
+## Phase 3.5b B–C: đánh giá trên nhãn người (chờ duyệt)
+Chi tiết: `reports/3.5b_report.md`. **single_annotator=true, TẠM THỜI** tới khi có kappa gói mù.
+- `python scripts/evaluate_stage2_single.py predict --single-annotator` (một lần; đã chạy, `outputs/3.5b/preds/` chỉ đọc, đừng chạy lại), `... score --single-annotator` (tính lại từ dự đoán đã khóa, cây sạch, out mới), `python scripts/error_analysis_35b.py`, `python scripts/paper_tables_35b.py`. Config `configs/eval_manual_35b.yaml`.
+- E-main (217, 9 trận, CI theo trận 9 cluster): M4 xgboost all21 0,491 ± 0,014 là model duy nhất vượt luật weak M3 (0,331; Δ +0,159 [0,070; 0,239]); M6 lstm 0,390; M5 noncircular7 0,364; M2 T-only 0,351; `suggested_tactic` 0,762 bị thổi phồng. Isolation yếu nhất.
+- `outputs/3.5b/private/` (gitignore) có nhãn người theo possession; hình minh họa loại 60 pha của gói mù.
+- 3d: không có tỉ số, lỗi đội, kết quả hay play-by-play trên đĩa; pipeline không lưu eventId.
 
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).

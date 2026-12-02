@@ -23,3 +23,12 @@ Manifest của nhóm đề xuất học có giám sát trên nhãn tay bằng Gr
 - Mọi số Phần D là tập đánh giá khác, báo riêng, không thay số Phần B.
 - Cùng một người gán, 217–267 possession, 9–10 trận: GroupKFold có ít fold, CI rộng. Phải ghi số trận mỗi fold.
 - Nhãn tay đã bị neo bởi `suggested_tactic` (Sửa đổi 2 điểm 1). Model học trên nhãn này có thể học lại luật gợi ý. Cần so với baseline `suggested_tactic` trên cùng fold.
+
+## Ghi ngày 03/12/2026 (3.5b B–C, khảo sát 3d)
+
+9. **Không có play-by-play, tỉ số, lỗi đội hay kết quả possession trên đĩa** (khảo sát ở `reports/3.5b_report.md` mục 7). Nguồn ngoài khả dĩ, **chưa tải gì**:
+   - stats.nba.com `playbyplayv2` qua gói `nba_api`. Trường `EVENTNUM` thường khớp `eventId` của SportVU 2015-16.
+   - hoopR (đã ghi trong nguồn dữ liệu của dự án): play-by-play NBA theo mùa.
+   - Các repo cộng đồng ghép sẵn file event với log SportVU 2015-16. Cần kiểm tra giấy phép và độ khớp trước khi dùng.
+10. **Pipeline không lưu `eventId` cho từng possession.** Muốn nối với play-by-play thì phải thêm cột này ở 3.4b, hoặc suy lại từ (quarter, game_clock).
+11. **`find_last_shot` chỉ là proxy "có cú ném"**: 9726/12089 possession, chưa kiểm định, không phân biệt trúng/trượt.

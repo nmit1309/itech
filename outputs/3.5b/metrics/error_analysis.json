@@ -1,0 +1,425 @@
+{
+ "single_annotator": true,
+ "best_model": "M4_xgboost_all21",
+ "by_tag": [
+  {
+   "thẻ": "possession_cut_error",
+   "n": 1,
+   "tỉ lệ đúng": 1.0,
+   "tỉ lệ sai": 0.0
+  },
+  {
+   "thẻ": "two_phase",
+   "n": 2,
+   "tỉ lệ đúng": 1.0,
+   "tỉ lệ sai": 0.0
+  },
+  {
+   "thẻ": "early_offense",
+   "n": 23,
+   "tỉ lệ đúng": 0.2463768115942029,
+   "tỉ lệ sai": 0.7536231884057971
+  },
+  {
+   "thẻ": "player_id_error",
+   "n": 2,
+   "tỉ lệ đúng": 0.5,
+   "tỉ lệ sai": 0.5
+  },
+  {
+   "thẻ": "screen_false_positive",
+   "n": 10,
+   "tỉ lệ đúng": 0.2,
+   "tỉ lệ sai": 0.8
+  },
+  {
+   "thẻ": "screen_missed",
+   "n": 1,
+   "tỉ lệ đúng": 1.0,
+   "tỉ lệ sai": 0.0
+  },
+  {
+   "thẻ": "handler_misassign",
+   "n": 1,
+   "tỉ lệ đúng": 0.0,
+   "tỉ lệ sai": 1.0
+  },
+  {
+   "thẻ": "pick_and_pop",
+   "n": 2,
+   "tỉ lệ đúng": 0.5,
+   "tỉ lệ sai": 0.5
+  },
+  {
+   "thẻ": "handoff",
+   "n": 2,
+   "tỉ lệ đúng": 0.0,
+   "tỉ lệ sai": 1.0
+  },
+  {
+   "thẻ": "post_up",
+   "n": 1,
+   "tỉ lệ đúng": 0.0,
+   "tỉ lệ sai": 1.0
+  },
+  {
+   "thẻ": "low_confidence",
+   "n": 8,
+   "tỉ lệ đúng": 0.20833333333333331,
+   "tỉ lệ sai": 0.7916666666666667
+  },
+  {
+   "thẻ": "backcourt_time",
+   "n": 2,
+   "tỉ lệ đúng": 0.5,
+   "tỉ lệ sai": 0.5
+  },
+  {
+   "thẻ": "có ghi chú, không thẻ",
+   "n": 28,
+   "tỉ lệ đúng": 0.5714285714285714,
+   "tỉ lệ sai": 0.4285714285714286
+  },
+  {
+   "thẻ": "không ghi chú (chủ yếu dòng 151–300)",
+   "n": 148,
+   "tỉ lệ đúng": 0.47072072072072063,
+   "tỉ lệ sai": 0.5292792792792793
+  },
+  {
+   "thẻ": "toàn bộ E-main",
+   "n": 217,
+   "tỉ lệ đúng": 0.45622119815668205,
+   "tỉ lệ sai": 0.543778801843318
+  }
+ ],
+ "by_class_tag": [
+  {
+   "lớp (người)": "pick_and_roll",
+   "thẻ": "possession_cut_error",
+   "nhóm": "có thẻ",
+   "n": 0,
+   "đồng ý model–người": NaN
+  },
+  {
+   "lớp (người)": "pick_and_roll",
+   "thẻ": "possession_cut_error",
+   "nhóm": "có ghi chú, không thẻ này",
+   "n": 13,
+   "đồng ý model–người": 0.5641025641025641
+  },
+  {
+   "lớp (người)": "pick_and_roll",
+   "thẻ": "possession_cut_error",
+   "nhóm": "không ghi chú",
+   "n": 26,
+   "đồng ý model–người": 0.641025641025641
+  },
+  {
+   "lớp (người)": "pick_and_roll",
+   "thẻ": "early_offense",
+   "nhóm": "có thẻ",
+   "n": 0,
+   "đồng ý model–người": NaN
+  },
+  {
+   "lớp (người)": "pick_and_roll",
+   "thẻ": "early_offense",
+   "nhóm": "có ghi chú, không thẻ này",
+   "n": 13,
+   "đồng ý model–người": 0.5641025641025641
+  },
+  {
+   "lớp (người)": "pick_and_roll",
+   "thẻ": "early_offense",
+   "nhóm": "không ghi chú",
+   "n": 26,
+   "đồng ý model–người": 0.641025641025641
+  },
+  {
+   "lớp (người)": "isolation",
+   "thẻ": "possession_cut_error",
+   "nhóm": "có thẻ",
+   "n": 1,
+   "đồng ý model–người": 1.0
+  },
+  {
+   "lớp (người)": "isolation",
+   "thẻ": "possession_cut_error",
+   "nhóm": "có ghi chú, không thẻ này",
+   "n": 17,
+   "đồng ý model–người": 0.058823529411764705
+  },
+  {
+   "lớp (người)": "isolation",
+   "thẻ": "possession_cut_error",
+   "nhóm": "không ghi chú",
+   "n": 22,
+   "đồng ý model–người": 0.22727272727272727
+  },
+  {
+   "lớp (người)": "isolation",
+   "thẻ": "early_offense",
+   "nhóm": "có thẻ",
+   "n": 8,
+   "đồng ý model–người": 0.0
+  },
+  {
+   "lớp (người)": "isolation",
+   "thẻ": "early_offense",
+   "nhóm": "có ghi chú, không thẻ này",
+   "n": 10,
+   "đồng ý model–người": 0.2
+  },
+  {
+   "lớp (người)": "isolation",
+   "thẻ": "early_offense",
+   "nhóm": "không ghi chú",
+   "n": 22,
+   "đồng ý model–người": 0.22727272727272727
+  },
+  {
+   "lớp (người)": "motion_offense",
+   "thẻ": "possession_cut_error",
+   "nhóm": "có thẻ",
+   "n": 0,
+   "đồng ý model–người": NaN
+  },
+  {
+   "lớp (người)": "motion_offense",
+   "thẻ": "possession_cut_error",
+   "nhóm": "có ghi chú, không thẻ này",
+   "n": 32,
+   "đồng ý model–người": 0.47916666666666663
+  },
+  {
+   "lớp (người)": "motion_offense",
+   "thẻ": "possession_cut_error",
+   "nhóm": "không ghi chú",
+   "n": 53,
+   "đồng ý model–người": 0.5408805031446541
+  },
+  {
+   "lớp (người)": "motion_offense",
+   "thẻ": "early_offense",
+   "nhóm": "có thẻ",
+   "n": 13,
+   "đồng ý model–người": 0.30769230769230765
+  },
+  {
+   "lớp (người)": "motion_offense",
+   "thẻ": "early_offense",
+   "nhóm": "có ghi chú, không thẻ này",
+   "n": 19,
+   "đồng ý model–người": 0.5964912280701754
+  },
+  {
+   "lớp (người)": "motion_offense",
+   "thẻ": "early_offense",
+   "nhóm": "không ghi chú",
+   "n": 53,
+   "đồng ý model–người": 0.5408805031446541
+  },
+  {
+   "lớp (người)": "fast_break",
+   "thẻ": "possession_cut_error",
+   "nhóm": "có thẻ",
+   "n": 0,
+   "đồng ý model–người": NaN
+  },
+  {
+   "lớp (người)": "fast_break",
+   "thẻ": "possession_cut_error",
+   "nhóm": "có ghi chú, không thẻ này",
+   "n": 6,
+   "đồng ý model–người": 0.7777777777777777
+  },
+  {
+   "lớp (người)": "fast_break",
+   "thẻ": "possession_cut_error",
+   "nhóm": "không ghi chú",
+   "n": 47,
+   "đồng ý model–người": 0.41134751773049644
+  },
+  {
+   "lớp (người)": "fast_break",
+   "thẻ": "early_offense",
+   "nhóm": "có thẻ",
+   "n": 2,
+   "đồng ý model–người": 0.8333333333333333
+  },
+  {
+   "lớp (người)": "fast_break",
+   "thẻ": "early_offense",
+   "nhóm": "có ghi chú, không thẻ này",
+   "n": 4,
+   "đồng ý model–người": 0.75
+  },
+  {
+   "lớp (người)": "fast_break",
+   "thẻ": "early_offense",
+   "nhóm": "không ghi chú",
+   "n": 47,
+   "đồng ý model–người": 0.41134751773049644
+  }
+ ],
+ "error_share_E_careful": [
+  {
+   "nhóm thẻ": "data",
+   "n possession": 4,
+   "lỗi kỳ vọng": 2.0,
+   "tỉ trọng lỗi": 0.03550295857988166
+  },
+  {
+   "nhóm thẻ": "definition",
+   "n possession": 31,
+   "lỗi kỳ vọng": 21.333333333333332,
+   "tỉ trọng lỗi": 0.37869822485207094
+  },
+  {
+   "nhóm thẻ": "screen_detector",
+   "n possession": 11,
+   "lỗi kỳ vọng": 8.0,
+   "tỉ trọng lỗi": 0.14201183431952663
+  },
+  {
+   "nhóm thẻ": "low_confidence",
+   "n possession": 8,
+   "lỗi kỳ vọng": 6.333333333333334,
+   "tỉ trọng lỗi": 0.11242603550295859
+  },
+  {
+   "nhóm thẻ": "không thẻ nào",
+   "n possession": 61,
+   "lỗi kỳ vọng": 28.666666666666668,
+   "tỉ trọng lỗi": 0.5088757396449705
+  }
+ ],
+ "confusion_mean_E_main": {
+  "rows": [
+   "pick_and_roll",
+   "isolation",
+   "motion_offense",
+   "fast_break"
+  ],
+  "cols": [
+   "pick_and_roll",
+   "isolation",
+   "motion_offense",
+   "fast_break",
+   "ambiguous"
+  ],
+  "matrix": [
+   [
+    24.0,
+    1.0,
+    6.0,
+    1.0,
+    7.0
+   ],
+   [
+    8.666666666666666,
+    7.0,
+    1.6666666666666667,
+    0.0,
+    22.666666666666668
+   ],
+   [
+    20.333333333333332,
+    0.6666666666666666,
+    44.0,
+    4.333333333333333,
+    15.666666666666666
+   ],
+   [
+    9.666666666666666,
+    1.6666666666666667,
+    3.0,
+    24.0,
+    14.666666666666666
+   ]
+  ]
+ },
+ "figures": [
+  {
+   "file": "outputs/3.5b/figures/01_0021500504_0029.png",
+   "pipe_id": "0021500504_0029",
+   "lý do chọn": "pick_and_roll, đúng",
+   "nhãn người": "pick_and_roll",
+   "M4_xgboost_all21 (s42/s43/s44)": "pick_and_roll/pick_and_roll/pick_and_roll",
+   "thẻ": "—"
+  },
+  {
+   "file": "outputs/3.5b/figures/02_0021500491_0195.png",
+   "pipe_id": "0021500491_0195",
+   "lý do chọn": "pick_and_roll, sai",
+   "nhãn người": "pick_and_roll",
+   "M4_xgboost_all21 (s42/s43/s44)": "fast_break/fast_break/fast_break",
+   "thẻ": "low_confidence"
+  },
+  {
+   "file": "outputs/3.5b/figures/03_0021500498_0169.png",
+   "pipe_id": "0021500498_0169",
+   "lý do chọn": "isolation, đúng",
+   "nhãn người": "isolation",
+   "M4_xgboost_all21 (s42/s43/s44)": "isolation/isolation/isolation",
+   "thẻ": "—"
+  },
+  {
+   "file": "outputs/3.5b/figures/04_0021500492_0253.png",
+   "pipe_id": "0021500492_0253",
+   "lý do chọn": "isolation, sai",
+   "nhãn người": "isolation",
+   "M4_xgboost_all21 (s42/s43/s44)": "pick_and_roll/ambiguous/ambiguous",
+   "thẻ": "screen_false_positive"
+  },
+  {
+   "file": "outputs/3.5b/figures/05_0021500491_0145.png",
+   "pipe_id": "0021500491_0145",
+   "lý do chọn": "motion_offense, đúng",
+   "nhãn người": "motion_offense",
+   "M4_xgboost_all21 (s42/s43/s44)": "motion_offense/motion_offense/motion_offense",
+   "thẻ": "—"
+  },
+  {
+   "file": "outputs/3.5b/figures/06_0021500493_0200.png",
+   "pipe_id": "0021500493_0200",
+   "lý do chọn": "motion_offense, sai",
+   "nhãn người": "motion_offense",
+   "M4_xgboost_all21 (s42/s43/s44)": "fast_break/fast_break/fast_break",
+   "thẻ": "early_offense"
+  },
+  {
+   "file": "outputs/3.5b/figures/07_0021500495_0218.png",
+   "pipe_id": "0021500495_0218",
+   "lý do chọn": "fast_break, đúng",
+   "nhãn người": "fast_break",
+   "M4_xgboost_all21 (s42/s43/s44)": "fast_break/fast_break/fast_break",
+   "thẻ": "—"
+  },
+  {
+   "file": "outputs/3.5b/figures/08_0021500504_0237.png",
+   "pipe_id": "0021500504_0237",
+   "lý do chọn": "fast_break, sai",
+   "nhãn người": "fast_break",
+   "M4_xgboost_all21 (s42/s43/s44)": "ambiguous/ambiguous/ambiguous",
+   "thẻ": "—"
+  },
+  {
+   "file": "outputs/3.5b/figures/09_0021500495_0057.png",
+   "pipe_id": "0021500495_0057",
+   "lý do chọn": "sai, thẻ early_offense",
+   "nhãn người": "motion_offense",
+   "M4_xgboost_all21 (s42/s43/s44)": "fast_break/fast_break/fast_break",
+   "thẻ": "early_offense"
+  },
+  {
+   "file": "outputs/3.5b/figures/10_0021500504_0218.png",
+   "pipe_id": "0021500504_0218",
+   "lý do chọn": "sai, thẻ screen_false_positive",
+   "nhãn người": "motion_offense",
+   "M4_xgboost_all21 (s42/s43/s44)": "fast_break/fast_break/fast_break",
+   "thẻ": "early_offense, screen_false_positive, low_confidence"
+  }
+ ]
+}
