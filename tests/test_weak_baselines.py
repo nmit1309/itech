@@ -48,6 +48,35 @@ def test_exclude_annotated_removes_exact_ids(tmp_path):
     assert wb.exclusion_mask(ids, excluded, False).all()
 
 
+def test_labeled_stage2_sheet_is_a_second_source(tmp_path, monkeypatch):
+    """3.5b B0: the labeled table is excluded in addition to the 3.4d table (union), reading id columns only."""
+    sources = _fake_sources(tmp_path)
+    pd.DataFrame({"possession_id": ["0021500001_0101", "0021500001_0102"], "game_id": [21500001, 21500001],
+                  "final_label": ["SECRET", "SECRET"]}).to_csv(tmp_path / "labeled.csv", index=False)
+    matches = pd.read_csv(tmp_path / "matches.csv", dtype=str)
+    extra = pd.DataFrame({"game_id": ["0021500001"], "s1_id": ["0021500001_0102"], "iou": ["0.9"],
+                          "pipe_id": ["0021500001_0009"]})
+    pd.concat([matches, extra]).to_csv(tmp_path / "matches.csv", index=False)
+    sources["stage2_sheet_labeled"] = "labeled.csv"
+    seen = []
+    real = pd.read_csv
+
+    def spy(path, *args, **kwargs):
+        seen.append((Path(path).name, kwargs.get("usecols")))
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(pd, "read_csv", spy)
+    excluded = wb.annotated_ids(sources, tmp_path)
+    assert excluded["stage2_sheet"] == {"0021500001_0007"}
+    assert excluded["stage2_sheet_labeled"] == {"0021500001_0009"}   # 0101 has IoU 0.3
+    ids = ["0021500001_0007", "0021500001_0008", "0021500001_0009"]
+    assert wb.exclusion_mask(ids, excluded, True).tolist() == [False, True, False]
+    assert all(set(u) <= {"possession_id", "game_id"} for n, u in seen if n == "labeled.csv")
+    assert wb.missing_annotated_sources(sources, tmp_path) == []
+    (tmp_path / "labeled.csv").unlink()
+    assert wb.missing_annotated_sources(sources, tmp_path) == ["labeled.csv"]
+
+
 def test_annotation_files_read_only_id_columns(tmp_path, monkeypatch):
     sources = _fake_sources(tmp_path)
     seen = []

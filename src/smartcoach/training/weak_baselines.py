@@ -131,16 +131,41 @@ def stage2_sheet_report(sheet_path: str | Path, matches_path: str | Path, min_io
     }
 
 
+# Stage 2 tables (Stage 1 ids) mapped through stage2_matches. stage2_sheet: the 300-row table the 3.4d rerun
+# produced; stage2_sheet_labeled: the different 300-row table the team labeled (added in 3.5b B0).
+STAGE2_SHEET_KEYS = ("stage2_sheet", "stage2_sheet_labeled")
+
+
+def annotated_source_files(sources: Dict[str, Any]) -> List[str]:
+    """Every file the exclusion list is built from, as configured (relative paths)."""
+    keys = ["key_csv", *STAGE2_SHEET_KEYS]
+    files = [sources[k] for k in keys if sources.get(k)]
+    if any(sources.get(k) for k in STAGE2_SHEET_KEYS) and sources.get("stage2_matches"):
+        files.append(sources["stage2_matches"])
+    return files
+
+
+def missing_annotated_sources(sources: Dict[str, Any], root: Path) -> List[str]:
+    """Configured exclusion sources that are not on disk (annotated_ids would silently skip them)."""
+    return [f for f in annotated_source_files(sources) if not (root / f).exists()]
+
+
 def annotated_ids(sources: Dict[str, Any], root: Path) -> Dict[str, Set[str]]:
-    """Pipeline possession ids sent out for hand labeling, per source. Missing files give no ids."""
+    """
+    Pipeline possession ids sent out for hand labeling, per source. Missing files give no ids
+    (callers that train check missing_annotated_sources first). Stage 2 tables are read through
+    match_stage2_sheet: only possession_id and game_id, never a label.
+    """
     out: Dict[str, Set[str]] = {}
     key_csv = sources.get("key_csv")
     if key_csv and (root / key_csv).exists():
         out["key_csv"] = read_key_ids(root / key_csv)
-    sheet, matches = sources.get("stage2_sheet"), sources.get("stage2_matches")
-    if sheet and matches and (root / sheet).exists() and (root / matches).exists():
-        merged = match_stage2_sheet(root / sheet, root / matches, sources.get("min_iou", 0.5))
-        out["stage2_sheet"] = set(merged.loc[merged["matched"], "pipe_id"])
+    matches = sources.get("stage2_matches")
+    for key in STAGE2_SHEET_KEYS:
+        sheet = sources.get(key)
+        if sheet and matches and (root / sheet).exists() and (root / matches).exists():
+            merged = match_stage2_sheet(root / sheet, root / matches, sources.get("min_iou", 0.5))
+            out[key] = set(merged.loc[merged["matched"], "pipe_id"])
     return out
 
 

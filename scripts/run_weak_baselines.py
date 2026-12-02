@@ -64,8 +64,14 @@ def load_data(c, need_trajectories: bool):
     split_games = wb.split_games(games, [data_cfg["train_ratio"], data_cfg["val_ratio"], data_cfg["test_ratio"]],
                                  data_cfg["seed"])
     split = wb.split_column(games, split_games)
+    if c["exclude_annotated"]:
+        missing_src = wb.missing_annotated_sources(c["annotated_sources"], ROOT)
+        if missing_src:
+            raise SystemExit(f"exclude_annotated is on but these sources are missing: {missing_src}")
     excluded = wb.annotated_ids(c["annotated_sources"], ROOT)
     keep = wb.exclusion_mask(ids, excluded, c["exclude_annotated"])
+    source_sha = {f: sha256(ROOT / f) for f in wb.annotated_source_files(c["annotated_sources"])
+                  if (ROOT / f).exists()}
 
     features_cfg = load_feature_config()
     names = features_cfg["possession_features"]
@@ -86,7 +92,7 @@ def load_data(c, need_trajectories: bool):
     return {
         "ids": np.array(ids), "games": np.array(games), "labels": np.array(labels), "T": lengths,
         "split": split, "split_games": split_games, "excluded": excluded, "keep": keep, "X": X,
-        "feature_names": names, "traj": traj, "pkl_sha": digest,
+        "feature_names": names, "traj": traj, "pkl_sha": digest, "excluded_source_sha256": source_sha,
     }
 
 
@@ -150,6 +156,8 @@ def run_info(c, d, mode, class_names, **extra):
     return {"data_label": wb.WEAK_ONLY_BANNER, "mode": mode, "class_names": list(class_names),
             "exclude_annotated": bool(c["exclude_annotated"]),
             "excluded_ids_per_source": {k: len(v) for k, v in d["excluded"].items()},
+            "excluded_ids_union": len(set().union(*d["excluded"].values())) if d["excluded"] else 0,
+            "excluded_source_sha256": d.get("excluded_source_sha256", {}),
             "pkl_sha": d["pkl_sha"], **extra}
 
 

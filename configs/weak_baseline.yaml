@@ -19,6 +19,10 @@ exclude_annotated: true
 annotated_sources:
   key_csv: data/real/annotation/key.csv          # 3.4c pack; only the possession_id column is read
   stage2_sheet: runs/stage12_rerun/stage2_work/stage2_output/labeling_sheet.csv   # Stage 2 table (300), Stage 1 ids
+  # 3.5b B0 (02/12/2026, after 'DUYỆT 3.5b-0'): the table the team actually labeled is a different 300-row sample
+  # (101 ids shared). Exclusion = union of both tables (+ 3.4c pack). Only possession_id/game_id are read.
+  # Runs before B0 (3.5a, 35b_rerun, stage35b_convergence) were fitted without this source.
+  stage2_sheet_labeled: data/annotations/raw/labeling_sheet_clean_v2-1.csv
   stage2_matches: runs/stage12_rerun/compare/stage1_vs_pipeline_matches.csv      # 3.4d Stage 1 -> pipeline matching
   min_iou: 0.5
 
@@ -115,3 +119,21 @@ sequence_queue_35b:
   progress_csv: runs/stage35b_progress.csv
   timing_file: runs/stage35a_timing.json   # not used (fixed plan)
   plan_file: runs/stage35b_plan.json
+
+# Phase 3.5b B0: M6 retrained with the corrected exclusion list (annotated_sources.stage2_sheet_labeled).
+# Process fix, not a configuration choice: same model, plan, cap, patience, seeds and game split as
+# sequence_queue_35b; only the exclusion list (and so the train/val/test rows) differs. Own output and plan file.
+sequence_queue_35b_B0:
+  models: [lstm]
+  variants: [resample32]
+  fixed_plan:
+    resample32: {hidden: 64, epochs: 40}
+  reason: >-
+    3.5b B0, 2026-12-02: retrain M6 after adding the labeled Stage 2 table to the exclusion list (148/229 matched
+    hand-labeled possessions were in train/val of the 3.5b-prep runs). Plan identical to sequence_queue_35b.
+  require_clean_git: true
+  budget_seconds: 300
+  out: runs/stage35b_B0_convergence
+  progress_csv: runs/stage35b_B0_progress.csv
+  timing_file: runs/stage35a_timing.json   # not used (fixed plan)
+  plan_file: runs/stage35b_B0_plan.json
