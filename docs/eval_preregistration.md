@@ -92,3 +92,32 @@ Lý do: nếu Fleiss < 0,6, nhóm vẫn có thể cần xem model khớp nhãn t
 3. **Đánh dấu.** Khi dùng cờ và Fleiss < `kappa_min`, mọi bảng in ra màn hình và mọi file kết quả (`metrics.csv`, `summary.csv`, `predictions.csv`, `confusion.json`, `info.json`) mang nhãn `LOW AGREEMENT` kèm giá trị Fleiss và ngưỡng; thư mục output có thêm `LOW_AGREEMENT.txt`. Nếu dùng cờ mà Fleiss ≥ ngưỡng thì cờ không có tác dụng, kết quả không gắn nhãn.
 4. **Diễn giải.** Kết quả `LOW AGREEMENT` chỉ là thăm dò: không phải kết quả chính, không đưa vào bài như độ chính xác nhận diện chiến thuật, không dùng để xếp hạng model hay chọn bất cứ thứ gì (mục 7 vẫn áp dụng). Khi trích dẫn phải nêu Fleiss, n phần gán chung và Cohen từng cặp.
 5. **Một lần cho mỗi model.** Lần chạy có cờ tính là lần chấm duy nhất của mỗi model trên **bộ nhãn tay đó**. Nếu sau đó nhóm gán lại hoặc sửa định nghĩa nhãn để kappa đạt ngưỡng, bộ nhãn mới là một tập đánh giá mới: phải ghi một mục "Sửa đổi" mới, nói rõ nhóm đã thấy kết quả `LOW AGREEMENT` của model, và báo cả hai lần chấm; không được thay lần trước bằng lần sau.
+
+### Sửa đổi 2 (02/12/2026): một người gán, bảng Stage 2 đã gán, model huấn luyện lại
+
+*Viết sau khi đã thấy nhãn tay và báo cáo 3.5b-0; chưa thấy bất kỳ dự đoán nào của model trên nhãn tay.* Lúc viết đã thấy: nhãn tay của bảng `labeling_sheet_clean_v2-1.csv` (sha256 `4ce5814c…e467d489`), mọi bảng của `reports/3.5b-0_report.md`, và macro-F1 trên **test nhãn weak** của các model huấn luyện lại ở B0 (`reports/3.5b-B0/b0_check.md`). Chưa có model nào được gọi trên possession có nhãn tay. Mục 1–7 và Sửa đổi 1 giữ nguyên, trừ những điểm ghi dưới đây.
+
+1. **Tập đánh giá: phương án P2, bảng đã gán.** Nhóm không dùng P1. Bảng được gán là một mẫu 300 khác bảng P2 nói tới ở mục 1 (trùng 101 id), và người gán **thấy** `suggested_tactic`, các `score_*`, `needs_manual_review` và `game_id`. **Đây là sai lệch so với đăng ký** (P2 đăng ký bảng ẩn gợi ý). Biện pháp:
+   - Phân tích độ nhạy theo thứ tự dòng: E-careful (dòng 1–150) và E-fast (dòng 151–300), định nghĩa và id ở `configs/eval_sets_3.5b.yaml`. Báo đủ chỉ số chính, phụ và hai loại CI như mục 3–4.
+   - Baseline `suggested_tactic` (nhãn gợi ý người gán đã thấy) được báo, nhưng mọi bảng ghi nó là **bị thổi phồng**, vì nhãn tay có thể bị neo vào chính gợi ý này. Không dùng nó làm mốc để kết luận model "tốt hơn/kém hơn luật Stage 2".
+2. **E-main** = mọi possession của bảng đã gán khớp pipeline (hàm khớp 3.4d, IoU ≥ 0,5) và có nhãn tay khác `unclear`: n = 217 (pick_and_roll 39, isolation 40, motion_offense 85, fast_break 53), 9 trận, tập `E-all-matched` trong `configs/eval_sets_3.5b.yaml`. Không possession nào thuộc trận test; điều này được ghi, không sửa. **E-unseen** (n = 78) là phân tích độ nhạy. Trọng số: không có (như P2, mẫu cân bằng theo `suggested_tactic`, 75 mỗi lớp, không phản ánh phân phối thật).
+3. **Model: M1–M6 huấn luyện lại (B0), không phải các run ở mục 2.** Lý do: danh sách loại của các run 3.5b-prep chỉ lấy bảng Stage 2 cũ, nên 148/229 possession khớp nằm trong train/val. B0 huấn luyện lại với danh sách loại = gói 3.4c ∪ bảng 3.4d ∪ bảng đã gán, giữ nguyên cấu hình, seed, split theo trận, trần epoch và patience (commit `c26daed`). Đây là sửa lỗi quy trình, không phải chọn cấu hình. Nguồn mới:
+   - M1, M2, M4, M5: `runs/weak_baselines_35b_B0/runs/C5_<model>_<features>_s{seed}/model.pkl`.
+   - M3: không đổi (luật weak, không huấn luyện).
+   - M6: `runs/stage35b_B0_convergence/runs/C5_lstm_resample32_h64_e40_s{seed}/best.pt`.
+   - sha256 từng checkpoint ở `reports/3.5b-B0/checkpoint_sha256.json`. Evaluator phải kiểm hash trước khi dự đoán.
+   - **Checkpoint cũ của M1–M6 (`runs/weak_baselines_35b_rerun`, `runs/stage35b_convergence`) không được chạy trên nhãn tay**, kể cả trên E-unseen.
+4. **Ngưỡng đồng thuận (thay điều kiện Fleiss ở mục 1 cho bộ nhãn này).** Chỉ có một người gán nên không có Fleiss. Evaluator có thêm chế độ `--single-annotator`: chạy được khi không có Fleiss, nhưng ghi cờ `single_annotator=true` vào mọi file output và tiêu đề mọi bảng in ra. **Không dùng `--force-low-agreement`** cho bộ nhãn này. Mọi kết quả mang nhãn **"tạm thời"** cho tới khi có Cohen kappa của gói mù 60 pha (`data/annotations/blind_pack_v1/`, người gán thứ hai chưa thấy bảng gốc). Nếu kappa đó < 0,6, bài báo ghi mọi kết quả trên bộ nhãn này là **khám phá**. Ngưỡng 0,6 không đổi sau khi thấy kappa. Chạy `--single-annotator` vẫn là lần chấm duy nhất của mỗi model × seed trên bộ nhãn này (mục 7, Sửa đổi 1 điểm 5).
+5. **`unclear` xử lý đúng như `other`.** Cụ thể:
+   - Chỉ số chính (macro-F1 4 lớp) và accuracy 4 lớp: possession có nhãn tay `unclear` **bị loại** (không thuộc 4 lớp), như `other`. Vì E-main đã bỏ `unclear`, phần này chỉ ảnh hưởng chỉ số phụ.
+   - Chỉ số phụ 5 lớp: `unclear` (nhãn tay) ↔ `ambiguous` (dự đoán) gộp thành một lớp, với cùng cảnh báo hai khái niệm không tương đương. Chỉ số 5 lớp tính trên possession khớp kể cả `unclear` (n = 229).
+   - Báo tỉ lệ `unclear` trong nhãn tay (12/229 possession khớp; 33/300 dòng).
+6. **Gộp seed:** theo mục 3, không ghép seed thành ensemble, không bỏ phiếu đa số. Báo từng seed và mean ± sd (ddof=1).
+7. **Phân tích khám phá, không đăng ký trước** (bảng riêng, tiêu đề "khám phá", không đưa vào bảng chính, không dùng để xếp hạng):
+   - xgboost **circular14** (`runs/weak_baselines_35b_B0/runs/C5_xgboost_circular14_s{seed}/model.pkl`), để trả lời so sánh circular với noncircular. Phép so đã đăng ký vẫn là M4 all21 với M5 noncircular7.
+   - **LSTM raw**: chỉ chấm nếu có run huấn luyện lại với danh sách loại B0. Run lstm raw của 3.5a dùng danh sách loại cũ, nên **không** được chấm. Nếu không có run mới thì ghi "không chấm".
+   - Baseline `suggested_tactic` (điểm 1) và chance.
+8. **Phân tích độ nhạy ở mục 6:**
+   - (1) Chỉ trận val/test: E-main có 0 possession ở trận test. Chỉ còn tập con 2 trận val (0021500490, 0021500492), báo n.
+   - (2) Loại bất đồng: không áp dụng được với một người gán. Không thay bằng phân tích nào khác ở đây.
+9. **Giữ nguyên:** chỉ số chính, chỉ số phụ (trừ điểm 5), CI bootstrap 2000 lần theo possession và theo trận, seed bootstrap trong `configs/eval_manual.yaml`, mục 7.
