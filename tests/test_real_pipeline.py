@@ -342,3 +342,23 @@ def test_archive_name_parser_handles_prefix():
     extract = load_extract_script()
     parsed = extract.parse_archive_name("2016.NBA.Raw.SportVU.Game.Logs12.05.2015.BOS.at.SAS.7z")
     assert parsed == {"date": "2015-12-05", "month": "2015-12", "away": "BOS", "home": "SAS"}
+
+
+def test_run_events_overlap_main_and_end():
+    """3d-0: eventIds overlapping a run; recording only."""
+    from types import SimpleNamespace
+
+    from smartcoach.data.possession import Run, run_events
+    frames = SimpleNamespace(
+        timestamp_ms=np.arange(0, 10000, 40),
+        event_ids=np.array([1, 2, 3, 4]),
+        event_start_ms=np.array([0, 3000, 3500, 9000]),
+        event_end_ms=np.array([3200, 6000, 8000, 12000]),
+    )
+    run = Run(75, 175)          # 3000 .. 6960 ms
+    ids, main, last = run_events(frames, run)
+    assert ids == [1, 2, 3]
+    assert main == 3            # 3500-6960 overlaps longest
+    assert last == 3            # only event 3 covers 6960
+    assert run_events(SimpleNamespace(timestamp_ms=frames.timestamp_ms, event_ids=np.array([]),
+                                      event_start_ms=np.array([]), event_end_ms=np.array([])), run) == ([], None, None)

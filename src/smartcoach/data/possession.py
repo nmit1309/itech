@@ -3,7 +3,9 @@ Split SportVU frames into possessions and build [T, 11, 2] tensors.
 
 Rules live in configs/possession.yaml. Everything here is derived from clocks and
 geometry in GameFrames; Stage 1 CSVs, event ids and any meta field are not inputs.
-Event windows are only used by event_alignment, which measures agreement.
+Event windows are only used by event_alignment, which measures agreement, and by run_events, which
+records (3d-0) which SportVU eventIds overlap each run so a possession can be joined to play-by-play;
+neither changes any boundary, team, direction or tensor.
 """
 
 from collections import Counter
@@ -283,6 +285,27 @@ def build_tensor(frames: GameFrames, run: Run, offense_team: int, cfg: dict) -> 
     }, None
 
 
+def run_events(frames: GameFrames, run: Run) -> tuple[list[int], int | None, int | None]:
+    """
+    SportVU eventIds whose [first, last] timestamp window overlaps the run (sorted), the one with the
+    largest overlap, and the one whose window covers the run's last frame with the latest start (the
+    event the run ends in). Recording only: nothing downstream of segmentation reads these.
+    """
+    if len(frames.event_ids) == 0:
+        return [], None, None
+    t0, t1 = int(frames.timestamp_ms[run.start]), int(frames.timestamp_ms[run.end - 1])
+    s, e = frames.event_start_ms, frames.event_end_ms
+    overlap = np.minimum(e, t1) - np.maximum(s, t0)
+    hit = overlap >= 0
+    if not hit.any():
+        return [], None, None
+    ids = sorted(int(i) for i in frames.event_ids[hit])
+    main = int(frames.event_ids[np.flatnonzero(hit)[np.argmax(overlap[hit])]])
+    cover = np.flatnonzero((s <= t1) & (e >= t1))
+    last = int(frames.event_ids[cover[np.argmax(s[cover])]]) if len(cover) else None
+    return ids, main, last
+
+
 def event_alignment(frames: GameFrames, runs: list[Run], tolerance_ms: float, shift_ms: float) -> dict:
     """
     Share of run starts within tolerance of an event boundary, and the same share
@@ -360,6 +383,14 @@ def process_game(frames: GameFrames, cfg: dict) -> tuple[list[Possession], list[
             "shot_seconds_after_start": round(shot["seconds_after_start"], 2) if shot else None,
             "drop_reason": None,
         }
+        events, event_main, event_last = run_events(frames, run)
+        row.update({   # 3d-0: recorded after every decision above; changes nothing else
+            "frame_start": int(run.start), "frame_end": int(run.end),
+            "timestamp_start_ms": int(frames.timestamp_ms[run.start]),
+            "timestamp_end_ms": int(frames.timestamp_ms[run.end - 1]),
+            "event_ids": ";".join(map(str, events)), "event_id_max_overlap": event_main,
+            "event_id_at_end": event_last,
+        })
 
         reason = None
         built = None
@@ -402,6 +433,7 @@ def process_game(frames: GameFrames, cfg: dict) -> tuple[list[Possession], list[
                             "offense_team": team,
                             "player_ids": built["player_ids"].tolist(),
                             "ball_z": built["ball_z"].astype(np.float32),
+                            "event_ids": events,
                         },
                     ))
         row["drop_reason"] = reason
