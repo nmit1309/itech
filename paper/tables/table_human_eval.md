@@ -1,6 +1,6 @@
 # Bảng: đánh giá trên nhãn người (E-main, n = 217, 9 trận)
 
-> **single_annotator=true · TẠM THỜI** (một người gán; chưa có kappa của gói mù). Nguồn: `outputs/3.5b/metrics/metrics.csv`, `summary.csv`, `paired.csv`, `info.json`; tính từ dự đoán đã khóa `outputs/3.5b/preds/` (manifest sha256 `58bf109b2748881a…`) tại commit `5b9e762`. Đăng ký trước: `docs/eval_preregistration.md`, Sửa đổi 2 (`3d61db8`).
+> **annotation=split_with_cross_review · TẠM THỜI** (hai người gán chia đôi rồi rà chéo: A dòng 1–150, B dòng 151–300; không có hai nhãn độc lập nên không có kappa; tạm thời tới khi gói mù được người ngoài A, B gán; file đã khóa vẫn mang cờ cũ `single_annotator=true`; Sửa đổi 3, `4b8845a`). Nguồn: `outputs/3.5b/metrics/metrics.csv`, `summary.csv`, `paired.csv`, `info.json`; tính từ dự đoán đã khóa `outputs/3.5b/preds/` (manifest sha256 `58bf109b2748881a…`) tại commit `5b9e762`. Đăng ký trước: `docs/eval_preregistration.md`, Sửa đổi 2 (`3d61db8`), Sửa đổi 3 (`4b8845a`). E-annA = E-careful, E-annB = E-fast trong file đã khóa.
 
 Chỉ số chính: macro-F1 4 lớp; dự đoán `ambiguous` tính là sai. Không gộp seed.
 
@@ -67,35 +67,35 @@ Bản đăng ký không liệt kê phép so cặp. Các cặp dưới đây lấ
 | loại | A | B | tập | A − B | CI 95% | P(Δ ≤ 0) |
 |---|---|---|---|---|---|---|
 | prompt_B3 | M2_xgboost_T_only | M3_weak_rule | E-main | +0.019 | [-0.047, +0.083] | 0.272 |
-| prompt_B3 | M2_xgboost_T_only | M3_weak_rule | E-careful | -0.005 | [-0.098, +0.101] | 0.481 |
-| prompt_B3 | M2_xgboost_T_only | M3_weak_rule | E-fast | +0.050 | [-0.039, +0.145] | 0.131 |
+| prompt_B3 | M2_xgboost_T_only | M3_weak_rule | E-annA | -0.005 | [-0.098, +0.101] | 0.481 |
+| prompt_B3 | M2_xgboost_T_only | M3_weak_rule | E-annB | +0.050 | [-0.039, +0.145] | 0.131 |
 | prompt_B3 | M4_xgboost_all21 | M3_weak_rule | E-main | +0.159 | [+0.070, +0.239] | 0.000 |
-| prompt_B3 | M4_xgboost_all21 | M3_weak_rule | E-careful | +0.120 | [+0.003, +0.226] | 0.023 |
-| prompt_B3 | M4_xgboost_all21 | M3_weak_rule | E-fast | +0.197 | [+0.076, +0.320] | 0.001 |
+| prompt_B3 | M4_xgboost_all21 | M3_weak_rule | E-annA | +0.120 | [+0.003, +0.226] | 0.023 |
+| prompt_B3 | M4_xgboost_all21 | M3_weak_rule | E-annB | +0.197 | [+0.076, +0.320] | 0.001 |
 | prompt_B3 | M5_xgboost_noncircular7 | M3_weak_rule | E-main | +0.033 | [-0.029, +0.087] | 0.129 |
-| prompt_B3 | M5_xgboost_noncircular7 | M3_weak_rule | E-careful | -0.065 | [-0.147, +0.033] | 0.909 |
-| prompt_B3 | M5_xgboost_noncircular7 | M3_weak_rule | E-fast | +0.106 | [+0.030, +0.181] | 0.003 |
+| prompt_B3 | M5_xgboost_noncircular7 | M3_weak_rule | E-annA | -0.065 | [-0.147, +0.033] | 0.909 |
+| prompt_B3 | M5_xgboost_noncircular7 | M3_weak_rule | E-annB | +0.106 | [+0.030, +0.181] | 0.003 |
 | prompt_B3 | M6_lstm_resample32_h64_e40 | M3_weak_rule | E-main | +0.059 | [-0.002, +0.118] | 0.031 |
-| prompt_B3 | M6_lstm_resample32_h64_e40 | M3_weak_rule | E-careful | +0.022 | [-0.074, +0.102] | 0.286 |
-| prompt_B3 | M6_lstm_resample32_h64_e40 | M3_weak_rule | E-fast | +0.095 | [+0.008, +0.193] | 0.018 |
+| prompt_B3 | M6_lstm_resample32_h64_e40 | M3_weak_rule | E-annA | +0.022 | [-0.074, +0.102] | 0.286 |
+| prompt_B3 | M6_lstm_resample32_h64_e40 | M3_weak_rule | E-annB | +0.095 | [+0.008, +0.193] | 0.018 |
 | prompt_B3 | M6_lstm_resample32_h64_e40 | M4_xgboost_all21 | E-main | -0.100 | [-0.144, -0.050] | 1.000 |
-| prompt_B3 | M6_lstm_resample32_h64_e40 | M4_xgboost_all21 | E-careful | -0.098 | [-0.193, +0.009] | 0.964 |
-| prompt_B3 | M6_lstm_resample32_h64_e40 | M4_xgboost_all21 | E-fast | -0.102 | [-0.165, -0.033] | 0.999 |
+| prompt_B3 | M6_lstm_resample32_h64_e40 | M4_xgboost_all21 | E-annA | -0.098 | [-0.193, +0.009] | 0.964 |
+| prompt_B3 | M6_lstm_resample32_h64_e40 | M4_xgboost_all21 | E-annB | -0.102 | [-0.165, -0.033] | 0.999 |
 | prompt_B3 | M4_xgboost_all21 | M5_xgboost_noncircular7 | E-main | +0.126 | [+0.043, +0.212] | 0.001 |
-| prompt_B3 | M4_xgboost_all21 | M5_xgboost_noncircular7 | E-careful | +0.185 | [+0.106, +0.253] | 0.000 |
-| prompt_B3 | M4_xgboost_all21 | M5_xgboost_noncircular7 | E-fast | +0.091 | [-0.043, +0.227] | 0.069 |
+| prompt_B3 | M4_xgboost_all21 | M5_xgboost_noncircular7 | E-annA | +0.185 | [+0.106, +0.253] | 0.000 |
+| prompt_B3 | M4_xgboost_all21 | M5_xgboost_noncircular7 | E-annB | +0.091 | [-0.043, +0.227] | 0.069 |
 | exploratory | X_xgboost_circular14 | M5_xgboost_noncircular7 | E-main | +0.119 | [+0.043, +0.204] | 0.001 |
-| exploratory | X_xgboost_circular14 | M5_xgboost_noncircular7 | E-careful | +0.160 | [+0.073, +0.253] | 0.001 |
-| exploratory | X_xgboost_circular14 | M5_xgboost_noncircular7 | E-fast | +0.100 | [-0.036, +0.241] | 0.060 |
+| exploratory | X_xgboost_circular14 | M5_xgboost_noncircular7 | E-annA | +0.160 | [+0.073, +0.253] | 0.001 |
+| exploratory | X_xgboost_circular14 | M5_xgboost_noncircular7 | E-annB | +0.100 | [-0.036, +0.241] | 0.060 |
 | exploratory | X_lstm_raw_h64_e40 | M6_lstm_resample32_h64_e40 | E-main | +0.013 | [-0.021, +0.045] | 0.251 |
-| exploratory | X_lstm_raw_h64_e40 | M6_lstm_resample32_h64_e40 | E-careful | +0.026 | [-0.051, +0.077] | 0.223 |
-| exploratory | X_lstm_raw_h64_e40 | M6_lstm_resample32_h64_e40 | E-fast | +0.008 | [-0.052, +0.060] | 0.434 |
+| exploratory | X_lstm_raw_h64_e40 | M6_lstm_resample32_h64_e40 | E-annA | +0.026 | [-0.051, +0.077] | 0.223 |
+| exploratory | X_lstm_raw_h64_e40 | M6_lstm_resample32_h64_e40 | E-annB | +0.008 | [-0.052, +0.060] | 0.434 |
 
 Bootstrap theo trận: **9 cluster** (9 trận của E-main), 2000 lần, seed 20261111, percentile 95%. Với 9 cluster, CI theo trận có thể hẹp hơn thực tế.
 
 ## Độ nhạy theo tập (macro-F1 trung bình seed)
 
-| Model | E-main (n=217, 9 trận) | E-careful (n=102, 9 trận) | E-fast (n=115, 9 trận) | E-unseen (n=78, 9 trận) | E-main_val_games (n=56, 2 trận) | all229_5class (n=229, 9 trận) |
+| Model | E-main (n=217, 9 trận) | E-annA (n=102, 9 trận) | E-annB (n=115, 9 trận) | E-unseen (n=78, 9 trận) | E-main_val_games (n=56, 2 trận) | all229_5class (n=229, 9 trận) |
 |---|---|---|---|---|---|---|
 | M1_majority | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.020 |
 | M2_xgboost_T_only | 0.351 | 0.365 | 0.350 | 0.401 | 0.375 | 0.301 |

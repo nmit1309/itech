@@ -28,6 +28,8 @@ N_PER_HALF = 30
 LABEL_COLUMN = "label"
 GUIDE = """# Hướng dẫn gán nhãn kiểm tra (gói mù)
 
+> **Người gán gói này KHÔNG được là người A hoặc người B** (hai người đã gán và rà chéo bảng 300 dòng). Gói này dùng để đo độ đồng thuận với một người độc lập (Sửa đổi 3, 03/12/2026).
+
 Bạn gán **60 pha bóng**. Mỗi pha có một ID ngẫu nhiên (ví dụ `QABCD`), không cho biết trận, thời điểm hay nhãn của ai khác.
 Gán theo những gì bạn thấy, **độc lập**: không xem bảng gán tay cũ, không hỏi người đã gán trước, không xem nhãn tự động.
 

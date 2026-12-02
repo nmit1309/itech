@@ -44,6 +44,9 @@ def model_rows(met, summ, models, subset="E-main"):
     return "\n".join(out)
 
 
+SHOW = {"E-careful": "E-annA", "E-fast": "E-annB"}   # Sửa đổi 3: display names; locked files keep old keys
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -51,10 +54,13 @@ def main() -> int:
     info = json.loads((M / "info.json").read_text(encoding="utf-8"))
     pairs = pd.read_csv(M / "paired.csv")
     chance = info["chance_by_Emain_distribution"]["E-main"]
-    head = (f"> **single_annotator=true · TẠM THỜI** (một người gán; chưa có kappa của gói mù). Nguồn: "
+    head = (f"> **annotation=split_with_cross_review · TẠM THỜI** (hai người gán chia đôi rồi rà chéo: A dòng 1–150, B dòng 151–300; "
+            f"không có hai nhãn độc lập nên không có kappa; tạm thời tới khi gói mù được người ngoài A, B gán; "
+            f"file đã khóa vẫn mang cờ cũ `single_annotator=true`; Sửa đổi 3, `4b8845a`). Nguồn: "
             f"`outputs/3.5b/metrics/metrics.csv`, `summary.csv`, `paired.csv`, `info.json`; tính từ dự đoán đã khóa "
             f"`outputs/3.5b/preds/` (manifest sha256 `{info['preds_manifest_sha256'][:16]}…`) tại commit "
-            f"`{info['git_commit'][:7]}`. Đăng ký trước: `docs/eval_preregistration.md`, Sửa đổi 2 (`3d61db8`).")
+            f"`{info['git_commit'][:7]}`. Đăng ký trước: `docs/eval_preregistration.md`, Sửa đổi 2 (`3d61db8`), Sửa đổi 3 (`4b8845a`). "
+            f"E-annA = E-careful, E-annB = E-fast trong file đã khóa.")
     lines = ["# Bảng: đánh giá trên nhãn người (E-main, n = 217, 9 trận)", "", head, "",
              "Chỉ số chính: macro-F1 4 lớp; dự đoán `ambiguous` tính là sai. Không gộp seed.", "",
              "## Model đã đăng ký (M1–M6)", "", model_rows(met, summ, ORDER), "", NOTE9, "",
@@ -69,14 +75,14 @@ def main() -> int:
              "Bản đăng ký không liệt kê phép so cặp. Các cặp dưới đây lấy theo prompt 3.5b B3/B4; hai cặp cuối là khám phá.", "",
              "| loại | A | B | tập | A − B | CI 95% | P(Δ ≤ 0) |", "|---|---|---|---|---|---|---|"]
     for _, r in pairs.iterrows():
-        lines.append(f"| {r['kind']} | {r['A']} | {r['B']} | {r['subset']} | {r['diff']:+.3f} | "
+        lines.append(f"| {r['kind']} | {r['A']} | {r['B']} | {SHOW.get(r['subset'], r['subset'])} | {r['diff']:+.3f} | "
                      f"[{r['ci_lo']:+.3f}, {r['ci_hi']:+.3f}] | {r['p_le_0']:.3f} |")
     lines += ["", NOTE9, ""]
     # sensitivity
     sub = ["E-main", "E-careful", "E-fast", "E-unseen", "E-main_val_games", "all229_5class"]
     piv = summ.pivot(index="model", columns="subset", values="macro_f1_mean").reindex(ORDER + EXPL + REF)[sub]
     lines += ["## Độ nhạy theo tập (macro-F1 trung bình seed)", "",
-              "| Model | " + " | ".join(f"{s} (n={info['subset_n'][s]}, {info['subset_n_games'][s]} trận)" for s in sub) + " |",
+              "| Model | " + " | ".join(f"{SHOW.get(s, s)} (n={info['subset_n'][s]}, {info['subset_n_games'][s]} trận)" for s in sub) + " |",
               "|---|" + "---|" * len(sub)]
     for m, r in piv.iterrows():
         lines.append(f"| {m} | " + " | ".join(f(r[s]) for s in sub) + " |")
@@ -86,8 +92,8 @@ def main() -> int:
     (ROOT / "paper/tables/table_human_eval.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     audit = json.loads((ROOT / "reports/3.5b-0/audit.json").read_text(encoding="utf-8"))
-    la = ["# Bảng: kiểm định nhãn tay (bảng Stage 2, một người gán)", "",
-          "> single_annotator=true. Nguồn: `reports/3.5b-0_report.md`, `reports/3.5b-0/audit.json`, "
+    la = ["# Bảng: kiểm định nhãn tay (bảng Stage 2, hai người gán chia đôi + rà chéo)", "",
+          "> annotation=split_with_cross_review (Sửa đổi 3; file đã khóa ghi `single_annotator=true`). Nguồn: `reports/3.5b-0_report.md`, `reports/3.5b-0/audit.json`, "
           "`reports/3.5b-0/tables.md` (commit `a8851b5`), `reports/3.5b-B0/a6_coverage.md` (commit `7096932`).", "",
           "| Mục | Giá trị |", "|---|---|",
           "| Dòng / possession / trận | 300 / 300 / 10 |",
@@ -95,14 +101,14 @@ def main() -> int:
           "| Mẫu chọn | phân tầng theo `suggested_tactic` (75 mỗi lớp); không phản ánh phân phối thật |",
           "| Khớp pipeline JSON (IoU ≥ 0,5) | 229 / 300 (trận 0021500503 ngoài pipeline: 33 dòng) |",
           "| E-main (khớp, không unclear) | 217: PnR 39, iso 40, motion 85, FB 53; 9 trận; 0 ở trận test |",
-          "| Đồng ý với gợi ý, dòng 1–150 / 151–300 | 84/118 = 0,712 / 122/149 = 0,819 |",
-          "| OR nửa sau (điều chỉnh lớp gợi ý + review) | 2,03 (CI Wald 1,10–3,73), p LR 0,022 |",
-          "| unclear dòng 1–150 / 151–300 | 32 / 1 |",
-          "| Dòng có ghi chú 1–150 / 151–300 | 109 / 0 |",
+          "| Đồng ý với gợi ý, dòng 1–150 (A) / 151–300 (B) | 84/118 = 0,712 / 122/149 = 0,819 |",
+          "| OR nửa B so với nửa A (điều chỉnh lớp gợi ý + review); khác biệt giữa hai người gán, không tách được khỏi vị trí dòng | 2,03 (CI Wald 1,10–3,73), p LR 0,022 |",
+          "| unclear dòng 1–150 (A) / 151–300 (B) | 32 / 1 |",
+          "| Dòng có ghi chú 1–150 (A) / 151–300 (B) | 109 / 0 |",
           "| Ghi chú có ≥ 1 thẻ (v1 / v2) | 63 / 70 trên 109 |",
           "| `possession_cut_error` (v1 / v2, cận dưới) | 14 / 18 |",
           "| `early_offense` | 27 |",
-          "| Kappa giữa người | chưa có (gói mù 60 pha chờ nhóm) |", ""]
+          "| Kappa giữa người | không tính được (không có hai nhãn độc lập trên cùng possession); gói mù 60 pha chờ một người ngoài A, B gán |", ""]
     (ROOT / "paper/tables/table_label_audit.md").write_text("\n".join(la) + "\n", encoding="utf-8")
     print("\n".join(lines))
     return 0
