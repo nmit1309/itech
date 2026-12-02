@@ -345,3 +345,59 @@ def summarize_over_seeds(rows: List[Dict[str, Any]]) -> pd.DataFrame:
                 row[f"{metric}_std"] = float(g[metric].std(ddof=1)) if g[metric].notna().sum() > 1 else float("nan")
         agg.append(row)
     return pd.DataFrame(agg)
+
+
+# ---------------------------------------------------------------- 3.5b, one annotator (Sửa đổi 2)
+
+SINGLE_ANNOTATOR = "single_annotator=true"
+SINGLE_ANNOTATOR_BANNER = ("single_annotator=true | TẠM THỜI: một người gán, chưa có kappa của gói mù "
+                           "(docs/eval_preregistration.md, Sửa đổi 2)")
+
+
+def balanced_accuracy(result: Dict[str, Any], classes: Sequence[str]) -> float:
+    """Mean recall over classes with support > 0 (from an evaluate_predictions row)."""
+    recalls = [result[f"recall_{c}"] for c in classes if result.get(f"support_{c}", 0) > 0]
+    return float(np.mean(recalls)) if recalls else float("nan")
+
+
+def per_unit_confusions(t: np.ndarray, p: np.ndarray, k: int, units: Sequence[Any]) -> Tuple[np.ndarray, np.ndarray]:
+    """(unique units, [n_units, k*(k+1)] confusion counts per unit)."""
+    uniq, inverse = np.unique(np.asarray(units), return_inverse=True)
+    per_unit = np.zeros((len(uniq), k * (k + 1)))
+    np.add.at(per_unit, (inverse, np.asarray(t) * (k + 1) + np.asarray(p)), 1.0)
+    return uniq, per_unit
+
+
+def paired_bootstrap_macro_f1(true_labels: Sequence[str], preds_a: Sequence[Sequence[str]],
+                              preds_b: Sequence[Sequence[str]], units: Sequence[Any], n_boot: int, seed: int,
+                              level: float) -> Dict[str, Any]:
+    """
+    Paired bootstrap of mean-over-seeds macro-F1(A) - mean-over-seeds macro-F1(B), 4 classes.
+    preds_a / preds_b hold one prediction list per seed (a single list for a model without seeds). Every
+    replicate draws the same units for all seeds of both models. Seeds are averaged as metrics, never
+    pooled into one prediction (Sửa đổi 2 point 6).
+    """
+    keep = scheme_rows(true_labels, "4class")
+    t = encode(np.asarray(true_labels, dtype=object)[keep], TACTICS4)
+    u = np.asarray(units)[keep]
+    k = len(TACTICS4)
+    counts = None
+
+    def reps(preds):
+        nonlocal counts
+        out = []
+        for pr in preds:
+            p = encode(np.asarray(pr, dtype=object)[keep], TACTICS4)
+            uniq, per_unit = per_unit_confusions(t, p, k, u)
+            if counts is None:
+                counts = bootstrap_counts(len(uniq), n_boot, np.random.default_rng(seed))
+            out.append(scores_from_confusion((counts @ per_unit).reshape(n_boot, k, k + 1))["macro_f1"])
+            out[-1] = (out[-1], scores_from_confusion(per_unit.sum(axis=0).reshape(k, k + 1))["macro_f1"])
+        return np.mean([r[0] for r in out], axis=0), float(np.mean([r[1] for r in out]))
+
+    ra, pa = reps(preds_a)
+    rb, pb = reps(preds_b)
+    diff = ra - rb
+    lo, hi = percentile_ci(diff, level)
+    return {"diff": pa - pb, "ci_lo": lo, "ci_hi": hi, "p_le_0": float((diff <= 0).mean()),
+            "n": int(keep.sum()), "n_units": int(len(np.unique(u)))}

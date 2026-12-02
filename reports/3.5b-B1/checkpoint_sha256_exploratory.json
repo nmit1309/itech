@@ -1,0 +1,8 @@
+{
+  "C5_xgboost_circular14_s42/model.pkl": "c75092076c377ad5feea99b022471ac080dbab6a77494ab29fa1ff85440dcd48",
+  "C5_lstm_raw_h64_e40_s42/best.pt": "e30b0196dfafce56b39c98fc80f5751d5122c5ba76c0f1a5a1fba27b6c72be84",
+  "C5_xgboost_circular14_s43/model.pkl": "1153a0917c59a160d2a70a674942fee88ad0100c79ada1cdc687d01d5504e3bb",
+  "C5_lstm_raw_h64_e40_s43/best.pt": "2dbb03293ccae0159c201d72375e79aefe6a02031ff621c3866a5b982f6ccd5e",
+  "C5_xgboost_circular14_s44/model.pkl": "f7048ec440824e1e16cfd2edce49036bccf7fd668fd0e6beea8afe64040e048c",
+  "C5_lstm_raw_h64_e40_s44/best.pt": "e175132608ec365e53abc30a9afb1d830b3c0f597e6cb548c385a8acba8c4105"
+}

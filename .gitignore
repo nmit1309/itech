@@ -42,3 +42,6 @@ data/real/
 
 # Hand labels, notes and blind-pack key (3.5b-0): never in git; sha256 in configs/annotations_manifest_3.5b.yaml
 data/annotations/
+
+# 3.5b: per-possession joins with hand labels
+outputs/3.5b/private/
