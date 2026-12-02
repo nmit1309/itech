@@ -17,7 +17,7 @@ import yaml
 
 from smartcoach.config import load_config
 from smartcoach.labeling.stage2 import (
-    NOTE_TAGS, STAGE2_LABELS, UNCLEAR, adjusted_half_effect, agreement_by, confusion_suggested_final,
+    NOTE_TAGS_V1 as NOTE_TAGS, STAGE2_LABELS, UNCLEAR, adjusted_half_effect, agreement_by, confusion_suggested_final,
     fisher_2x2, half_of, has_note, sha256_file, sha256_ids, stratified_permutation, tag_table,
 )
 from smartcoach.schema import TACTIC_CLASSES
@@ -173,7 +173,7 @@ def main() -> None:
     }
 
     # ------------------------------------------------------------ A6 note tags
-    tags = tag_table(labels)
+    tags = tag_table(labels, NOTE_TAGS)   # v1 tagger: reproduces reports/3.5b-0
     tagged = pd.concat([labels, tags], axis=1)
     tables["A6_tag_counts"] = pd.DataFrame({"rows": tags.sum(), "rows_1_150": tags[labels.half == "1-150"].sum()})
     tables["A6_tag_by_final_label"] = pd.DataFrame(

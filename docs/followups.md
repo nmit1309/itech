@@ -6,6 +6,20 @@ Quy tắc 3.5b: không dùng nhãn tay để chọn ngưỡng, đặc trưng, ep
 
 1. **Danh sách loại possession gán tay trỏ tới bảng Stage 2 cũ.** `configs/weak_baseline.yaml` → `annotated_sources.stage2_sheet` = `runs/stage12_rerun/stage2_work/stage2_output/labeling_sheet.csv` (mẫu 300 do 3.4d chạy lại), không phải bảng nhóm đã gán (`labeling_sheet_clean_v2-1.csv`, mẫu 300 khác, trùng 101 id). Hậu quả: 148/229 possession đã gán và khớp pipeline nằm trong train (116) hoặc val (32) của mọi model M1–M6. Sửa danh sách thì phải huấn luyện lại toàn bộ model, tức là quyết định của nhóm (đọc test lần nữa, xem `reports/test_reads_log.md`).
 2. **Trận `0021500503` không có trong 60 trận của pipeline** (không ở `docs/real_games_manifest.csv`, cũng không ở danh sách bị loại). 33 dòng gán tay của trận này không khớp được. Thêm trận vào pipeline là việc của 3.4b/3.4c, không làm ở đây.
-3. **Bộ gắn thẻ ghi chú (A6) bắt thiếu lỗi cắt possession.** Các ghi chú như "bóng gần như đứng yên", "bóng bắt đầu cách rổ ~14 ft", "không thấy hành động kết thúc" không khớp từ khóa nào. Không mở rộng từ khóa sau khi đã xem kết quả; nếu cần, gắn thẻ tay toàn bộ 109 ghi chú.
+3. **Bộ gắn thẻ ghi chú (A6) bắt thiếu lỗi cắt possession.** Các ghi chú như "bóng gần như đứng yên", "bóng bắt đầu cách rổ ~14 ft", "không thấy hành động kết thúc" không khớp từ khóa nào. Không mở rộng từ khóa sau khi đã xem kết quả; nếu cần, gắn thẻ tay toàn bộ 109 ghi chú. **Cập nhật B0:** người duyệt cho phép mở rộng (thống kê mô tả). Bộ gắn thẻ v2 (`NOTE_TAGS`, v1 giữ ở `NOTE_TAGS_V1`) phủ 5 ghi chú bị sót. Trên 15 ghi chú mới (seed 20261203), 7/10 ghi chú cần gắn có thẻ: `reports/3.5b-B0/a6_coverage.md`.
 4. **Detector screen của Stage 2** (`n_screens` cũ, `n_screens_new`): chỉ báo cáo bảng chéo ở `reports/3.5b-0/tables.md`, không chỉnh.
 5. **Gói mù phân bố trận không đều** (4–10 pha/trận) vì phân tầng theo nhãn trước, trận sau. Không chọn lại sau khi đã xuất.
+
+## Ghi ngày 02/12/2026 (3.5b B0)
+
+6. **Mục 1 đã xử lý ở B0** (DUYỆT 3.5b-0): danh sách loại thêm `annotated_sources.stage2_sheet_labeled`, M1–M6 huấn luyện lại (`c26daed`), xem `reports/3.5b-B0/b0_check.md`.
+7. **Hạn chế: shot clock.** Gói `stage3_input` của nhóm đánh dấu `shot_clock_start/end/used/off` là không đáng tin. Không model nào trong M1–M6 dùng các cột này: đặc trưng tính từ quỹ đạo (`features.yaml`), M2 chỉ dùng T, luật weak 3.4c (M3) không đọc clock, `RealPossessionDataset` không đọc `meta`, `context=None`. **Nhưng** pipeline JSON cắt possession bằng shot clock thô của JSON (lọc trung vị, `configs/possession.yaml`), nên ranh giới possession, T và mọi đặc trưng phụ thuộc gián tiếp vào shot clock. Ghi vào mục Hạn chế của bài; không sửa.
+8. **Gói `stage3_input` làm rơi một possession:** `train_labeled.csv` (267) + `unclear_possessions.csv` (32) = 299, thiếu `0021500494_0172`. Trong file raw, nhãn của dòng này đọc ra đúng `unclear` (không có khoảng trắng). Nguồn nhãn tay vẫn là file raw A1, không phải hai file này.
+
+## Phần D (chỉ làm sau khi Phần B đã đóng băng dự đoán)
+
+Manifest của nhóm đề xuất học có giám sát trên nhãn tay bằng GroupKFold theo `game_id`, báo macro-F1. Chưa làm. Điều kiện bắt đầu:
+- File dự đoán của Phần B đã khóa (hash ghi vào log).
+- Mọi số Phần D là tập đánh giá khác, báo riêng, không thay số Phần B.
+- Cùng một người gán, 217–267 possession, 9–10 trận: GroupKFold có ít fold, CI rộng. Phải ghi số trận mỗi fold.
+- Nhãn tay đã bị neo bởi `suggested_tactic` (Sửa đổi 2 điểm 1). Model học trên nhãn này có thể học lại luật gợi ý. Cần so với baseline `suggested_tactic` trên cùng fold.

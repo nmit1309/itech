@@ -211,7 +211,8 @@ def fold(text: str) -> str:
     return "".join(ch for ch in text if unicodedata.category(ch) != "Mn").lower()
 
 
-NOTE_TAGS: Dict[str, str] = {
+# v1: the tagger of 3.5b-0 (reports/3.5b-0). Kept so scripts/audit_stage2_labels.py reproduces those tables.
+NOTE_TAGS_V1: Dict[str, str] = {
     "possession_cut_error": r"cat sai|bong chet|putback|bat bang|bat dau (?:sat|ngay duoi) ro|loi tracking"
                             r"|cat possession|possession bi cat|xac dinh doi tan cong",
     "free_throw": r"\[nem phat\]",
@@ -229,15 +230,28 @@ NOTE_TAGS: Dict[str, str] = {
 }
 
 
-def tag_note(note: str) -> List[str]:
+# v2 (3.5b B0, after 'DUYỆT 3.5b-0'): v1 plus keywords for the 5 untagged notes of the 3.5b-0 check sample
+# (dead ball / no action described in other words, start near the basket, old screen function counting a
+# cluster, long time in the backcourt). Descriptive statistics only; nothing is selected with it.
+NOTE_TAGS: Dict[str, str] = {
+    **NOTE_TAGS_V1,
+    "possession_cut_error": NOTE_TAGS_V1["possession_cut_error"]
+    + r"|gan nhu dung yen|bat dau cach ro|khong thay hanh dong",
+    "screen_false_positive": NOTE_TAGS_V1["screen_false_positive"] + r"|khong thay chan|dem cum",
+    "backcourt_time": r"\d+(?:[,.]\d+)? ?s o nua san sau",
+}
+
+
+def tag_note(note: str, patterns: Optional[Dict[str, str]] = None) -> List[str]:
     text = fold(note)
-    return [tag for tag, pattern in NOTE_TAGS.items() if re.search(pattern, text)]
+    return [tag for tag, pattern in (patterns or NOTE_TAGS).items() if re.search(pattern, text)]
 
 
-def tag_table(labels: pd.DataFrame) -> pd.DataFrame:
+def tag_table(labels: pd.DataFrame, patterns: Optional[Dict[str, str]] = None) -> pd.DataFrame:
     """One boolean column per tag, indexed like labels."""
-    tags = labels["note"].map(tag_note)
-    return pd.DataFrame({t: tags.map(lambda ts, t=t: t in ts) for t in NOTE_TAGS}, index=labels.index)
+    patterns = patterns or NOTE_TAGS
+    tags = labels["note"].map(lambda n: tag_note(n, patterns))
+    return pd.DataFrame({t: tags.map(lambda ts, t=t: t in ts) for t in patterns}, index=labels.index)
 
 
 # ---------------------------------------------------------------- A5: blind pack

@@ -26,3 +26,27 @@ match_table:
   file: runs/stage12_rerun/compare/stage1_vs_pipeline_matches.csv
   sha256: 063072bd49449f2d0b5c0c3566f720ce818cbdf76ac1a1096b23767f3d135a6a
   min_iou: 0.5
+# 3.5b B0 (02/12/2026): package sent by the team, copied byte-for-byte from the parent repo's
+# data/annotations/raw/stage3_input/ (same hashes as stage3_input-20261202T155517Z-1-001.zip). Read-only.
+stage3_input:
+  dir: data/annotations/raw/stage3_input
+  files:
+    labels_FINAL_20261202_2239.csv:
+      sha256: 4ce5814cb114b7218b15bb9e00416082fde6f3c7c9911755ca2f7cf7e467d489
+      note: byte-identical to raw (labeling_sheet_clean_v2-1.csv); 300 ids, every cell equal
+    train_labeled.csv:
+      sha256: 2363d44a1a1165cae6cfc05787eb00a19b35eec1a0de8f9b740518bd7dc019ed
+      note: NOT a source. 267 rows; with unclear_possessions.csv (32) covers 299/300, drops 0021500494_0172 (unclear)
+    unclear_possessions.csv:
+      sha256: 1e3c1b0bb4279b5a63afd46c6277dfe589832c1dadd241273295635803411955
+      note: NOT a source (see train_labeled.csv)
+    train_sequences.npz:
+      sha256: 3da2b95c263cdaaa501470169a9209c12fd0fd6749fc48c23a04525180399a71
+      note: NOT loaded (never with allow_pickle=True); members listed only via zipfile
+    handoff_manifest.json:
+      sha256: 79da4fa115391fdf52920d84a271c27895e51cbad5b56cd18523ab16903a8184
+  unreliable_columns: [shot_clock_start, shot_clock_end, shot_clock_used, shot_clock_off]
+  unreliable_columns_note: >-
+    Stage 1/2 columns. No M1-M6 model reads them (features come from trajectories; M3 rules use no clock).
+    The JSON pipeline cuts possessions with its own median-filtered shot clock, so boundaries, T and every
+    feature depend on the raw shot clock indirectly.

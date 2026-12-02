@@ -122,7 +122,8 @@ pytest -q
 | 3.4d | Rerun parent notebooks "Giai đoạn 1/2" on copies, compare with JSON pipeline (measurement only) | ✅ Complete (đã duyệt) |
 | 3.5a | Label-free baselines on weak labels (WEAK-LABEL ONLY): tabular C4/C5, team check, tactics reference, lstm queue | ✅ Complete, chờ duyệt |
 | 3.5b-prep | Preregistration, convergence queue, manual-label evaluator (no hand label) | ✅ Complete (rerun khớp 62/62, queue 3/3), chờ duyệt |
-| 3.5b-0 | Import + audit of Stage 2 hand labels (one annotator), blind pack 60, proposed eval sets (no model run) | ✅ Complete, CỔNG A chờ "DUYỆT 3.5b-0" |
+| 3.5b-0 | Import + audit of Stage 2 hand labels (one annotator), blind pack 60, proposed eval sets (no model run) | ✅ Đã duyệt có điều kiện (02/12) |
+| 3.5b B0/B0.5 | Retrain M1–M6 with corrected exclusion list; preregistration amendment 2 | ✅ Complete, chờ duyệt (báo cáo `reports/3.5b-B0_report.md`) |
 | 3.5b | Training & comparison on hand labels, error analysis | ⏳ Pending (bị chặn, xem Current Status) |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
@@ -217,6 +218,14 @@ Chi tiết: `reports/3.5b-0_report.md`. Không chạy model hay evaluator. `data
 - **Bảng đã gán là mẫu 300 KHÁC bảng 3.4d** (trùng 101 id); id vẫn đúng possession Stage 1 của 3.4d (39 cột khớp 300/300). Hàm khớp 3.4d cho **229/300** (không phải 205). Trận `0021500503` không có trong pipeline (33 dòng).
 - **148/229 possession khớp nằm trong train (116) / val (32) của mọi model M1–M6**, vì `exclude_annotated` lấy bảng cũ. Không possession nào ở trận test. Chỉ E-unseen (n=78) qua `check_not_in_training`.
 - Một người gán: nửa sau đồng ý gợi ý nhiều hơn (OR điều chỉnh 2,03, p 0,022), unclear 32 vs 1, ghi chú 109 vs 0. Bản đăng ký trước (Fleiss ≥ 0,6, P2 ẩn gợi ý, `other`) chặn Phần B: cần "Sửa đổi 2" viết sau khi đã thấy nhãn.
+
+## Phase 3.5b B0/B0.5 (chờ duyệt)
+Chi tiết: `reports/3.5b-B0_report.md`, `reports/3.5b-B0/b0_check.md`.
+- Danh sách loại = gói 3.4c ∪ bảng Stage 2 3.4d ∪ bảng đã gán (`annotated_sources.stage2_sheet_labeled`), 602 id. Nguồn khai báo mà thiếu file thì huấn luyện dừng (trước đây lặng lẽ không loại).
+- M1–M6 huấn luyện lại từ `c26daed`: dạng bảng `runs/weak_baselines_35b_B0`, M6 queue `sequence_queue_35b_B0` → `runs/stage35b_B0_convergence`. Kiểm tra rò: `python scripts/check_b0_retrain.py` (0/217 E-main, 0/229 khớp trong train/val). Hash checkpoint `reports/3.5b-B0/checkpoint_sha256.json`.
+- **Checkpoint M1–M6 cũ (`weak_baselines_35b_rerun`, `stage35b_convergence`) và run lstm 3.5a không được chạy trên nhãn tay.**
+- Sửa đổi 2 của bản đăng ký trước: commit `3d61db8`. E-main = 217, `--single-annotator`, `unclear` ≡ `other`, kết quả "tạm thời" tới khi có kappa gói mù.
+- Gói `stage3_input` của nhóm: chỉ `labels_FINAL` (trùng byte với raw) là nguồn; không nạp `train_sequences.npz`.
 
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).
