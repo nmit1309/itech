@@ -45,3 +45,11 @@ data/annotations/
 
 # 3.5b: per-possession joins with hand labels
 outputs/3.5b/private/
+
+# 3.5c / 3d-0: computed outputs are written only to ignored dirs (git state is snapshot before they exist);
+# numbers that go into reports are copied into reports/ and paper/
+outputs/rescore/
+outputs/3.5c/
+outputs/3.5b_v2/
+outputs/3d0/
+data/external/

@@ -270,6 +270,10 @@ def cmd_score(cfg, args) -> int:
     if out.exists():
         print(f"NOT SCORED: {out} exists")
         return 2
+    if not wb.is_git_ignored(out):
+        print(f"NOT SCORED: {out} is not gitignored (writing into it would make the tree dirty); "
+              f"use an ignored path such as outputs/rescore/<name>")
+        return 2
     commit = wb.require_clean_tree()   # recorded before any output is written
     manifest, frames = load_frozen(cfg)
     if sha256(ROOT / cfg["labels_file"]) != cfg["labels_sha256"]:

@@ -65,6 +65,39 @@ def require_clean_tree(repo: Path = REPO_ROOT) -> str:
     return state
 
 
+def git_snapshot(repo: Path = REPO_ROOT) -> Dict[str, Any]:
+    """{"commit", "dirty", "state"} taken now; call it BEFORE creating any output (3.5c fix of the 3.5b "-dirty")."""
+    state = git_state(repo)
+    if state == "unknown":
+        return {"commit": None, "dirty": None, "state": state}
+    return {"commit": state.removesuffix("-dirty"), "dirty": state.endswith("-dirty"), "state": state}
+
+
+def is_git_ignored(path: Path, repo: Path = REPO_ROOT) -> bool:
+    """True when git would ignore path (it need not exist yet)."""
+    r = subprocess.run(["git", "check-ignore", "-q", "--no-index", str(Path(path).resolve())], cwd=repo,
+                       capture_output=True, text=True)
+    return r.returncode == 0
+
+
+def prepare_output_dir(out: Path, repo: Path = REPO_ROOT, require_clean: bool = True) -> Dict[str, Any]:
+    """
+    Snapshot git state, then create out. Order matters: the snapshot is taken before out exists, and out
+    must be gitignored so that writing into it can never make the tree dirty for a later check. Refuses an
+    existing out, an out that git would track, and (require_clean) a dirty tree.
+    """
+    out = Path(out)
+    snap = git_snapshot(repo)
+    if out.exists():
+        raise FileExistsError(f"{out} exists; write to a new directory")
+    if not is_git_ignored(out, repo):
+        raise RuntimeError(f"{out} is not gitignored; add it to .gitignore first")
+    if require_clean and (snap["state"] == "unknown" or snap["dirty"]):
+        raise RuntimeError(f"Working tree is not a clean commit ({snap['state']}); commit first, then rerun.")
+    out.mkdir(parents=True)
+    return snap
+
+
 def write_provenance(run_dir: Path, fit_ids: Dict[str, Sequence[str]], info: Dict[str, Any],
                      commit: Optional[str] = None) -> None:
     """fit_ids.json (train/val possession ids), run_info.json and git_commit.txt in run_dir."""
