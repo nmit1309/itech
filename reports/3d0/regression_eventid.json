@@ -1,0 +1,26 @@
+{
+  "n_old": 15040,
+  "n_new": 15040,
+  "ids_identical": true,
+  "n_usable": 12089,
+  "mismatches_per_field": {
+    "possession_id": 0,
+    "game_id": 0,
+    "quarter": 0,
+    "frame_start": 0,
+    "frame_end": 0,
+    "game_clock_start": 0,
+    "game_clock_end": 0,
+    "duration_s": 0,
+    "offense_team": 0,
+    "attack_direction_source": 0,
+    "drop_reason": 0,
+    "T": 0,
+    "interp_ratio": 0,
+    "traj_sha256": 0,
+    "ball_z_sha256": 0,
+    "features_sha256": 0,
+    "player_ids": 0
+  },
+  "identical_100pct": true
+}

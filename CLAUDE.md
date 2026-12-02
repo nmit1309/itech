@@ -125,6 +125,8 @@ pytest -q
 | 3.5b-0 | Import + audit of Stage 2 hand labels (one annotator), blind pack 60, proposed eval sets (no model run) | ✅ Đã duyệt có điều kiện (02/12) |
 | 3.5b B0/B0.5 | Retrain M1–M6 with corrected exclusion list; preregistration amendment 2 | ✅ Complete, chờ duyệt (báo cáo `reports/3.5b-B0_report.md`) |
 | 3.5b | One-time evaluation on hand labels (single annotator, TẠM THỜI), error analysis, 3d survey | ✅ Complete, chờ duyệt (`reports/3.5b_report.md`) |
+| 3.5c | Exploratory analyses from the 23 locked prediction files (ambiguous split, per-half circular gap, weak-vs-human rank); Amendment 3; review_v2 pack | ✅ Complete, chờ duyệt (`reports/3.5b_report.md` mục 9–10); v2 chờ nhãn của A+B |
+| 3d-0 | eventId per possession (2a, regression 100%), PBP sources (2b); PBP join (2c) | ⏳ 2a/2b xong; 2c chờ người tải PBP (`scripts/fetch_pbp.md`, `reports/3d-0_report.md`) |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
 ## TODO(STAGE2) Items
@@ -235,6 +237,12 @@ Chi tiết: `reports/3.5b_report.md`. **single_annotator=true, TẠM THỜI** t�
 - E-main (217, 9 trận, CI theo trận 9 cluster): M4 xgboost all21 0,491 ± 0,014 là model duy nhất vượt luật weak M3 (0,331; Δ +0,159 [0,070; 0,239]); M6 lstm 0,390; M5 noncircular7 0,364; M2 T-only 0,351; `suggested_tactic` 0,762 bị thổi phồng. Isolation yếu nhất.
 - `outputs/3.5b/private/` (gitignore) có nhãn người theo possession; hình minh họa loại 60 pha của gói mù.
 - 3d: không có tỉ số, lỗi đội, kết quả hay play-by-play trên đĩa; pipeline không lưu eventId.
+
+## Phase 3.5c + 3d-0 (chờ duyệt)
+- **Sửa đổi 3** (`4b8845a`): bảng 300 do hai người gán chia đôi (A dòng 1–150, B dòng 151–300) rồi rà chéo; cờ `annotation=split_with_cross_review` (file đã khóa vẫn ghi `single_annotator=true`); E-careful → E-annA, E-fast → E-annB; không có kappa; tạm thời tới khi gói mù do người ngoài A, B gán.
+- 3.5c (khám phá): `python scripts/analysis_35c.py --out outputs/3.5c/<run>`. Lợi thế M4 − M3 nằm chủ yếu ở possession không luật nào kích hoạt (trên phần luật kích hoạt: +0,028 [−0,042; 0,104]).
+- review_v2 (36 pha `ball_x_start>70`, `duration_sec<6,5`, chỉ để chọn pha): `python scripts/export_review_v2.py` (đã xuất), khi có nhãn `python scripts/labels_v2.py build --filled <sheet>` rồi `score --out outputs/3.5b_v2/<run>`. v1 vẫn là kết quả chính.
+- 3d-0: index có `event_ids`, `event_id_at_end`, `frame_start/end` (bản dựng `data/real/events_v1/`); regression `scripts/regress_pipeline_events.py`. PBP: người tải theo `scripts/fetch_pbp.md` vào `data/external/pbp/`.
 
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).
