@@ -137,3 +137,21 @@ sequence_queue_35b_B0:
   progress_csv: runs/stage35b_B0_progress.csv
   timing_file: runs/stage35a_timing.json   # not used (fixed plan)
   plan_file: runs/stage35b_B0_plan.json
+
+# Phase 3.5b B1 (02/12/2026, after 'DUYỆT B0'): lstm RAW for the exploratory table of the hand-label evaluation
+# (docs/eval_preregistration.md, Sửa đổi 2 point 7). Same plan as M6 (h64, cap 40, patience 5), same exclusion
+# list (602 ids), same seeds; only the variant differs. Not a registered model.
+sequence_queue_35b_B0_raw:
+  models: [lstm]
+  variants: [raw]
+  fixed_plan:
+    raw: {hidden: 64, epochs: 40}
+  reason: >-
+    3.5b B1, 2026-12-02: exploratory lstm raw retrained with the B0 exclusion list, plan identical to M6
+    (sequence_queue_35b_B0) except the variant. Chosen by the reviewer before any hand-label prediction.
+  require_clean_git: true
+  budget_seconds: 300
+  out: runs/stage35b_B0_raw
+  progress_csv: runs/stage35b_B0_raw_progress.csv
+  timing_file: runs/stage35a_timing.json   # not used (fixed plan)
+  plan_file: runs/stage35b_B0_raw_plan.json

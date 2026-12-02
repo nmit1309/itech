@@ -14,7 +14,7 @@ Quy tắc 3.5b: không dùng nhãn tay để chọn ngưỡng, đặc trưng, ep
 
 6. **Mục 1 đã xử lý ở B0** (DUYỆT 3.5b-0): danh sách loại thêm `annotated_sources.stage2_sheet_labeled`, M1–M6 huấn luyện lại (`c26daed`), xem `reports/3.5b-B0/b0_check.md`.
 7. **Hạn chế: shot clock.** Gói `stage3_input` của nhóm đánh dấu `shot_clock_start/end/used/off` là không đáng tin. Không model nào trong M1–M6 dùng các cột này: đặc trưng tính từ quỹ đạo (`features.yaml`), M2 chỉ dùng T, luật weak 3.4c (M3) không đọc clock, `RealPossessionDataset` không đọc `meta`, `context=None`. **Nhưng** pipeline JSON cắt possession bằng shot clock thô của JSON (lọc trung vị, `configs/possession.yaml`), nên ranh giới possession, T và mọi đặc trưng phụ thuộc gián tiếp vào shot clock. Ghi vào mục Hạn chế của bài; không sửa.
-8. **Gói `stage3_input` làm rơi một possession:** `train_labeled.csv` (267) + `unclear_possessions.csv` (32) = 299, thiếu `0021500494_0172`. Trong file raw, nhãn của dòng này đọc ra đúng `unclear` (không có khoảng trắng). Nguồn nhãn tay vẫn là file raw A1, không phải hai file này.
+8. **Gói `stage3_input` làm rơi một possession:** `train_labeled.csv` (267) + `unclear_possessions.csv` (32) = 299, thiếu `0021500494_0172` (nhãn raw `unclear`, không có khoảng trắng). Nguyên nhân chưa rõ, đã hỏi nhóm. Nguồn nhãn tay vẫn là file raw A1, không phải hai file này.
 
 ## Phần D (chỉ làm sau khi Phần B đã đóng băng dự đoán)
 
