@@ -121,3 +121,40 @@ Lý do: nếu Fleiss < 0,6, nhóm vẫn có thể cần xem model khớp nhãn t
    - (1) Chỉ trận val/test: E-main có 0 possession ở trận test. Chỉ còn tập con 2 trận val (0021500490, 0021500492), báo n.
    - (2) Loại bất đồng: không áp dụng được với một người gán. Không thay bằng phân tích nào khác ở đây.
 9. **Giữ nguyên:** chỉ số chính, chỉ số phụ (trừ điểm 5), CI bootstrap 2000 lần theo possession và theo trận, seed bootstrap trong `configs/eval_manual.yaml`, mục 7.
+
+### Sửa đổi 3 (03/12/2026): hai người gán chia đôi rồi rà chéo
+
+*Viết sau khi thấy kết quả 3.5b; không thay đổi bất kỳ dự đoán hay metric nào đã khóa.* Lúc viết đã thấy: toàn bộ `reports/3.5b_report.md` (metric trên nhãn người của M1–M6, khám phá và tham khảo), và các bảng khám phá 3.5c (`scripts/analysis_35c.py`, tính từ 23 file dự đoán đã khóa).
+
+1. **Thông tin mới về quy trình gán** (nhóm xác nhận 03/12/2026). Bảng 300 dòng (`labeling_sheet_clean_v2-1.csv`, sha256 `4ce5814c…e467d489`) được gán như sau:
+   - Người A gán dòng 1–150, người B gán dòng 151–300 (theo `row_order`).
+   - Sau đó mỗi người xem lại nửa của người kia.
+   - Bảng nộp là bản cuối sau rà chéo. Không còn nhãn riêng của từng người trước khi rà.
+
+   Vì vậy giả định "một người gán" của Sửa đổi 2 là sai.
+2. **Cờ:** `single_annotator=true` đổi thành **`annotation=split_with_cross_review`**.
+   - Không possession nào có hai nhãn độc lập, nên **không tính được kappa** giữa A và B.
+   - Các file đã khóa của 3.5b (`outputs/3.5b/preds/`, `outputs/3.5b/metrics/`) giữ nguyên byte và giữ cờ cũ, vì sửa chúng sẽ đổi hash. Mọi output mới mang cờ mới.
+   - Tùy chọn `--single-annotator` của `scripts/evaluate_stage2_single.py` giữ tên để chạy lại được trên dự đoán đã khóa.
+3. **Đổi tên tập con.** Id và hash trong `configs/eval_sets_3.5b.yaml` không đổi; khóa YAML giữ tên cũ để hash còn khớp.
+   - E-careful → **E-annA** (dòng 1–150, người A gán, B rà).
+   - E-fast → **E-annB** (dòng 151–300, người B gán, A rà).
+4. **Diễn giải A4** (`reports/3.5b-0_report.md`): mọi diễn giải "neo nhãn theo thứ tự" hay "mệt mỏi ở nửa sau" đổi thành **"khác biệt giữa hai người gán"**.
+   - OR 2,03 (CI Wald 1,10–3,73, p 0,022) giữ nguyên số.
+   - Hai nửa khác nhau cả về người gán lẫn vị trí dòng, nên không tách được hai giải thích.
+   - Việc cả hai người thấy `suggested_tactic` vẫn đúng: baseline `suggested_tactic` vẫn bị thổi phồng.
+5. **Tạm thời:** mọi kết quả trên bộ nhãn này vẫn là "tạm thời" cho tới khi có nhãn gói mù 60 pha (`data/annotations/blind_pack_v1/`) do **một người ngoài A và B** gán.
+   - Kappa tính giữa người đó và bảng nộp (bản sau rà chéo).
+   - Ngưỡng 0,6 và hệ quả "khám phá" của Sửa đổi 2 điểm 4 giữ nguyên.
+   - Gói mù giữ nguyên (cùng 60 pha, cùng sheet). Chỉ thêm vào `HUONG_DAN.md` dòng "người gán không được là A hoặc B".
+6. **Phân tích độ nhạy "làm sạch nhãn" (v2), đăng ký trước khi có nhãn v2:**
+   - **Chọn pha** bằng tiêu chí mô tả `ball_x_start > 70` và `duration_sec < 6,5` trên bảng raw. Có 36 dòng: 19 ở nửa A (17 `unclear`), 17 ở nửa B (0 `unclear`, 13 `isolation`).
+   - Tiêu chí chỉ dùng để chọn pha cần xem lại. Không dùng làm nhãn, không đưa vào model.
+   - **Gán lại:** A và B gán lại 36 pha trong cùng một buổi, trên gói `data/annotations/review_v2/` (id mới, hình quỹ đạo, thời lượng; không nhãn cũ, không gợi ý, không dự đoán). Quy tắc: putback / bóng bật bảng / bóng chết / ném phạt / ném biên → `unclear`; còn lại gán theo hành động tạo cú dứt điểm.
+   - **`labels_v2`** = v1 thay 36 dòng này. Ghi log từng thay đổi.
+   - **Tính lại** trên E-main-v2, E-annA-v2, E-annB-v2 từ 23 file dự đoán đã khóa; không gọi model. Tập v2 = possession khớp pipeline có nhãn v2 thuộc 4 lớp.
+   - Báo đủ chỉ số như E-main, nêu riêng F1 isolation và M4 − M3 (bootstrap ghép cặp theo trận).
+   - **v1 vẫn là kết quả chính.**
+   - Chỉ 11/36 pha khớp pipeline (7 trong E-main: 1 ở E-annA, 6 ở E-annB), nên v2 chỉ có thể đổi tối đa 11 dòng của tập đánh giá.
+7. **3.5c** (tách `ambiguous`, khoảng cách all21 − noncircular7 theo nửa bảng, đảo hạng giữa test weak và nhãn người) là **khám phá, thiết kế sau khi thấy kết quả 3.5b**. Không thay kết quả đăng ký nào.
+8. **Giữ nguyên:** mục 1–7, Sửa đổi 1, Sửa đổi 2 (trừ điểm 4 về cờ và kappa, và tên tập con ở điểm 1).
