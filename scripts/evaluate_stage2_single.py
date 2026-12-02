@@ -270,6 +270,7 @@ def cmd_score(cfg, args) -> int:
     if out.exists():
         print(f"NOT SCORED: {out} exists")
         return 2
+    commit = wb.require_clean_tree()   # recorded before any output is written
     manifest, frames = load_frozen(cfg)
     if sha256(ROOT / cfg["labels_file"]) != cfg["labels_sha256"]:
         print("NOT SCORED: labels file sha256 differs from the config")
@@ -359,7 +360,7 @@ def cmd_score(cfg, args) -> int:
     conf = [{"single_annotator": True, **{k: r[k] for k in ("model", "seed", "subset", "scheme", "confusion") if k in r}}
             for r in rows]
     (out / "confusion.json").write_text(json.dumps(conf, ensure_ascii=False, indent=1), encoding="utf-8")
-    info = {"single_annotator": True, "flag": me.SINGLE_ANNOTATOR_BANNER, "git_commit": wb.git_state(),
+    info = {"single_annotator": True, "flag": me.SINGLE_ANNOTATOR_BANNER, "git_commit": commit,
             "preds_manifest_sha256": sha256(ROOT / cfg["preds_dir"] / MANIFEST), "labels_sha256": cfg["labels_sha256"],
             "subset_n": {k: int(v.sum()) for k, v in masks.items()},
             "subset_n_games": {k: int(len(np.unique(games[v]))) for k, v in masks.items()},
