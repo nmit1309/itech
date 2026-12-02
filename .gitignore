@@ -39,3 +39,6 @@ runs/
 Thumbs.db
 # Real data (Phase 3.4b)
 data/real/
+
+# Hand labels, notes and blind-pack key (3.5b-0): never in git; sha256 in configs/annotations_manifest_3.5b.yaml
+data/annotations/

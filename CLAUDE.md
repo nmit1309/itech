@@ -122,6 +122,7 @@ pytest -q
 | 3.4d | Rerun parent notebooks "Giai đoạn 1/2" on copies, compare with JSON pipeline (measurement only) | ✅ Complete (đã duyệt) |
 | 3.5a | Label-free baselines on weak labels (WEAK-LABEL ONLY): tabular C4/C5, team check, tactics reference, lstm queue | ✅ Complete, chờ duyệt |
 | 3.5b-prep | Preregistration, convergence queue, manual-label evaluator (no hand label) | ✅ Complete (rerun khớp 62/62, queue 3/3), chờ duyệt |
+| 3.5b-0 | Import + audit of Stage 2 hand labels (one annotator), blind pack 60, proposed eval sets (no model run) | ✅ Complete, CỔNG A chờ "DUYỆT 3.5b-0" |
 | 3.5b | Training & comparison on hand labels, error analysis | ⏳ Pending (bị chặn, xem Current Status) |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
@@ -209,6 +210,13 @@ Chi tiết: `docs/stage3_progress.md` mục 3.5b-prep. Không đọc, tạo hay 
   - `tabular --require-clean` → `runs/weak_baselines_35b_rerun`: 60 run, `git_commit.txt` đều là `d786e7c`, không "-dirty"; mỗi run có đúng một `test_metrics.json`, có `model.pkl`, `fit_ids.json`, `run_info.json` (`exclude_annotated: true`). `compare` với 3.5a: 62/62 dòng khớp mọi trường, "xác nhận tái lập, không có thông tin mới". Run dạng bảng 3.5a giờ đã truy vết được về `d786e7c`.
   - Queue `sequence_queue_35b` → `runs/stage35b_convergence`: 3/3 job xong, commit `d786e7c`, đều **dừng sớm** do patience 5, không chạm trần 40. s42: best 13/18 epoch; s43: 23/28; s44: 23/28. Best val_macro_f1_shuffled 0,6047±0,0164; test macro-F1 0,5734±0,0232 (WEAK-LABEL ONLY, chỉ chẩn đoán). Có `best.pt` và `fit_ids.json` cho evaluator.
   - s42 e40 trùng hệt s42 e20 của 3.5a (cùng dừng ở epoch 18, best 13, test 0,5611): huấn luyện tất định, và test của mô hình này đã đọc lần thứ hai. s43/s44 có best 23 > 20, tức trần 20 epoch ở 3.5a đã cắt sớm hai seed này.
+
+## Phase 3.5b-0: nhãn tay bảng Stage 2 (CỔNG A, chờ duyệt)
+Chi tiết: `reports/3.5b-0_report.md`. Không chạy model hay evaluator. `data/annotations/` gitignore (raw chỉ đọc, sha256 ở `configs/annotations_manifest_3.5b.yaml`).
+- Nhập: `python scripts/import_annotations.py --stage2 data/annotations/raw/labeling_sheet_clean_v2-1.csv`; kiểm định: `python scripts/audit_stage2_labels.py`; gói mù: `python scripts/export_blind_pack.py` (chỉ phát `data/annotations/blind_pack_v1/`); kappa: `python scripts/blind_agreement.py --filled <sheet>`.
+- **Bảng đã gán là mẫu 300 KHÁC bảng 3.4d** (trùng 101 id); id vẫn đúng possession Stage 1 của 3.4d (39 cột khớp 300/300). Hàm khớp 3.4d cho **229/300** (không phải 205). Trận `0021500503` không có trong pipeline (33 dòng).
+- **148/229 possession khớp nằm trong train (116) / val (32) của mọi model M1–M6**, vì `exclude_annotated` lấy bảng cũ. Không possession nào ở trận test. Chỉ E-unseen (n=78) qua `check_not_in_training`.
+- Một người gán: nửa sau đồng ý gợi ý nhiều hơn (OR điều chỉnh 2,03, p 0,022), unclear 32 vs 1, ghi chú 109 vs 0. Bản đăng ký trước (Fleiss ≥ 0,6, P2 ẩn gợi ý, `other`) chặn Phần B: cần "Sửa đổi 2" viết sau khi đã thấy nhãn.
 
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).

@@ -1,0 +1,28 @@
+# Phase 3.5b-0 provenance of hand-label files
+phase: 3.5b-0
+note: data/annotations/ is gitignored; these hashes tie reports to the private files
+raw:
+  file: data/annotations/raw/labeling_sheet_clean_v2-1.csv
+  sha256: 4ce5814cb114b7218b15bb9e00416082fde6f3c7c9911755ca2f7cf7e467d489
+  read_only: true
+cleaned:
+  file: data/annotations/stage2_labels_v1.parquet
+  sha256: de3be63abfb0bd466b82ccdeacff42c94ec36e74f5ef8261e520381c764f70d5
+  script: scripts/import_annotations.py --stage2
+audit:
+  file: data/annotations/audit_v1/stage2_audit_v1.parquet
+  sha256: 9996e5c863f674bfb23b54ee29a6d7350740c4340688cca4205c26092ab4e2b1
+  script: scripts/audit_stage2_labels.py
+  seed: 20261202
+  n_perm: 20000
+blind_pack:
+  dir: data/annotations/blind_pack_v1
+  key: data/annotations/blind_key/blind_key_v1.csv
+  script: scripts/export_blind_pack.py
+  seed: 35050
+  sheet_sha256: 1e4fd9600298e4387adf36ae14ee0ce91ed7692b0316accc5c01c16b26223b13
+  key_sha256: fb1bd46f4813f561056b1f081ef2f5e36baec17171a360233523698945754c9f
+match_table:
+  file: runs/stage12_rerun/compare/stage1_vs_pipeline_matches.csv
+  sha256: 063072bd49449f2d0b5c0c3566f720ce818cbdf76ac1a1096b23767f3d135a6a
+  min_iou: 0.5

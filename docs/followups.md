@@ -1,0 +1,11 @@
+# Việc muốn sửa nhưng KHÔNG làm (do đã thấy nhãn tay)
+
+Quy tắc 3.5b: không dùng nhãn tay để chọn ngưỡng, đặc trưng, epoch, seed, model; không sửa weak labeler hay detector screen dựa trên nhãn tay. Mỗi mục dưới đây chỉ ghi lại, chờ nhóm quyết định. Mục nào được làm phải tạo tập đánh giá mới hoặc ghi "Sửa đổi" trong `docs/eval_preregistration.md`.
+
+## Ghi ngày 02/12/2026 (3.5b-0)
+
+1. **Danh sách loại possession gán tay trỏ tới bảng Stage 2 cũ.** `configs/weak_baseline.yaml` → `annotated_sources.stage2_sheet` = `runs/stage12_rerun/stage2_work/stage2_output/labeling_sheet.csv` (mẫu 300 do 3.4d chạy lại), không phải bảng nhóm đã gán (`labeling_sheet_clean_v2-1.csv`, mẫu 300 khác, trùng 101 id). Hậu quả: 148/229 possession đã gán và khớp pipeline nằm trong train (116) hoặc val (32) của mọi model M1–M6. Sửa danh sách thì phải huấn luyện lại toàn bộ model, tức là quyết định của nhóm (đọc test lần nữa, xem `reports/test_reads_log.md`).
+2. **Trận `0021500503` không có trong 60 trận của pipeline** (không ở `docs/real_games_manifest.csv`, cũng không ở danh sách bị loại). 33 dòng gán tay của trận này không khớp được. Thêm trận vào pipeline là việc của 3.4b/3.4c, không làm ở đây.
+3. **Bộ gắn thẻ ghi chú (A6) bắt thiếu lỗi cắt possession.** Các ghi chú như "bóng gần như đứng yên", "bóng bắt đầu cách rổ ~14 ft", "không thấy hành động kết thúc" không khớp từ khóa nào. Không mở rộng từ khóa sau khi đã xem kết quả; nếu cần, gắn thẻ tay toàn bộ 109 ghi chú.
+4. **Detector screen của Stage 2** (`n_screens` cũ, `n_screens_new`): chỉ báo cáo bảng chéo ở `reports/3.5b-0/tables.md`, không chỉnh.
+5. **Gói mù phân bố trận không đều** (4–10 pha/trận) vì phân tầng theo nhãn trước, trận sau. Không chọn lại sau khi đã xuất.

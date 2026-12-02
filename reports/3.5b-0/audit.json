@@ -1,0 +1,119 @@
+{
+  "A2": {
+    "matched": 229,
+    "unmatched": 71,
+    "reasons": {
+      "matched": 229,
+      "game_not_in_pipeline_comparison": 33,
+      "no_overlapping_pipeline_possession": 29,
+      "low_iou_other": 6,
+      "low_iou_dead_ball_gt50pct": 3
+    },
+    "many_to_one_pipe_ids": [],
+    "one_to_many": "structurally impossible: pipeline possessions are disjoint in time, so at most one can reach IoU > 0.5 with a Stage 1 possession; the 3.4d table keeps one best match per row",
+    "previous_3.4d_figure": "205/300 was measured on runs/stage12_rerun/.../labeling_sheet.csv, a different 300-row sample; overlap with this table is 101 possession ids",
+    "iou_matched_median": 0.997093023255814
+  },
+  "A3": {
+    "split_seed": 42,
+    "games_per_split": {
+      "train": 42,
+      "val": 9,
+      "test": 9
+    },
+    "registered_runs_checked": [
+      "M1_majority_s42",
+      "M1_majority_s43",
+      "M1_majority_s44",
+      "M2_xgboost_T_only_s42",
+      "M2_xgboost_T_only_s43",
+      "M2_xgboost_T_only_s44",
+      "M4_xgboost_all21_s42",
+      "M4_xgboost_all21_s43",
+      "M4_xgboost_all21_s44",
+      "M5_xgboost_noncircular7_s42",
+      "M5_xgboost_noncircular7_s43",
+      "M5_xgboost_noncircular7_s44",
+      "M6_lstm_resample32_h64_e40_s42",
+      "M6_lstm_resample32_h64_e40_s43",
+      "M6_lstm_resample32_h64_e40_s44"
+    ],
+    "fit_status_identical_across_runs": true,
+    "matched_by_fit_status": {
+      "train": 116,
+      "excluded": 81,
+      "val": 32
+    },
+    "matched_in_test_split_games": 0,
+    "excluded_because_in_old_stage2_sheet": 80,
+    "excluded_because_in_34c_pack": 1,
+    "exclusion_list_source": "runs/stage12_rerun/stage2_work/stage2_output/labeling_sheet.csv",
+    "exclusion_list_sha256": "0e5a378a2c3cff91622feb56f3b7d151e85d3b23b837834898099bf2e8c45848"
+  },
+  "A4": {
+    "fisher_agreement_halves": {
+      "odds_ratio": 1.8289241622574957,
+      "p_two_sided": 0.04127401261541562
+    },
+    "fisher_unclear_halves": {
+      "odds_ratio": 0.024748322147651006,
+      "p_two_sided": 1.382459947470772e-09
+    },
+    "chi2_composition_suggested": 0.6715423156363538,
+    "chi2_composition_review": 0.5402913746074199,
+    "logistic_agree_adjusted": {
+      "n": 267,
+      "covariates": [
+        "intercept",
+        "suggested=isolation",
+        "suggested=motion_offense",
+        "suggested=pick_and_roll",
+        "needs_manual_review",
+        "second_half"
+      ],
+      "or_second_half": 2.028707646465457,
+      "or_ci95_wald": [
+        1.1028110638378263,
+        3.731967197087026
+      ],
+      "p_wald": 0.02292499399382517,
+      "lr_stat": 5.2488471237072645,
+      "p_lr": 0.021961316854168817
+    },
+    "perm_agree_stratified": {
+      "n": 267,
+      "observed_diff": 0.10692753952906386,
+      "p_two_sided": 0.03894805259737013,
+      "n_perm": 20000,
+      "n_strata": 8
+    },
+    "perm_unclear_stratified": {
+      "n": 300,
+      "observed_diff": -0.2066666666666667,
+      "p_two_sided": 4.999750012499375e-05,
+      "n_perm": 20000,
+      "n_strata": 8
+    },
+    "note_on_order": "row_order is the order of the raw file; whether it equals labeling order is not recorded"
+  },
+  "A6": {
+    "rows_with_note": 109,
+    "rows_with_any_tag": 63,
+    "n_screens_differs_from_new": 94,
+    "patterns": {
+      "possession_cut_error": "cat sai|bong chet|putback|bat bang|bat dau (?:sat|ngay duoi) ro|loi tracking|cat possession|possession bi cat|xac dinh doi tan cong",
+      "free_throw": "\\[nem phat\\]",
+      "inbound": "\\[nem bien\\]",
+      "two_phase": "\\[2 giai doan\\]",
+      "early_offense": "early offense|phong thu (?:da )?(?:ve|set)|hang thu (?:da )?(?:ve|set)|hau ve da ve",
+      "player_id_error": "cung id|loi id",
+      "screen_false_positive": "bao nham|chan khong dung",
+      "screen_missed": "bo sot",
+      "handler_misassign": "gan thieu|n_handlers=1 nhung",
+      "pick_and_pop": "pick.and.pop",
+      "handoff": "handoff",
+      "post_up": "post.up",
+      "low_confidence": "do tin thap|nho duyet|chua ro"
+    }
+  }
+}
