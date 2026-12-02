@@ -7,3 +7,5 @@ Các lần đọc test trên nhãn weak trước 3.5b (lstm raw s42 hai lần �
 | Ngày | Phase | Model / seed | Tập | Lần thứ | Lý do / ghi chú |
 |---|---|---|---|---|---|
 | 02/12/2026 | 3.5b-0 | (không có) | — | 0 | Phần A: chỉ nhập và kiểm định nhãn tay. Không nạp model, checkpoint hay `model.pkl`; không gọi evaluator. Chỉ đọc `fit_ids.json` của 15 run đã đăng ký để biết possession nào nằm trong train/val. |
+| 02/12/2026 | 3.5b B0 | M1, M2, M4, M5 (C5) × s42/43/44, kèm cả plan dạng bảng (logreg, circular14, T-only logreg, control nhãn xáo; C4 và C5) | test nhãn weak (1763 possession C5, cùng tập với 3.5b-prep) | 1 (model mới) | Huấn luyện lại với danh sách loại = gói 3.4c ∪ bảng Stage 2 3.4d ∪ bảng đã gán (602 id). `runs/weak_baselines_35b_B0`, commit `c26daed`. Mỗi run đọc test một lần. Không phải chọn cấu hình. |
+| 02/12/2026 | 3.5b B0 | M6 lstm resample32 h64 e40 × s42/43/44 | test nhãn weak | 1 (model mới) | Queue `sequence_queue_35b_B0` → `runs/stage35b_B0_convergence`, commit `c26daed`, plan giống `sequence_queue_35b`. Cả 3 dừng sớm (best 10/27/25). |
