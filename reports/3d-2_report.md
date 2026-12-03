@@ -194,7 +194,7 @@ Không phép so sánh nào khác đạt quy tắc. So sánh hiệp 4 + hiệp ph
 ## 7. Hạn chế
 
 - **Chỉ mô tả.** Không đánh giá điểm số hay kết quả possession, và không nói chiến thuật nào tốt hơn. Đây là tần suất nhãn của model theo bối cảnh, không phải quan hệ nhân quả.
-- **Nhãn từ model** có macro-F1 0,49 trên nhãn người (3.5b, tạm thời). Khác biệt có thể bị kéo nhỏ lại hoặc méo đi. Ma trận nhầm lẫn ở mục 5 cho thấy tỉ lệ tuyệt đối lệch tới hàng chục điểm %, đặc biệt là pick_and_roll bị gán thừa.
+- **Nhãn từ model** có macro-F1 0,49 trên nhãn người (3.5b, tạm thời). Khác biệt có thể bị kéo nhỏ lại hoặc méo đi. Ma trận nhầm lẫn ở mục 5 cho thấy tỉ lệ tuyệt đối lệch tới hàng chục điểm %, đặc biệt là pick_and_roll bị gán thừa (chỉ báo: precision pick_and_roll của M4 trên E-main là 0,383; xem mục bổ sung 1d).
 - **Liên hệ gián tiếp với độ dài run.** Độ dài run không phải đặc trưng nhưng tương quan với `ball_path_length`. Nếu possession cuối hiệp ngắn hơn, một phần hiệu ở C1 có thể đến từ độ dài thay vì từ kiểu chơi.
 - **Dữ liệu:** 60 trận của một mùa (2015-16), mỗi đội top 8 chỉ khoảng 4 trận.
 - **PBP thuộc NBA.com** (dùng phi thương mại). PBP chỉ dùng cho tầng B và cổng B1–B3. Tầng B không qua cổng nên không được báo.
@@ -335,13 +335,22 @@ Nguồn: `reports/3d2/supplement/global_shares.csv`, `weak_by_forced.csv`.
 | motion_offense | 32,7 | 29,9 | 34,9 | 38,8 | 28,1 |
 | fast_break | 11,5 | 12,6 | 7,6 | 24,4 | 18,1 |
 
+**Mẫu số** (sửa ở v1.0.1; số dẫn xuất ở `reports/derived_numbers.json`, từ `weak_by_forced.csv`):
+- Nhãn weak 52,3% = 3478 / 6650: chỉ tính run luật có nhãn 4 lớp, bỏ 5439 run `ambiguous`.
+- OOF argmax 42,8% = 5173 / 12089: tính mọi run, kể cả run `ambiguous`.
+- Hai mẫu số khác nhau, nên không so trực tiếp hai tỉ lệ này. Trên **đúng 6650 run luật có nhãn**, OOF ép chọn pick_and_roll ở 2776 run, tức **41,7%**.
+
 **Về cột nhãn người E-main:**
-- Phân bố E-main là do **lấy mẫu phân tầng** theo nhãn gợi ý, không phải tần suất thật.
+- Phân bố E-main là do **lấy mẫu phân tầng** theo nhãn gợi ý, không phải tần suất thật. **Vì vậy không dùng 18,1% để kết luận model gán thừa pick_and_roll.** Con số này không ước lượng tỉ lệ pick_and_roll trên 12089 run.
 - Cột này lấy từ tổng hàng và tổng cột của ma trận đã khóa (E-main trừ gói mù), không đọc lại nhãn.
 
-**Mức gán pick_and_roll thừa bắt nguồn từ luật weak, model không khuếch đại:**
-- Trên các run luật có nhãn 4 lớp, luật weak cho pick_and_roll 52,3%, cao hơn OOF (42,8%).
-- Model học từ chính nhãn này, nên mang theo thiên lệch đó.
+**Chỉ báo gán thừa: precision pick_and_roll của M4 trên E-main** (`reports/3.5b/metrics/metrics.csv`, 4 lớp, n = 217, đã khóa ở 3.5b):
+- Precision là 0,377 / 0,381 / 0,391 theo ba seed, trung bình 0,383. Nghĩa là chỉ khoảng 38,3% số pha model gán pick_and_roll được người gán là pick_and_roll (với seed đầu tiên, model dự đoán pick_and_roll ở 61 pha).
+- **Hạn chế:** precision phụ thuộc tỉ lệ lớp trong mẫu. E-main được rút theo nhãn gợi ý, nên đây chỉ là chỉ báo, không phải mức gán thừa của toàn tập.
+
+**So với luật weak trên cùng mẫu số, model không khuếch đại:**
+- Trên 6650 run luật có nhãn, luật weak cho pick_and_roll 52,3%, OOF cho 41,7%.
+- Model học từ chính nhãn này. Phần pick_and_roll sai mà precision cho thấy có thể một phần đến từ luật.
 
 **Phần thêm của model nằm ở run luật không kích hoạt** (bảng chéo nhãn weak × ép chọn):
 - Trong 5173 run model gán pick_and_roll, 2397 run (46,3%) có nhãn weak `ambiguous`.

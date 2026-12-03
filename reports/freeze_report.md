@@ -38,14 +38,16 @@ Phần này chỉ đọc output đã khóa của 3d-2. Không tính lại 8 phé
 | K4 motion_offense (5 đội) | 0,630 [0,14; 0,88] |
 | K1 fast_break, K5 isolation (mỗi kỳ vọng 3 đội) | không đủ để diễn giải |
 
-### 1d. Mức gán pick_and_roll thừa đến từ đâu
-| Nguồn | pick_and_roll |
-|---|---|
-| Nhãn weak (run luật có nhãn 4 lớp) | 52,3% |
-| OOF ép chọn | 42,8% |
-| Nhãn người E-main (mẫu phân tầng) | 18,1% |
+### 1d. Mức gán pick_and_roll (sửa ở v1.0.1)
+| Nguồn | pick_and_roll | Mẫu số |
+|---|---|---|
+| Nhãn weak | 52,3% | 6650 run luật có nhãn 4 lớp |
+| OOF ép chọn | 42,8% | 12089 run (mọi run) |
+| OOF ép chọn, trên đúng tập luật có nhãn | 41,7% | 6650 |
+| Nhãn người E-main (mẫu phân tầng, **không dùng để kết luận gán thừa**) | 18,1% | 160 |
 
-- Thiên lệch này **đến từ luật weak**, không phải do model khuếch đại.
+- **Chỉ báo gán thừa:** precision pick_and_roll của M4 trên E-main là 0,383 (trung bình 3 seed). Chỉ báo này phụ thuộc mẫu phân tầng.
+- **Trên cùng mẫu số**, model (41,7%) không vượt luật weak (52,3%).
 - Ngoài ra, 46,3% số run model gán pick_and_roll có nhãn weak `ambiguous`.
 
 ### 1e. C1 khi bỏ run bị cắt vì hết giờ hiệp (khám phá)
@@ -105,3 +107,16 @@ Nguồn: `reports/blind_pack/overlap.json`. Tạo bằng `python scripts/kappa_b
 | Trùng bảng 300 đã gán / bảng 300 của 3.4d | | 60/60 / 20/60 |
 | Script khi có nhãn | `python scripts/eval_review_v2.py --filled <sheet> --out outputs/3.5b_v2/<run>`: build v2 rồi chấm từ 23 file dự đoán đã khóa, chỉ là độ nhạy | `python scripts/kappa_blind.py kappa --filled <sheet> --out outputs/blind/<run>`: "kappa so với nhãn đồng thuận sau rà chéo", 5 lớp và 4 lớp (bỏ cặp có unclear), CI bootstrap theo pha, ma trận nhầm lẫn |
 | Test (nhãn giả) | `tests/test_blind_v2_scripts.py` | `tests/test_blind_v2_scripts.py` |
+
+## 5. v1.0.1-results (sau "Duyệt freeze v1.0")
+
+Không số nào của sổ v1.0 đổi. Cả 1234 dòng cũ còn nguyên id, giá trị, nguồn và ô; chỉ cột commit được làm mới (D25). Sổ v1.0.1 thêm dòng mới cho các số mới; số dòng nằm trong `reports/check_numbers_result_v1.0.1.json`; `reports/check_numbers_result.json` giữ nguyên là kết quả của v1.0.
+
+- **D22 đã duyệt:** 8 báo cáo cũ không đóng băng. Đầu mỗi file có banner "Báo cáo lịch sử, số chính thức ở numbers_registry.csv (v1.0-results)".
+- **Danh sách loại:** `data/splits/excluded_ids_602.csv` chỉ chứa id; sha256 `076665ec…` ở file `.sha256` và trong config. Code huấn luyện chỉ đọc file này. Test `tests/test_excluded_ids.py` xác nhận file trùng với danh sách dựng từ nguồn thô và trùng cờ `excluded_from_fit` của OOF đã khóa (D27).
+- **Mục 1d** đã viết lại theo mẫu số đúng và precision của M4 (D26; bảng ở mục 1d phía trên).
+- **`reproduce.sh`:** mọi target chỉ ghi vào `repro/<target>/<thời điểm>/` hoặc bản clone tạm trong đó, và in KHỚP/LỆCH so với bản khóa. `manual_models_35b` chỉ huấn luyện, trong bản clone không có nhãn tay (D28).
+- **Lần nối lại (mục B):** không tìm thấy thư mục `outputs/3d0/repro_20261203`, nên chưa so (D29). Run 2 đã khóa vẫn trùng sha256 toàn bộ file. Khi có thư mục: `python scripts/compare_join_run2.py <thư mục>`.
+- **Manifest gói mù (mục E):** đã ở `data/annotations/blind_key/` từ 3.5b-0, không nằm trong gói phát. Có test chặn file lạ trong gói (D29).
+- **Không công khai trước khi có kappa:** `reports/3.5b-0/tables.md` (README; `export-ignore` trong `.gitattributes`).
+- **Tag:** `v1.0.1-results`.

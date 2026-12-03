@@ -1,3 +1,5 @@
+> **Báo cáo lịch sử, số chính thức ở numbers_registry.csv (v1.0-results).**
+
 # Báo cáo 3d-0: nối play-by-play (chưa phân tích chiến thuật)
 
 Trạng thái: **2a, 2b, 2c xong. Lần nối 1: CỔNG KHÔNG ĐẠT** (G1 38,9%, G3 2,78%; G2 60/60). **Lần nối 2 (Sửa đổi 2, khám phá): CỔNG VẪN KHÔNG ĐẠT** (G1 84,07% < 90%; G2 60/60 và G3 0,25% đạt). Dừng ở đây, không làm 3d-1. Không ghép chiến thuật với kết quả, không tính hiệu quả theo chiến thuật, không làm dashboard.

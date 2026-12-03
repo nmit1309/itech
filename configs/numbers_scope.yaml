@@ -60,7 +60,7 @@ docs:
     sources: [reports/3.5b-0/audit.json, reports/3.5b-0/tables.md, reports/3.5b-B0/a6_coverage.md]
   reports/freeze_report.md:
     scope: strict
-    sources: [reports/check_numbers_result.json, reports/blind_pack/overlap.json,
+    sources: [reports/check_numbers_result.json, reports/check_numbers_result_v1.0.1.json, reports/blind_pack/overlap.json,
               reports/repro_check/fast_check_987cb91.txt, reports/3d2/supplement/*.csv,
               reports/3d2/supplement/supplement.json, reports/derived_numbers.json, reports/3d2/summary.json,
               reports/3d2/*.csv]

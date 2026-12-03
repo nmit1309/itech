@@ -1,3 +1,5 @@
+> **Báo cáo lịch sử, số chính thức ở numbers_registry.csv (v1.0-results).**
+
 # Báo cáo 3d-1: kiểm tra lệch chọn của phép nối PBP (KHÁM PHÁ, trên tập con có chọn lọc 10001/12089 run)
 
 **Trạng thái: 3d DỪNG tại đây (người duyệt quyết định, 03/12/2026).** Không viết prereg v1.4, không chạy mục 3.

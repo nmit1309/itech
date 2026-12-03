@@ -59,6 +59,33 @@ def derive() -> dict:
     for t in T4:
         out[f"d3d2_ambiguous_forced_{t}_pct"] = item(100 * x.loc["ambiguous", t] / x.loc["ambiguous"].sum(),
                                                      f"100 * [ambiguous, {t}] / row sum", [src])
+    # v1.0.1 (1d denominators): weak share is over the runs with a 4-class rule label, OOF share over all runs;
+    # the OOF share on exactly the rule-labeled runs is the like-for-like comparison
+    weak4 = x.drop(index="ambiguous")
+    out["d3d2_weak4_total"] = item(weak4.to_numpy().sum(), "sum of the crosstab without row ambiguous", [src])
+    out["d3d2_forced_total"] = item(x.to_numpy().sum(), "sum of the whole crosstab (all runs)", [src])
+    out["d3d2_oof_pnr_on_weak4_n"] = item(weak4["pick_and_roll"].sum(),
+                                          "column pick_and_roll without row ambiguous", [src])
+    out["d3d2_oof_pnr_on_weak4_pct"] = item(100 * weak4["pick_and_roll"].sum() / weak4.to_numpy().sum(),
+                                            "100 * pick_and_roll forced / runs with a 4-class rule label", [src])
+    out["d3d2_weak_pnr_n"] = item(weak4.loc["pick_and_roll"].sum(), "row pick_and_roll", [src])
+    # M4 precision for pick_and_roll on E-main (locked 3.5b metrics, 3 seeds; no hand label read here)
+    msrc = "reports/3.5b/metrics/metrics.csv"
+    met = pd.read_csv(ROOT / msrc)
+    m4 = met[(met["model"] == "M4_xgboost_all21") & (met["subset"] == "E-main") & (met["scheme"] == "4class")
+             & (met["group"] == "registered")]
+    if len(m4) != 3:
+        raise SystemExit(f"expected 3 M4 E-main rows in {msrc}, got {len(m4)}")
+    out["m4_emain_precision_pnr_mean"] = item(m4["precision_pick_and_roll"].mean(),
+                                              "mean over seeds 42/43/44 of precision_pick_and_roll, M4, E-main, 4class",
+                                              [msrc])
+    out["m4_emain_precision_pnr_pct"] = item(100 * m4["precision_pick_and_roll"].mean(),
+                                             "100 * m4_emain_precision_pnr_mean", [msrc])
+    out["m4_emain_pred_pnr_n_s42"] = item(
+        round(m4.iloc[0]["recall_pick_and_roll"] * m4.iloc[0]["support_pick_and_roll"]
+              / m4.iloc[0]["precision_pick_and_roll"]),
+        "predicted pick_and_roll on E-main, seed 42 = recall * support / precision", [msrc])
+
     # 3d-2 comparisons: n pairs stored as tuples
     src = "reports/3d2/comparisons.csv"
     c = pd.read_csv(ROOT / src)

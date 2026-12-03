@@ -48,6 +48,62 @@
       "reports/3d2/supplement/weak_by_forced.csv"
     ]
   },
+  "d3d2_weak4_total": {
+    "value": 6650.0,
+    "formula": "sum of the crosstab without row ambiguous",
+    "inputs": [
+      "reports/3d2/supplement/weak_by_forced.csv"
+    ]
+  },
+  "d3d2_forced_total": {
+    "value": 12089.0,
+    "formula": "sum of the whole crosstab (all runs)",
+    "inputs": [
+      "reports/3d2/supplement/weak_by_forced.csv"
+    ]
+  },
+  "d3d2_oof_pnr_on_weak4_n": {
+    "value": 2776.0,
+    "formula": "column pick_and_roll without row ambiguous",
+    "inputs": [
+      "reports/3d2/supplement/weak_by_forced.csv"
+    ]
+  },
+  "d3d2_oof_pnr_on_weak4_pct": {
+    "value": 41.744360902255636,
+    "formula": "100 * pick_and_roll forced / runs with a 4-class rule label",
+    "inputs": [
+      "reports/3d2/supplement/weak_by_forced.csv"
+    ]
+  },
+  "d3d2_weak_pnr_n": {
+    "value": 3478.0,
+    "formula": "row pick_and_roll",
+    "inputs": [
+      "reports/3d2/supplement/weak_by_forced.csv"
+    ]
+  },
+  "m4_emain_precision_pnr_mean": {
+    "value": 0.38287552042674994,
+    "formula": "mean over seeds 42/43/44 of precision_pick_and_roll, M4, E-main, 4class",
+    "inputs": [
+      "reports/3.5b/metrics/metrics.csv"
+    ]
+  },
+  "m4_emain_precision_pnr_pct": {
+    "value": 38.287552042674996,
+    "formula": "100 * m4_emain_precision_pnr_mean",
+    "inputs": [
+      "reports/3.5b/metrics/metrics.csv"
+    ]
+  },
+  "m4_emain_pred_pnr_n_s42": {
+    "value": 61.0,
+    "formula": "predicted pick_and_roll on E-main, seed 42 = recall * support / precision",
+    "inputs": [
+      "reports/3.5b/metrics/metrics.csv"
+    ]
+  },
   "d3d2_C1_n_i_x": {
     "value": 1218.0,
     "formula": "n_i[0] of C1",

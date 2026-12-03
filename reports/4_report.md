@@ -1,3 +1,5 @@
+> **Báo cáo lịch sử, số chính thức ở numbers_registry.csv (v1.0-results).**
+
 # Giai đoạn 4: Streamlit dashboard nhận diện chiến thuật (chỉ hiển thị, khám phá)
 
 Ngày 03/12/2026. Bối cảnh: 3d đã dừng (`reports/3d-1_report.md`, commit `745e08c`). Dashboard không có ước lượng nào về kết quả possession; chỉ hiển thị chiến thuật model M4 nhận diện, kèm xác suất.

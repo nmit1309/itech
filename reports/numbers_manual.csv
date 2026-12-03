@@ -126,3 +126,4 @@ reports/freeze_report.md,"18,1%",reports/3d2/supplement/global_shares.csv,row=0;
 reports/freeze_report.md,"+4,76",reports/3d2/supplement/c1_no_buzzer.csv,row=1;col=diff_a,100
 reports/freeze_report.md,"−7,65",reports/3d2/supplement/c1_no_buzzer.csv,row=2;col=diff_a,100
 reports/freeze_report.md,"0,486",reports/3d2/supplement/supplement.json,key=feature_loop.max_abs_spearman.shot_clock_start.spearman,1
+reports/3d-2_report.md,61,reports/derived_numbers.json,key=m4_emain_pred_pnr_n_s42.value,1

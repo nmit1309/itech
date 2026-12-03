@@ -40,6 +40,38 @@ def last_commit(rel: str) -> str:
     return h + ("-dirty" if dirty else "")
 
 
+def keep_registered(rows: List[dict]) -> List[dict]:
+    """
+    Append-only after v1.0-results: a (doc, printed) already in the registry keeps its row (id, value, source,
+    locator, scale, match); only the commit column is refreshed. New tokens get new ids after the largest existing
+    id number. Registered tokens that left their document are reported (check_numbers then fails on them).
+    """
+    if not REGISTRY.exists():
+        return rows
+    old = {(r["doc"], r["printed"]): r for r in nb.read_registry(REGISTRY)}
+    nxt = max((int(r["id"].rsplit("-", 1)[1]) for r in old.values()), default=0) + 1
+    out, new_ids = [], []
+    for r in rows:
+        prev = old.get((r["doc"], r["printed"]))
+        if prev is not None:
+            kept = {k: prev[k] for k in nb.REGISTRY_COLUMNS}
+            kept["commit"] = r["commit"] if r["source_file"] == prev["source_file"] else last_commit(prev["source_file"])
+            if (r["source_file"], r["locator"]) != (prev["source_file"], prev["locator"]):
+                print(f"KEPT REGISTERED SOURCE {prev['id']} {r['doc']} {r['printed']}: "
+                      f"{prev['source_file']} {prev['locator']} (auto now: {r['source_file']} {r['locator']})")
+            out.append(kept)
+        else:
+            r = {**r, "id": f"{Path(r['doc']).stem}-{nxt:04d}"}
+            nxt += 1
+            new_ids.append(f"{r['id']} {r['printed']}")
+            out.append(r)
+    gone = set(old) - {(r["doc"], r["printed"]) for r in rows}
+    for k in sorted(gone):
+        print(f"REGISTERED TOKEN NO LONGER IN DOC {old[k]['id']} {k[0]} {k[1]}")
+    print(f"{len(out) - len(new_ids)} registered rows kept, {len(new_ids)} new: {new_ids}")
+    return out
+
+
 def script_for(rel: str, scripts: Dict[str, str]) -> str:
     best = max((p for p in scripts if rel.startswith(p)), key=len, default=None)
     return scripts[best] if best else ""
@@ -190,6 +222,7 @@ def main() -> int:
     print(f"{len(rows)} rows, {len(missing)} tokens without a source, {len(ignore)} ignored")
     if missing and not args.allow_unmatched:
         return 1
+    rows = keep_registered(rows)
     nb.write_rows(REGISTRY, rows, nb.REGISTRY_COLUMNS)
     print(f"wrote {REGISTRY.relative_to(ROOT)}")
     return 0

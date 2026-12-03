@@ -1,3 +1,5 @@
+> **Báo cáo lịch sử, số chính thức ở numbers_registry.csv (v1.0-results).**
+
 # Nhật ký đọc test / chấm trên nhãn tay
 
 Sai lệch quy trình (vượt thời gian, chạy nền, stash, chấm lại metric) ghi ở `reports/deviations.md`.
