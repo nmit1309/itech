@@ -1,0 +1,134 @@
+# 3d-2 preregistration: tactic USAGE by game context. DESCRIPTIVE. No PPP, no points, no possession outcome,
+# no eFG%, no turnover rate. No new possession <-> PBP event join (join_run2 is read only as a CHECK in gate B2).
+# D18 (reports/deviations.md, commit e728d60): designed AFTER the 3d-0 gate results (G1 84.07% < 90%, join 3
+# validation 17.89%) and the 3d-1 selection check (isolation -7.29 pp), BEFORE any tactic distribution by context
+# (quarter, time left, shot clock, score margin) was computed.
+# Seen before this commit: global forced-tactic shares (3d-1: kept / dropped groups), weak-label shares, M4 results on
+# hand labels (3.5b). Not seen: any tactic share by any context variable below.
+# Hand labels are used in ONE place only (section correction, exploratory), never to choose anything.
+# The 60 blind-pack possessions are not touched (excluded from the correction; no label of theirs is read).
+
+version: 1.0
+date: 2026-12-03
+label: "descriptive (mô tả); conclusions only for the registered comparisons below"
+
+data:
+  index: data/real/events_v1/possessions_index.csv       # 12089 usable runs (drop_reason empty); every one is analysed
+  tactic_oof: outputs/3d/tactic_oof.parquet               # reused, NOT recomputed
+  tactic_oof_sha256: 8ad0243f235a9595bb3f357a23502cbe2a66d094a945b76c532a73f98cb355d3   # reports/3d1/output_sha256.txt; mismatch -> stop
+  pbp_dir: data/external/pbp/sealneaward_5c9ee6e          # hashes checked against _sha256.csv; mismatch -> stop
+  join_run2: outputs/3d0/join_run2/runs_joined.csv        # gate B2 only (check, never data); sha256 checked vs reports/3d0/2c_v2/output_sha256.txt
+  team_points: outputs/3d0/join_run2/team_points.csv      # gate B3 reference (final score per team id)
+  population: >-
+    All 12089 usable runs, no run dropped, no filter. There is no PBP-based "unorganized" filter (that needs the
+    possession <-> event join, forbidden here): sensitivity (ii) "no filter" is therefore identical to the main analysis.
+
+# ---------------------------------------------------------------- tactic source (3d-1 section 2b spec, unchanged)
+tactic:
+  source: >-
+    Out-of-fold M4 (xgboost all21, C5 on 3.4c weak labels), GroupKFold 5 by game, 3 seeds (42, 43, 44), probabilities
+    averaged (prereg v1.3 analysis_3d1.tactic_oof). File exists -> sha256 checked and reused; not rerun.
+  count_a_forced: "main: forced tactic = argmax over the 4 tactic probabilities (column tactic); share = count / n"
+  count_b_soft: "sensitivity: soft share = mean over the cell of p4_<tactic> (4-class renormalised probabilities)"
+  ambiguous_share: >-
+    Reported per cell, descriptive: share whose 5-class argmax (p5_*) is ambiguous, and share whose 3.4c weak label is
+    ambiguous. Not used by any rule.
+
+# ---------------------------------------------------------------- context, tier A (tracking only, mandatory)
+tier_a:
+  quarter: {q1: "quarter == 1", q2: "quarter == 2", q3: "quarter == 3", q4: "quarter == 4", ot: "quarter >= 5"}
+  time_left:   # game_clock_start (s) of the run, SportVU
+    gt6: "game_clock_start > 360"
+    m2_6: "120 <= game_clock_start <= 360"
+    lt2: "game_clock_start < 120"
+  half: {first: "quarter <= 2", second: "quarter >= 3 (overtime included)"}
+  shot_clock:   # shot_clock_start of the index
+    ge20: "shot_clock_start >= 20"
+    lt20: "shot_clock_start < 20 (late start)"
+    drop_rule: "if shot_clock_start is missing for > 5% of the 12089 runs, the dimension is dropped and the share is reported"
+
+# ---------------------------------------------------------------- context, tier B (score margin by time lookup, gated)
+tier_b:
+  not_a_join: >-
+    The score at the run's start time is read from the PBP score timeline. No event is assigned to the run, no ending
+    event, no points of the run. Applied to all 12089 runs, none dropped.
+  lookup:
+    clock: "c = ceil(game_clock_start) (tracking clock rounded UP to a whole second; round(.,3) first against float noise)"
+    events: >-
+      Every PBP row with SCORE not empty (scoring rows, technical and flagrant FTs included) with PERIOD < quarter, or
+      PERIOD == quarter and PBP clock >= c (before or in the same second; FTs in the same second are included).
+    score: "SCORE ('visitor - home') of the last such row in file order; 0-0 if none"
+    offense: "offense_team of the index (tracking team id) -> home / visitor via the PBP team ids (load_game info)"
+    margin: "offense score - defense score"
+  cells:
+    trail_gt5: "margin <= -6"
+    within5: "-5 <= margin <= 5"
+    lead_gt5: "margin >= 6"
+  clutch: "quarter >= 4 and game_clock_start <= 300 and -5 <= margin <= 5"   # complement = not clutch
+  gate:   # fixed now; any failure -> tier B dropped entirely, only tier A reported (and C3, C4 not run)
+    b1_stability: >-
+      Margin cell recomputed with the lookup clock at c + 2 s (capped at the period length, 720 / 300) and c - 2 s
+      (floored at 0): share of the 12089 runs whose cell is unchanged at BOTH >= 0.97.
+    b2_vs_join: >-
+      On the usable runs with efficiency_eligible == true in join_run2 and score_margin_start present (join used as a
+      check only): share whose time-lookup cell equals the cell of join_run2 score_margin_start >= 0.98. Each side keeps
+      its own offense team (tracking vs PBP actor), so offense-team disagreements count as mismatches.
+    b3_final: >-
+      Lookup at (last period of the game, clock 0) per team id equals final_score of team_points.csv for both teams:
+      60/60 games required.
+
+# ---------------------------------------------------------------- registered comparisons (only these may be conclusions)
+comparisons:
+  estimate: "share_X(tactic) - share_ref(tactic), for each of the 4 tactics"
+  list:
+    C1: {x: "time_left lt2", ref: "time_left gt6", tier: A}
+    C2: {x: "quarter q4 or ot", ref: "quarter q1", tier: A}
+    C3: {x: "clutch", ref: "not clutch", tier: B}
+    C4: {x: "margin trail_gt5", ref: "margin lead_gt5", tier: B}
+  family: "m = 16 (4 tactics x C1..C4); m = 8 if tier B fails (C1, C2 only)"
+  min_n: 30   # cell with n < 30 is printed "không đủ mẫu"; a comparison with either side n < 30 is not tested (p = 1)
+  bootstrap: "resample the 60 games with replacement, 2000 draws, seed 3201; same draws for every cell, count and sensitivity"
+  ci_raw: "95% percentile interval of the bootstrap differences"
+  p_value: "two-sided bootstrap p = min(1, 2 * min((#d <= 0) + 1, (#d >= 0) + 1) / (B + 1))"
+  holm: >-
+    Holm step-down over the family on p_value (forced count). For the comparison of rank r (ascending p, r = 1..m) the
+    Holm CI is the percentile interval at level 1 - 0.05 / (m - r + 1). holm_excludes_0 = its Holm CI excludes 0 AND
+    every comparison of smaller rank also has holm_excludes_0 (step-down stops at the first failure).
+  signs_compared: "sign of the point estimate in (a) forced, (b) soft, (i) confidence >= 0.6, (iii) weak labels; n < 30 on either side in a sensitivity -> sign undefined"
+  conclusion_rule: >-
+    distinguishable = holm_excludes_0 AND sign(a) == sign(b) == sign(i) == sign(iii) AND feature_overlap == false.
+    Every other table is labelled "mô tả".
+
+# ---------------------------------------------------------------- feature loop check
+feature_overlap:
+  m4_features: configs/features.yaml possession_features (21; ball / player speed, distances, hull, spread, path length, switches)
+  context_variables: [quarter, game_clock_start, shot_clock_start, score margin]
+  intersection: []   # none of the 21 is a clock, a quarter or a score; written here before any result
+  flags: {C1: false, C2: false, C3: false, C4: false}
+  note: >-
+    Indirect links are not flags: run length T is not a feature but correlates with ball_path_length (0.93, 3.4c);
+    if run length differs by context, usage by context partly reflects that. Reported as a limitation.
+
+# ---------------------------------------------------------------- analyses
+analysis:
+  per_dimension: "each dimension alone (no crossing): per cell n, share of 4 tactics (a) with 95% CI by game, soft share (b), ambiguous shares"
+  by_team: >-
+    Forced share per offense team (8 top-seed teams of 3.5a, team id -> abbreviation as scripts/team_profile.py) vs the
+    xlsx expectations K1, K3, K4, K5 (docs/team_expectations.md, copied in scripts/team_profile.py). Spearman only, report
+    only, nothing tuned. K5 has 3 teams: Spearman printed with that caveat.
+  sensitivity:
+    i_confidence: "forced confidence (column confidence) >= 0.6"
+    ii_no_filter: "identical to main (no filter exists without PBP); stated, not rerun"
+    iii_weak: "3.4c weak label, runs whose weak label is one of the 4 tactics only"
+  correction:   # EXPLORATORY, illustrates the size of classification error only
+    matrix: >-
+      Confusion of M4 forced (argmax over 4 of the 3-seed mean of the locked 3.5b predictions
+      outputs/3.5b/preds/M4_xgboost_all21_s4{2,3,4}.parquet; no model is called) against the human label on E-main,
+      EXCLUDING the blind-pack possessions (data/annotations/blind_key/blind_key_v1.csv, possession_id column only).
+      Rows = human label, row-normalised: M[i, j] = P(pred j | true i).
+    method: "matrix inversion: corrected = solve(M^T, q), q = global forced shares of the 12089 runs; negative values reported as is"
+    limits: >-
+      E-main was sampled evenly by suggested label, not by the true distribution, and the 3.5b M4 checkpoints were
+      trained on another split than the OOF models; the result only shows the order of magnitude of the bias.
+  output: "outputs/3d/context_usage.json: cell -> list of {tactic, share, ci, n, distinguishable: true / false / null}"
+  run_dir: "outputs/3d/<run> (gitignored, clean commit, git state snapshot before the dir exists)"
