@@ -18,7 +18,7 @@
   "strict_distinct": 1382,
   "value_fail": [],
   "git_fail": [],
-  "git_checked": false,
+  "git_checked": true,
   "unregistered": [],
   "stale": [],
   "orphan_docs": [],
@@ -48,7 +48,7 @@
       "distinct": 29
     },
     "reports/deviations.md": {
-      "tokens": 136,
+      "tokens": 137,
       "distinct": 70
     },
     "reports/test_reads_log.md": {
