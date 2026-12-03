@@ -30,3 +30,9 @@ Căn cứ chấp nhận chung: mỗi model × seed vẫn chỉ đọc nhãn ngư
 | D10 | Toàn bộ lần nối 2 là phân tích sau khi thấy dữ liệu: cửa sổ và cách nối chọn từ chẩn đoán post-hoc của lần 1. | Đăng ký trước thuần túy. | Mọi số của lần 2 là khám phá. Ngưỡng cổng không đổi. | Theo chỉ đạo của người duyệt (prompt 3d-0 mục 2c lần 2). |
 | D11 | Những điểm yêu cầu chưa nói rõ, tôi tự định nghĩa trong prereg **trước** khi chạy: (a) "nhiều ứng viên" = ứng viên thuộc ≥ 2 chance hoặc đội suy ra mâu thuẫn; nhiều sự kiện trong cùng một chance chọn theo ưu tiên đã đăng ký; (b) ánh xạ người thực hiện → đội tấn công cho lỗi/vi phạm/nhảy tranh bóng; (c) bỏ `time_only`; (d) mẫu số G3 = run `ending` biết đội (10001), không phải 12089. | Không lệch quy tắc có sẵn; ghi lại vì là lựa chọn của tôi. | (a) quyết định số `ambiguous_match` (894); (d) làm G3 có điều kiện, có thể đánh giá thấp lỗi đội. | Chờ duyệt. |
 | D12 | Lần chạy mất 462,6 s, gấp khoảng 2,3 lần lần 1 (200 s); ước lượng trước khi chạy khoảng 4 phút. | Không lệch (≤ 10 phút, chạy trực tiếp, không nền). | Không có. | Ghi để biết. |
+
+## 3d-1, 03/12/2026 (chờ duyệt)
+
+| # | Việc đã xảy ra | Quy tắc liên quan | Ảnh hưởng tới kết quả | Quyết định |
+|---|---|---|---|---|
+| D13 | Prompt 3d-1 ghi bộ lọc possession không có tổ chức, ô bối cảnh, n ≥ 30, họ Holm và bảng MDE là "như bản đã đăng ký trước". Thực tế các mục này chưa có trong `configs/3d_prereg.yaml` hay commit nào; lỗi ở phía người viết prompt. Claude dừng, đề xuất định nghĩa; người duyệt chấp nhận phương án B, có 3 chỉnh sửa (thêm ô clutch, ô này nằm ngoài họ Holm chính). Định nghĩa được ghi vào prereg v1.3 (`analysis_3d1`) **trước** khi tính PPP hay tạo/mở `tactic_oof`. | "Đăng ký trước, commit trước khi tính." | Không có kết quả nào được tính trước khi commit. Các định nghĩa là đề xuất của Claude, không phải bản đăng ký trước có từ trước 3d-1. | Theo chỉ đạo của người duyệt (03/12). |

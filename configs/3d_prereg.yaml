@@ -5,8 +5,9 @@
 # No hand label is read anywhere in 3d-0. The 60 blind-pack possessions are not touched (no label, no
 # selection: every pipeline run of the 60 games is joined the same way).
 
-version: 1.2   # 1.1 = amendment 1 (join.run_points), committed before any join result
+version: 1.3   # 1.1 = amendment 1 (join.run_points), committed before any join result
                # 1.2 = amendment 2 (join_v2 below), committed AFTER join_run1 failed the gate: second join, exploratory
+               # 1.3 = analysis_3d1 (3d-1 plan), committed before any PPP or tactic_oof; exploratory
 date: 2026-12-03
 
 data:
@@ -257,3 +258,103 @@ checks_v2:
     the same period with clock in [game_clock_end - 2.8, game_clock_start + 1.4] (no event_ids). Precision, recall.
     Also on ending-matched runs only (diagnostic).
   c5_chain: as checks.c5_chain, with v2 chances and offense_pbp.
+
+
+# ======================================================================================================================
+# 3d-1 ANALYSIS PLAN (v1.3), 2026-12-03. EXPLORATORY, ON A SELECTED SUBSET (10001 / 12089 usable runs).
+# Written and committed BEFORE any PPP was computed and BEFORE tactic_oof was produced or opened.
+# Gate status carried over: G1 = 84.07% NOT PASSED (threshold 0.90 unchanged); G2, G3 passed (G3 on joined runs).
+# The 3d-1 prompt said the filter / cells / family / MDE were "as preregistered"; they were not in any commit (D13).
+# The definitions below are Claude's proposal, accepted by the reviewer with 3 edits (clutch cell, outside the family).
+# The line "on_result: ... no 3d-1" in gate above is superseded by the reviewer's instruction to run 3d-1 as exploratory.
+# Everything already seen before this commit: join outputs (runs_joined.csv columns, counts of match / start_type /
+# outcome / quarter), the weak labels, M4 results on hand labels (3.5b). Not seen: any points-by-tactic number.
+# ======================================================================================================================
+analysis_3d1:
+  version: 1.3
+  label: "exploratory, selected subset (10001/12089 runs)"
+  source_join: outputs/3d0/join_run2/runs_joined.csv   # commit 6ebd6c7; sha256 in reports/3d0/2c_v2/output_sha256.txt
+  unit: >-
+    run (usable pipeline run, efficiency_eligible). PPP = mean of runs_joined.points over runs. Points of a chance sit
+    on its latest ending-matched run (join_v2.run_points); earlier runs of the same chance carry 0.
+  offense_team: offense_pbp side mapped to team id with the per-game side -> offense_team map of the pipeline; defense = other team.
+
+  # ---------------------------------------------------------------- tactic (section 2)
+  tactic_oof:
+    model: M4 = xgboost all21, C5 classes (4 tactics + ambiguous) on the 3.4c weak labels, configs/model_xgboost.yaml unchanged
+    folds: GroupKFold(n_splits=5) by game_id over the 60 games, on the 12089 usable runs sorted by possession_id;
+           fold assignment fixed and independent of the seed.
+    inner_val: >-
+      early stopping needs a validation set: for outer fold k, val = games of fold (k + 1) mod 5, train = the other 3
+      folds. Class weights from train only. Same fold split for every seed.
+    exclusion: the 602 annotated ids (weak_baseline.yaml annotated_sources) are removed from train AND val of every fold;
+               they still receive an out-of-fold prediction.
+    seeds: [42, 43, 44]
+    prediction: >-
+      probability averaged over the 3 seeds; forced tactic = argmax over the 4 tactic classes (ambiguous ignored);
+      forced confidence = max of the 4 tactic probabilities renormalised to sum 1.
+    tests: (1) no excluded id in any fold's train or val; (2) no game_id in both train(+val) and the predicted fold of
+           the same outer fold.
+    output: outputs/3d/tactic_oof.parquet (gitignored)
+
+  selection_check:
+    groups: kept = 10001 efficiency_eligible runs; dropped = 2088 (unmatched + ambiguous_match + offense_unknown).
+    report: raw tables of forced-tactic shares and of context (quarter group, time left, control_confidence, duration_s,
+            T; start type and score margin where defined) by group.
+    material_gap_pp: 5.0   # |share_kept - share_dropped| of one tactic, in percentage points
+    stop_rule: if fast_break or isolation has a material gap -> STOP after section 2, report, no section 3.
+
+  # ---------------------------------------------------------------- section 3 (only if selection_check passes)
+  unorganized_filter:   # applied to the 10001 runs, in this order; counts after each step reported
+    a_putback: start_type == after_offensive_rebound and duration_s < 3.0
+    b_short_inbound_near_rim: >-
+      start_type == within_chance_dead_ball and ball x at the first frame of the direction-normalised trajectory
+      (attack towards x = 94) > 70 ft and duration_s < 6.5 (thresholds of review_v2)
+    c_non_play_ending: outcome in [end_of_period, timeout, jump_ball]
+    note: runs ending in a FT trip are kept (the FT is the outcome of the play).
+  cells:   # each dimension on its own; levels = overall + 9 cells = 10
+    time: {q1_3: "quarter <= 3", q4_ot: "quarter >= 4"}
+    margin: {trail_6plus: "score_margin_start <= -6", close: "-5 <= score_margin_start <= 5", lead_6plus: "score_margin_start >= 6"}
+    start: {after_dreb: after_defensive_rebound, after_tov: after_turnover,
+            after_score: "after_made_basket or after_free_throw",
+            other: "start_of_period, after_offensive_rebound, within_chance_dead_ball, other"}
+  clutch_cell:   # reviewer edit 2-3: separate level, OUTSIDE the main Holm family, low_power by default
+    rule: quarter >= 4 and time_left_period_s <= 300 and -5 <= score_margin_start <= 5
+    fields_present: time_left_period_s, score_margin_start (both in runs_joined.csv)
+    holm: "none (reported on its own, uncorrected)"
+    low_power: always true
+  min_n: 30   # per tactic in a level; a comparison with either side < 30 is not tested
+  comparisons:
+    pairs: all 6 pairs of the 4 forced tactics, per level
+    family: 6 pairs x 10 levels = 60 (fixed m = 60; untested comparisons enter Holm with p = 1)
+    estimate: PPP_a - PPP_b
+    ci: 95% percentile bootstrap, resampling games with replacement, 2000 draws, seed 3101
+    p_value: two-sided normal, z = estimate / bootstrap SE
+    conclusion_rule: CI excludes 0 (reported with holm_significant = Holm-adjusted p < 0.05 over the family)
+    mde: 2.8 x bootstrap SE (alpha 0.05 two-sided, power 0.80); mde > 0.25 -> low_power
+  ols:
+    formula: "points ~ C(tactic) + C(time) + time_left_period_min + C(margin) + C(start) + FE(offense team) + FE(defense team)"
+    reference_tactic: motion_offense
+    time: time cell (q1_3 / q4_ot) plus time_left_period_s / 60 (linear)
+    margin: margin cell (3 levels)
+    start: start cell (4 levels)
+    se: cluster by game_id (CR1); sample = runs after the unorganized filter
+    extra: fast_break coefficient of the same model without C(start)
+    not_done: logit, two-way clustering
+  sensitivity:   # rerun the pairwise comparisons per level; sign of each estimate compared with the main one
+    i_confidence: forced confidence >= 0.6
+    ii_no_filter: unorganized filter not applied
+    iii_weak_labels: tactic = 3.4c weak label (runs with one of the 4 clear labels only)
+    iv_drop_games: drop 0021500192 and 0021500042
+    v_drop_high_exclusion: drop games with excluded share > 30% (excluded_per_game.csv of join_run2)
+    vi_control: control_confidence > 0.8 only
+    robust: >-
+      a comparison is robust if its estimate has the same sign as the main estimate in all 6 sensitivity analyses
+      (a sensitivity where either side has n < 30 counts as not robust)
+  recommendations:   # outputs/3d/recommendations.json
+    entry: "per (level, tactic) {tactic, level, ppp, ci, n, mde, robust, holm_significant, low_power, exploratory: true}"
+    mde: largest MDE among the tactic's comparisons in that level
+    holm_significant: any comparison of the tactic in that level is Holm-significant
+    robust: every Holm-significant comparison of the tactic in that level is robust (false if none)
+    low_power: mde > 0.25 (always true for clutch)
+  team_usage: forced-tactic shares by level and by offense team; compared with the xlsx (docs/external/...) as report only.
