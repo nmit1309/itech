@@ -17,21 +17,13 @@ Danh sách trận: cột `json_file` của `docs/real_games_manifest.csv`, game_
 - **Dung lượng ước tính:** khoảng 77 KB/trận (108 file đầu tổng 8,35 MB), tức **khoảng 5 MB cho 60 trận**. 60 request HTTP.
 - **Độ phủ:** danh sách đầy đủ của thư mục chưa kiểm hết (API GitHub trả bị cắt). Lệnh dưới ghi các trận thiếu vào `_missing.txt`.
 
-```powershell
-$dst  = "data\external\pbp\sealneaward_5c9ee6e"
-$base = "https://raw.githubusercontent.com/sealneaward/nba-movement-data/5c9ee6e1387e052c19ab2d22e12120c2210cbe54/data/events"
-New-Item -ItemType Directory -Force $dst | Out-Null
-Import-Csv docs\real_games_manifest.csv | ForEach-Object {
-  $g = [IO.Path]::GetFileNameWithoutExtension($_.json_file)
-  try { Invoke-WebRequest "$base/$g.csv" -OutFile "$dst\$g.csv" -UseBasicParsing -ErrorAction Stop }
-  catch { Add-Content "$dst\_missing.txt" "$g $($_.Exception.Message)" }
-  Start-Sleep -Milliseconds 300
-}
-Get-FileHash "$dst\*.csv" -Algorithm SHA256 | Select-Object Hash, Path | Export-Csv "$dst\_sha256.csv" -NoTypeInformation -Encoding utf8
-(Get-ChildItem "$dst\*.csv" | Where-Object Name -ne "_sha256.csv").Count   # kỳ vọng 60
-```
+Lệnh nằm ở file riêng `scripts/fetch_pbp.ps1` (không chép lệnh từ file .md này). Chạy được từ bất kỳ thư mục nào:
 
-Báo lại cho tôi: số file, nội dung `_missing.txt` (nếu có). File `_sha256.csv` sẽ được ghi vào manifest ở 2c.
+    powershell -ExecutionPolicy Bypass -File scripts\fetch_pbp.ps1
+
+Script tự `Set-Location` về gốc `smartcoach-model`, dừng nếu không thấy `docs\real_games_manifest.csv`, bật TLS 1.2, xóa `_missing.txt` cũ, chỉ băm file trận (bỏ file tên bắt đầu bằng `_`), ghi `_sha256.csv` qua file tạm rồi đổi tên. Cuối script in số file tải được, số trận thiếu và đường dẫn `_missing.txt`.
+
+Báo lại cho tôi: khối `===== RESULT =====` và nội dung `_missing.txt` (nếu có). File `_sha256.csv` sẽ được ghi vào manifest ở 2c. **Chưa chạy nguồn 2 cho tới khi có kết quả này.**
 
 ## Nguồn 2 (dự phòng, chỉ khi nguồn 1 thiếu trận): stats.nba.com `playbyplayv2` qua gói `nba_api`
 
