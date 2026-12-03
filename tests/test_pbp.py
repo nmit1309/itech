@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from smartcoach.data.pbp import ChanceBuilder, find_ending_event, load_game
+from smartcoach.data.pbp import ChanceBuilder, find_ending_event, find_ending_v2, load_game, offense_from_actor
 
 HOME, VIS = 100, 200
 COLS = ["GAME_ID", "EVENTNUM", "EVENTMSGTYPE", "EVENTMSGACTIONTYPE", "PERIOD", "PCTIMESTRING", "HOMEDESCRIPTION",
@@ -116,3 +116,44 @@ def test_ending_event_window(game):
     assert find_ending_event(df, run2) is None
     run3 = pd.Series({"game_clock_end": 668.5, "event_ids": "5", "quarter": 2})
     assert find_ending_event(df, run3) is None
+
+
+def test_join_v2_clock_only(game):
+    """Amendment 2: no EVENTNUM; window [-2.8, 1.4]; one chance -> ending, actor gives the offense team."""
+    df, info = game
+    df["chance"] = ChanceBuilder(df, info).build().chance_of_row
+    w = (-2.8, 1.4)
+    run = pd.Series({"game_clock_end": 669.5, "quarter": 1, "event_ids": "999"})   # 11:10 = 670 s, ids ignored
+    m = find_ending_v2(df, run, w)
+    assert m["match"] == "ending" and int(m["event"].EVENTNUM) == 5 and m["offense"] == "visitor"
+    assert find_ending_v2(df, pd.Series({"game_clock_end": 668.5, "quarter": 1}), w)["match"] == "unmatched"  # +1.5
+    assert find_ending_v2(df, pd.Series({"game_clock_end": 669.5, "quarter": 2}), w)["match"] == "unmatched"
+    # technical FT at 10:00 is never a candidate; the T.FOUL there gives no offense team -> ending, offense unknown
+    m = find_ending_v2(df, pd.Series({"game_clock_end": 600.5, "quarter": 1}), w)
+    assert m["match"] in ("ending", "unmatched") and m["offense"] is None
+
+
+def _ev(**k):
+    base = {"PERIOD": 1, "EVENTMSGACTIONTYPE": 1, "ft_kind": "", "jump_side": None, "EVENTNUM": 0}
+    return {**base, **k}
+
+
+def test_join_v2_ambiguous_and_actor_rules():
+    rows = [
+        _ev(EVENTMSGTYPE=1, clock=100.0, chance=0, side="home", row=0),
+        _ev(EVENTMSGTYPE=5, clock=99.0, chance=1, side="visitor", row=1),
+    ]
+    df = pd.DataFrame(rows)
+    run = pd.Series({"game_clock_end": 100.5, "quarter": 1})
+    assert find_ending_v2(df, run, (-2.8, 1.4))["match"] == "ambiguous_match"     # two chances, no pick
+    # same chance, conflicting actor teams -> ambiguous
+    df2 = df.assign(chance=0)
+    assert find_ending_v2(df2, run, (-2.8, 1.4))["match"] == "ambiguous_match"
+    r = lambda t, a, side, **k: pd.Series(_ev(EVENTMSGTYPE=t, EVENTMSGACTIONTYPE=a, side=side, **k))
+    assert offense_from_actor(r(6, 2, "home")) == "visitor"        # shooting foul by defense
+    assert offense_from_actor(r(6, 26, "home")) == "home"          # offensive charge
+    assert offense_from_actor(r(6, 3, "home")) is None             # loose ball: unknown
+    assert offense_from_actor(r(7, 2, "home")) == "visitor"        # defensive goaltending
+    assert offense_from_actor(r(3, 16, "home", ft_kind="tech")) is None
+    assert offense_from_actor(r(10, 0, "home", jump_side="visitor")) == "visitor"
+    assert offense_from_actor(r(9, 1, "home")) is None

@@ -510,3 +510,64 @@ def team_fouls_before(events: pd.DataFrame, period: int, side: str, clock: float
     f = events[(events.EVENTMSGTYPE == FOUL) & (events.PERIOD == period) & (events.side == side) & (events.clock > clock)]
     n = int(f.foul_t.max()) if f.foul_t.notna().any() else 0
     return n, bool(f.foul_pn.any())
+
+
+# ---------------------------------------------------------------- join v2 (amendment 2, prereg v1.2): no EVENTNUM
+OFF_FOUL_ACTIONS = {4, 26}
+DEF_FOUL_ACTIONS = {1, 2, 9, 14, 15, 27, 28, 29}
+DEF_VIOLATION_ACTIONS = {2, 5}
+
+
+def offense_from_actor(ev) -> str | None:
+    """join_v2.offense_from_actor: offense side implied by the player who performed the event; None if unknown."""
+    t, a, side = int(ev.EVENTMSGTYPE), int(ev.EVENTMSGACTIONTYPE), ev.side
+    if t in (MADE, MISS, TOV):
+        return side
+    if t == FT:
+        return None if ev.ft_kind == "tech" else side
+    if t == FOUL:
+        if a in OFF_FOUL_ACTIONS:
+            return side
+        if a in DEF_FOUL_ACTIONS:
+            return other(side)
+        return None
+    if t == VIOL:
+        return other(side) if a in DEF_VIOLATION_ACTIONS else None
+    if t == JUMP:
+        return ev.jump_side
+    return None
+
+
+def find_ending_v2(events: pd.DataFrame, run, window, types=JOIN_PRIORITY) -> dict:
+    """
+    join_v2 of the prereg: candidates = events of the run's period with a candidate type (no technical FT) and
+    clock - game_clock_end in window. events needs a "chance" column (-1 = row outside any chance).
+    Returns match (ending / ambiguous_match / unmatched), the ending event row (or None), chance, offense side,
+    and candidate counts.
+    """
+    res = {"match": "unmatched", "event": None, "chance": None, "offense": None, "n_candidates": 0, "n_chances": 0}
+    if pd.isna(run.game_clock_end):
+        return res
+    d = events.clock - run.game_clock_end
+    cand = events[(events.PERIOD == run.quarter) & events.EVENTMSGTYPE.isin(types) & (events.ft_kind != "tech")
+                  & (d >= window[0]) & (d <= window[1])]
+    res["n_candidates"] = len(cand)
+    cand = cand[cand.chance >= 0]
+    chances = sorted(set(cand.chance))
+    res["n_chances"] = len(chances)
+    if not chances:
+        return res
+    if len(chances) > 1:
+        res["match"] = "ambiguous_match"
+        return res
+    rank = {t: k for k, t in enumerate(types)}
+    cand = cand.assign(_r=cand.EVENTMSGTYPE.map(rank), _d=(cand.clock - run.game_clock_end).abs())
+    cand = cand.sort_values(["_r", "_d", "row"])
+    teams = [offense_from_actor(e) for e in cand.itertuples()]
+    known = {t for t in teams if t is not None}
+    if len(known) > 1:
+        res["match"] = "ambiguous_match"
+        return res
+    res.update(match="ending", event=cand.iloc[0], chance=int(chances[0]),
+               offense=next((t for t in teams if t is not None), None))
+    return res
