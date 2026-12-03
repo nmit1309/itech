@@ -2,7 +2,8 @@
 Phase 3.5b part C: paper tables from the committed metric files (no model, no hand label read).
 
 Writes paper/tables/table_human_eval.md and paper/tables/table_label_audit.md, each with its source files
-and commit. Usage: python scripts/paper_tables_35b.py
+and commit. Usage: python scripts/paper_tables_35b.py [--metrics-dir reports/3.5b/metrics]
+(default outputs/3.5b/metrics; reports/3.5b/metrics is the committed byte copy, sha256 in copied_sha256.txt).
 """
 
 from __future__ import annotations
@@ -48,8 +49,16 @@ SHOW = {"E-careful": "E-annA", "E-fast": "E-annB"}   # Sửa đổi 3: display n
 
 
 def main() -> int:
+    global M
+    import argparse
+
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--metrics-dir", default=str(M))
+    M = Path(ap.parse_args().metrics_dir)
+    if not M.is_absolute():
+        M = ROOT / M
     met, summ = pd.read_csv(M / "metrics.csv"), pd.read_csv(M / "summary.csv")
     info = json.loads((M / "info.json").read_text(encoding="utf-8"))
     pairs = pd.read_csv(M / "paired.csv")

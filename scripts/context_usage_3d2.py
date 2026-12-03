@@ -5,6 +5,7 @@ commit 0f0a8e9, before any usage-by-context number). No points, PPP or outcome; 
 Usage (venv active, from smartcoach-model/, clean tree, about 1 minute):
   python scripts/context_usage_3d2.py --out outputs/3d/context_run1
 Writes the run dir (tables, summary.json, output_sha256.txt) and outputs/3d/context_usage.json (refuses to overwrite).
+Reproduction without reading hand labels (scripts/reproduce.sh table_3d2): add --no-hand-labels (skips the correction).
 """
 
 from __future__ import annotations
@@ -326,6 +327,9 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--no-hand-labels", action="store_true",
+                    help="reproduction only: skip the exploratory correction (the one step that reads hand labels); "
+                         "every other table is unchanged")
     args = ap.parse_args()
     out = ROOT / args.out if not Path(args.out).is_absolute() else Path(args.out)
     if USAGE_JSON.exists():
@@ -380,7 +384,7 @@ def main() -> int:
     log(f"comparisons: m = {len(comp)}, distinguishable = {int(comp['distinguishable'].sum())}")
 
     team_share, team_sp = team_check(df, log)
-    corr = correction(df, log)
+    corr = {"skipped": "--no-hand-labels"} if args.no_hand_labels else correction(df, log)
 
     # context_usage.json: cell -> list of {tactic, share, ci, n, distinguishable}
     dist = {}

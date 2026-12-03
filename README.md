@@ -175,3 +175,63 @@ MIT
 - NBA SportVU dataset
 - hoopR package for play-by-play data
 - Basketball Strategy Dataset contributors
+## Tái lập kết quả (gói `v1.0-results`)
+
+Mọi con số trong `paper/` và `reports/3d-2_report.md` nằm trong sổ `reports/numbers_registry.csv`, gồm file nguồn, ô, commit và script sinh ra. Kiểm tra bằng `python scripts/check_numbers.py`.
+
+### Môi trường
+- Đã chạy trên Windows 11 Pro (10.0.26300), Python 3.11.9, CPU. Dùng Git Bash cho `scripts/reproduce.sh`.
+- File khóa môi trường: `requirements-lock.txt` (`pip freeze --exclude-editable`). Các phiên bản chính: torch 2.14.1+cpu, xgboost 3.2.0, pandas 3.0.6, numpy 2.4.6, scikit-learn 1.9.1, scipy 1.17.1, pyarrow 25.0.1.
+
+```bash
+python -m venv .venv && source .venv/Scripts/activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements-lock.txt
+pip install -e .
+```
+
+### Dữ liệu (không nằm trong git, không đóng gói)
+- **Tracking SportVU 2015-16.**
+  - Nguồn: các file `.7z` trong `data/2016.NBA.Raw.SportVU.Game.Logs` của repo `linouk23/NBA-Player-Movements` (636 file), đặt tại `../NBA-Player-Movements-master/` (`configs/possession.yaml`, mục `extraction.archive_dir`).
+  - 60 trận dùng trong nghiên cứu nằm ở `docs/real_games_manifest.csv`.
+  - Dựng lại: `bash scripts/reproduce.sh manual_data` (> 10 phút).
+- **Play-by-play.**
+  - Nguồn: `sealneaward/nba-movement-data`, thư mục `data/events/`, commit `5c9ee6e1387e052c19ab2d22e12120c2210cbe54`.
+  - Tải bằng `powershell -ExecutionPolicy Bypass -File scripts\fetch_pbp.ps1` vào `data/external/pbp/sealneaward_5c9ee6e/`.
+  - sha256 của từng file (60 trận) ở `docs/pbp_sha256_sealneaward_5c9ee6e.csv`. Các script dừng khi hash không khớp.
+- **Điều khoản sử dụng.**
+  - Play-by-play và tracking là dữ liệu của NBA / NBA.com (stats.nba.com). Giấy phép MIT của các repo trên chỉ áp dụng cho mã, không cấp quyền với dữ liệu.
+  - Chỉ dùng cho nghiên cứu phi thương mại, không phân phối lại file thô.
+  - Nhóm cần đọc nguyên văn điều khoản của NBA.com trước khi công bố (`scripts/fetch_pbp.md`).
+- **Không đóng gói:**
+  - dữ liệu thô (`data/real/`, `data/external/`);
+  - nhãn tay và ghi chú của người gán (`data/annotations/`, `outputs/3.5b/private/`);
+  - checkpoint model.
+
+### Intermediate đã khóa mà target nhanh cần
+
+| File | sha256 (đầu) | Sinh bởi |
+|---|---|---|
+| `data/real/events_v1/possessions_index.csv` | `5993cce1` | pipeline 3.4b/3d-0 (`manual_data`) |
+| `data/real/possessions_unlabeled.pkl` | `c16275d0` | `build_real_possessions.py` |
+| `data/real/weak_labels.csv` | `c8cd9b88` | `run_weak_labeler.py` |
+| `outputs/3d0/join_run2/runs_joined.csv`, `team_points.csv` | `0820c50a`, `bd3ef0af` (đầy đủ trong `reports/3d0/2c_v2/output_sha256.txt`) | `join_pbp_3d0_v2.py` (`manual_join_run2`, khoảng 8 phút) |
+| `runs/weak_baseline_cache/possession_features.npz` | `3acf11b5` | tự tính nếu thiếu (`run_weak_baselines.load_data`) |
+| `outputs/3d/tactic_oof.parquet` | `8ad0243f` (`reports/3d1/output_sha256.txt`) | target `table_3d1` tự sinh lại nếu thiếu |
+
+**Hạn chế của gói hiện tại:** việc loại các possession đã gửi gán tay (602 id, `configs/weak_baseline.yaml` mục `annotated_sources`) đang đọc **cột id** của bảng đã gán (`data/annotations/raw/...`). Script không đọc nhãn, nhưng file đó không được đóng gói. Muốn công bố, cần xuất riêng một file chỉ chứa id; việc này chưa làm.
+
+### Chạy
+
+```bash
+bash scripts/reproduce.sh list    # mọi target, thời gian ước lượng, loại
+bash scripts/reproduce.sh fast    # các target nhanh (tổng khoảng 2 phút), sau đó check_numbers.py
+```
+
+- Target nhanh tính lại từ dự đoán và intermediate đã khóa, rồi so sha256 hoặc nội dung với bản đã commit.
+- Target `MANUAL` chỉ in lệnh. Chúng gồm hai loại: job dài hơn 10 phút, và mọi bước đọc nhãn tay (chấm 3.5b, 3.5c, kiểm định nhãn, hình confusion, ma trận hiệu chỉnh 3d-2).
+- `table_3d2` chạy với `--no-hand-labels`, nên bỏ đúng bước hiệu chỉnh khám phá. Mọi bảng khác giữ nguyên.
+
+### Sau tag `v1.0-results`
+- Đổi bất kỳ số nào đã có trong sổ thì phải có một mục mới trong `reports/deviations.md`.
+- Số mới (ví dụ kappa của gói mù, metric v2) thì thêm dòng vào sổ (`scripts/build_numbers_registry.py`; nguồn gán tay ở `reports/numbers_manual.csv`) và gắn tag `v1.1-results`.
