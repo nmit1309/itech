@@ -1,11 +1,14 @@
 """
 Phase 3.5c supplement 2b/2c: label-cleaning sensitivity (preregistration, Sửa đổi 3 point 6). v1 stays the main result.
 
-  python scripts/labels_v2.py build --filled <filled review_v2 sheet.csv>
+  python scripts/labels_v2.py build --filled <filled review_v2 sheet.csv> --source <human|ai_suggested|unknown>
       Checks the sheet against data/annotations/review_v2_key/ (same 36 ids, valid labels; blank only for the
-      pha without a trajectory). labels_v2 = stage2_labels_v1 with the re-labeled rows replaced. Writes
-      data/annotations/stage2_labels_v2.parquet and data/annotations/labels_v2_changes.csv (one row per
-      re-labeled possession: old, new, changed). Refuses existing outputs. data/annotations/ is gitignored.
+      pha without a trajectory). labels_v2 = stage2_labels_v1 with the re-labeled rows replaced. A blank label is
+      MISSING (not unclear): the v1 label stays and the row is logged with status=missing. Writes
+      data/annotations/stage2_labels_v2.parquet (column review_v2_source on re-labeled rows) and
+      data/annotations/labels_v2_changes.csv (one row per review id: old, new, status, changed, source).
+      source != human: the labels are not a human re-label; v2 is then a sensitivity check of a non-human
+      labeling only (flag in the summary). Refuses existing outputs. data/annotations/ is gitignored.
 
   python scripts/labels_v2.py score --out outputs/3.5b_v2/<name>
       Recomputes metrics on E-main-v2, E-annA-v2, E-annB-v2 (and v1 for side by side) from the 23 LOCKED
@@ -36,6 +39,8 @@ import evaluate_stage2_single as ev  # noqa: E402
 
 FLAG = "annotation=split_with_cross_review · TẠM THỜI · độ nhạy làm sạch nhãn (v2), v1 vẫn là kết quả chính"
 VALID = set(me.TACTICS4) | {"unclear"}
+SOURCES = ("human", "ai_suggested", "unknown")
+NON_HUMAN_FLAG = "source != human: KHÔNG phải nhãn người gán lại; chỉ là độ nhạy, không thay nhãn chính"
 ANN = ROOT / "data/annotations"
 KEY = ANN / "review_v2_key/review_v2_key.csv"
 V1 = ANN / "stage2_labels_v1.parquet"
@@ -71,24 +76,33 @@ def cmd_build(args) -> int:
     filled = check_sheet(pd.read_csv(args.filled, dtype=str, encoding="utf-8"), key)
     v1 = pd.read_parquet(V1)
     v2 = v1.copy()
-    rel = filled[filled["label"] != ""].merge(key[["review_id", "possession_id", "row_order", "half", "matched"]], on="review_id")
+    rel = filled.merge(key[["review_id", "possession_id", "row_order", "half", "matched"]], on="review_id")
     idx = v2.set_index("possession_id").index
+    v2["review_v2_source"] = pd.Series([None] * len(v2), dtype=object)
     log = []
     for r in rel.itertuples():
         pos = idx.get_loc(r.possession_id)
         old = v2.iat[pos, v2.columns.get_loc("final_label")]
-        v2.iat[pos, v2.columns.get_loc("final_label")] = r.label
+        missing = r.label == ""
+        if not missing:
+            v2.iat[pos, v2.columns.get_loc("final_label")] = r.label
+            v2.iat[pos, v2.columns.get_loc("review_v2_source")] = args.source
         log.append({"possession_id": r.possession_id, "review_id": r.review_id, "row_order": r.row_order,
-                    "half": r.half, "matched_to_pipeline": bool(r.matched), "label_v1": old, "label_v2": r.label,
-                    "changed": old != r.label, "notes_v2": r.notes})
+                    "half": r.half, "matched_to_pipeline": bool(r.matched), "label_v1": old,
+                    "label_v2": "" if missing else r.label, "status": "missing" if missing else "labeled",
+                    "changed": (not missing) and old != r.label, "source": args.source, "notes_v2": r.notes})
     log = pd.DataFrame(log).sort_values("row_order")
     v2.to_parquet(V2, index=False)
     log.to_csv(CHANGES, index=False, encoding="utf-8")
-    summary = {"flag": FLAG, "filled_sha256": sha256_file(args.filled), "v1_sha256": sha256_file(V1),
+    lab = log[log["status"] == "labeled"]
+    summary = {"flag": FLAG, "source": args.source,
+               "source_flag": None if args.source == "human" else NON_HUMAN_FLAG,
+               "filled_sha256": sha256_file(args.filled), "v1_sha256": sha256_file(V1),
                "v2_sha256": sha256_file(V2), "changes_sha256": sha256_file(CHANGES),
-               "n_relabeled": int(len(log)), "n_changed": int(log["changed"].sum()),
+               "n_rows": int(len(log)), "n_missing": int((log["status"] == "missing").sum()),
+               "n_relabeled": int(len(lab)), "n_changed": int(log["changed"].sum()),
                "n_changed_matched": int((log["changed"] & log["matched_to_pipeline"]).sum()),
-               "transitions": log.groupby(["half", "label_v1", "label_v2"]).size().rename("n").reset_index().to_dict("records")}
+               "transitions": lab.groupby(["half", "label_v1", "label_v2"]).size().rename("n").reset_index().to_dict("records")}
     (ANN / "labels_v2_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0
@@ -166,6 +180,7 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     bld = sub.add_parser("build")
     bld.add_argument("--filled", required=True)
+    bld.add_argument("--source", required=True, choices=SOURCES)
     sc = sub.add_parser("score")
     sc.add_argument("--out", required=True)
     args = ap.parse_args(argv)

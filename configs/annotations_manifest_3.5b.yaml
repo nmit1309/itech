@@ -50,3 +50,15 @@ stage3_input:
     Stage 1/2 columns. No M1-M6 model reads them (features come from trajectories; M3 rules use no clock).
     The JSON pipeline cuts possessions with its own median-filtered shot clock, so boundaries, T and every
     feature depend on the raw shot clock indirectly.
+# v1.1 (03/12/2026): review_v2 sheet sent back, copied by the user into the pack's returned/ folder. Read-only
+# (file attribute set), never edited. The file name says "AI gợi ý" and the notes carry confidence words
+# ("Độ tin thấp/vừa"): imported as source=ai_suggested, NOT human (D30). v2 is a sensitivity check only.
+review_v2_returned:
+  file: "data/annotations/review_v2/returned/sheet_AI_goi_y (1).csv"
+  sha256: 5e4bc2400624e2383533e92b8df78c34f689f8b2c005addfffebe7d8c2c3d6e9
+  read_only: true
+  source: ai_suggested
+  rows: 36
+  blank_labels: 2
+  key: data/annotations/review_v2_key/review_v2_key.csv
+  key_sha256: 1176421572f262ec9e37693727a756870285db7552f5dce8b85ea50b0b41892e

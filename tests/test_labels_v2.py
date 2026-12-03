@@ -38,3 +38,49 @@ def test_invalid_sheet_refused(labels):
 def test_missing_id_refused():
     with pytest.raises(SystemExit, match="ids differ"):
         _mod().check_sheet(_sheet(["unclear", "", "unclear"]).iloc[:2], KEY)
+
+
+def test_build_requires_source():
+    with pytest.raises(SystemExit):
+        _mod().main(["build", "--filled", "x.csv"])
+    with pytest.raises(SystemExit):
+        _mod().main(["build", "--filled", "x.csv", "--source", "robot"])
+
+
+def _report():
+    spec = importlib.util.spec_from_file_location("review_v2_report", ROOT / "scripts" / "review_v2_report.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+@pytest.mark.parametrize("label,notes,group", [
+    ("isolation", "tranh bóng rồi tự dứt điểm", "co_chien_thuat"),
+    ("", "Không dựng được quỹ đạo", "loi_du_lieu"),
+    ("unclear", "Không thấy bóng; dữ liệu lỗi", "loi_du_lieu"),
+    ("unclear", "Ném phạt", "nem_phat"),
+    ("unclear", "Bóng chết / ném biên", "nem_bien_bong_chet"),
+    ("unclear", "Ném biên cuối sân", "nem_bien_bong_chet"),
+    ("unclear", "Tranh bóng dưới rổ / putback", "tranh_bong_bat_bang"),
+    ("unclear", "Pha quá ngắn", "khac_chua_xep"),
+    ("unclear", None, "khac_chua_xep"),
+])
+def test_code_note(label, notes, group):
+    assert _report().code_note(label, notes) == group
+
+
+def test_transitions_and_groups_fake():
+    m = _report()
+    log = pd.DataFrame({"label_v1": ["isolation", "unclear", "isolation", "unclear"],
+                        "label_v2": ["unclear", "unclear", "isolation", ""],
+                        "status": ["labeled", "labeled", "labeled", "missing"],
+                        "matched_to_pipeline": [True, False, True, False], "half": ["B", "A", "B", "A"],
+                        "notes_group": ["nem_phat", "khac_chua_xep", "co_chien_thuat", "loi_du_lieu"]})
+    subs = m.subsets(log)
+    assert subs["e_main_v1"].sum() == 2 and subs["e_main_v2"].sum() == 1
+    tr = m.transitions(log, subs)
+    allrows = tr[tr.subset == "all"].set_index("label_v1")
+    assert allrows.at["isolation", "unclear"] == 1 and allrows.at["unclear", "missing"] == 1
+    assert allrows["total"].sum() == 4
+    g = m.groups_table(log, subs).set_index("subset")
+    assert g.at["all", "not_organized_lo"] == 2 and g.at["all", "not_organized_hi"] == 3

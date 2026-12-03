@@ -83,6 +83,18 @@ def test_eval_review_v2_builds_then_scores(tmp_path):
     assert "ĐỘ NHẠY" in (out / "SENSITIVITY.txt").read_text(encoding="utf-8")
 
 
+def test_eval_review_v2_passes_source_and_flags_non_human(tmp_path):
+    ev = _load("eval_review_v2")
+    calls = []
+    fake_lv2 = SimpleNamespace(V2=tmp_path / "missing.parquet", main=lambda argv: calls.append(argv) or 0)
+    out = tmp_path / "out"
+    out.mkdir()
+    assert ev.run("sheet.csv", str(out), fake_lv2, source="ai_suggested") == 0
+    assert calls[0][-2:] == ["--source", "ai_suggested"]
+    text = (out / "SENSITIVITY.txt").read_text(encoding="utf-8")
+    assert "ĐỘ NHẠY" in text and "KHÔNG PHẢI NGƯỜI" in text and "source=ai_suggested" in text
+
+
 def test_eval_review_v2_stops_when_build_refuses(tmp_path):
     ev = _load("eval_review_v2")
     calls = []
@@ -98,6 +110,9 @@ def test_annotator_packs_hold_no_key_or_manifest(pack):
     if not d.exists():
         pytest.skip(f"{d} not on disk")
     top = {p.name for p in d.iterdir()}
-    assert top <= {"sheet.csv", "HUONG_DAN.md", "gifs", "images"}, top
+    # returned/ (v1.1, D31): sheets sent back by the labelers, kept read-only next to the pack; csv only
+    assert top <= {"sheet.csv", "HUONG_DAN.md", "gifs", "images", "returned"}, top
+    if (d / "returned").exists():
+        assert {p.suffix.lower() for p in (d / "returned").rglob("*") if p.is_file()} <= {".csv"}
     media = {p.suffix.lower() for sub in ("gifs", "images") if (d / sub).exists() for p in (d / sub).rglob("*") if p.is_file()}
     assert media <= {".gif", ".png"}, media

@@ -8,7 +8,9 @@ One entry point over scripts/labels_v2.py (3.5c, tested in tests/test_labels_v2.
   2. score: macro-F1 / F1 isolation / CI by game on E-main-v2, E-annA-v2, E-annB-v2 (v1 side by side) from the 23
      locked prediction files, and the paired bootstrap M4 - M3. Asserts that v1 reproduces the locked M4 E-main.
 
-  python scripts/eval_review_v2.py --filled <returned review_v2 sheet.csv> --out outputs/3.5b_v2/<run>
+  python scripts/eval_review_v2.py --filled <returned review_v2 sheet.csv> --source <human|ai_suggested|unknown> \
+      --out outputs/3.5b_v2/<run>
+  source != human: the run is a sensitivity check of a NON-HUMAN labeling (extra line in SENSITIVITY.txt).
 
 Clean commit required (score snapshots git before --out exists). New numbers go into the registry as v1.1
 (reports/numbers_manual.csv + scripts/build_numbers_registry.py), then tag v1.1-results.
@@ -23,6 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BANNER = "ĐỘ NHẠY (review_v2, nhãn làm sạch): không thay kết quả chính v1"
+NON_HUMAN = "NGUỒN NHÃN KHÔNG PHẢI NGƯỜI: chỉ là độ nhạy, không thay nhãn chính"
 
 
 def _labels_v2():
@@ -32,18 +35,21 @@ def _labels_v2():
     return mod
 
 
-def run(filled: str, out: str, lv2=None) -> int:
+def run(filled: str, out: str, lv2=None, source: str = "human") -> int:
     lv2 = lv2 or _labels_v2()
     print(f"[{BANNER}]")
+    if source != "human":
+        print(f"[{NON_HUMAN}]")
     if not lv2.V2.exists():
-        rc = lv2.main(["build", "--filled", filled])
+        rc = lv2.main(["build", "--filled", filled, "--source", source])
         if rc != 0:
             return rc
     else:
         print(f"{lv2.V2} exists: built earlier, not rebuilt (labels_v2_summary.json has the sheet sha256)")
     rc = lv2.main(["score", "--out", out])
     if rc == 0:
-        (Path(out) / "SENSITIVITY.txt").write_text(BANNER + "\n", encoding="utf-8")
+        text = BANNER + "\n" + (f"{NON_HUMAN} (source={source})\n" if source != "human" else "")
+        (Path(out) / "SENSITIVITY.txt").write_text(text, encoding="utf-8")
     return rc
 
 
@@ -52,10 +58,11 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--filled", required=True)
+    ap.add_argument("--source", required=True, choices=("human", "ai_suggested", "unknown"))
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     out = a.out if Path(a.out).is_absolute() else str(ROOT / a.out)
-    return run(a.filled, out)
+    return run(a.filled, out, source=a.source)
 
 
 if __name__ == "__main__":
