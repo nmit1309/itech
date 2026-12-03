@@ -5,9 +5,10 @@
 # No hand label is read anywhere in 3d-0. The 60 blind-pack possessions are not touched (no label, no
 # selection: every pipeline run of the 60 games is joined the same way).
 
-version: 1.3   # 1.1 = amendment 1 (join.run_points), committed before any join result
+version: 1.4   # 1.1 = amendment 1 (join.run_points), committed before any join result
                # 1.2 = amendment 2 (join_v2 below), committed AFTER join_run1 failed the gate: second join, exploratory
                # 1.3 = analysis_3d1 (3d-1 plan), committed before any PPP or tactic_oof; exploratory
+               # 1.4 = join_v3 tie-break (amendment 3), THIRD join, after the 3d-1 stop rule fired (D14); exploratory
 date: 2026-12-03
 
 data:
@@ -358,3 +359,92 @@ analysis_3d1:
     robust: every Holm-significant comparison of the tactic in that level is robust (false if none)
     low_power: mde > 0.25 (always true for clutch)
   team_usage: forced-tactic shares by level and by offense team; compared with the xlsx (docs/external/...) as report only.
+
+
+# ======================================================================================================================
+# AMENDMENT 3 (v1.4), 2026-12-03. THIRD JOIN (tie-break of ambiguous_match). EXPLORATORY.
+# D14: the 3d-1 stop rule (isolation selection gap -7.29 pp > 5) fired and 3d was stopped. The reviewer decided to
+# continue AFTER seeing that result. This is the third join; the method was chosen after seeing the 894 usable
+# ambiguous_match runs and the selection-check distribution. Every result from here on is exploratory.
+# Written and committed BEFORE any tie-break code, any tracking distance, and any run of this amendment.
+# Gate thresholds unchanged (g1 >= 0.90, g2 >= 57/60, g3 <= 0.02). Selection-check threshold and stop rule unchanged.
+# Hand labels and the blind pack are not read. Arithmetic known before this commit (no new result): with 10163 usable
+# ending runs, G1 >= 0.90 needs >= 10881 ending, i.e. >= 718 of the 894 usable ambiguous runs resolved (80.3%).
+# ======================================================================================================================
+join_v3:
+  source_join: outputs/3d0/join_run2/runs_joined.csv   # sha256 0820c50a... (reports/3d0/2c_v2/output_sha256.txt), checked
+  tracking: data/real/raw/<game_id>.json               # SportVU, parsed with smartcoach.data.sportvu.parse_game
+  scope: >-
+    Only runs with match == ambiguous_match in join_run2 (all 15040 runs; gates on the 12089 usable). Runs already
+    ending / unmatched are not touched. The candidate set is the join_v2 one (same period, candidate type, no technical
+    FT, clock diff in [-2.8, 1.4], inside a chance); it is recomputed with the same filter and must give the same
+    n_candidates / n_candidate_chances as join_run2 (script stops otherwise).
+  frame: >-
+    Run end = last frame of the run in the tracking = index frame_end - 1 (frame_end is exclusive). The script checks
+    that the tracking game clock of that frame equals game_clock_end of the index (|diff| <= 0.05 s) and stops otherwise.
+  distance: >-
+    Distance (ft, 2D: court x, y; ball z ignored) from the candidate's PLAYER1_ID to the ball at the run-end frame.
+    Missing (no distance) when PLAYER1_ID is not among the 10 tracked players of that frame (this includes team-level
+    events whose PLAYER1_ID is a team id or 0: team turnover, timeout, period end) or the ball is absent at that frame.
+  rule: >-
+    Each candidate event e has a result r(e) = (chance(e), team(e)), team(e) = offense_from_actor(e) (may be unknown).
+    (1) If ANY candidate of the run has a missing distance -> keep ambiguous_match (reason player_missing).
+    (2) e1 = candidate with the smallest distance d1 (ties: v2 priority order, then file row).
+        If d1 > D_max -> keep (reason too_far).
+    (3) Competitors of e1 = candidates in another chance, or in the same chance with a known team that differs from a
+        known team(e1). d2 = smallest competitor distance (infinity if none). If d2 - d1 < margin -> keep (reason margin).
+    (4) Resolved chance = chance(e1). Offense = team(e1) if known; else the known teams of the non-competitor candidates
+        of that chance (v2 order): one team -> it; none -> unknown (offense_unknown, excluded as in v2); two -> keep
+        (reason team_unresolved).
+    (5) Ending event = first non-competitor candidate of the resolved chance in v2 order (priority, |clock diff|, row),
+        so outcome / derived fields follow join_v2. match = ending, flag tiebreak = true.
+    No variant of this rule is run.
+  parameters:
+    calibration_set: >-
+      Usable runs of the 34 E games (join_v2.window_choice) with match == ending in join_run2 AND v1_ending_chance ==
+      chance (v2 clock join and v1.1 eventId join agree: "correctly joined"), whose ending event has a distance.
+      The 26 non-E games (EVENTNUM != eventId) are not used. No ambiguous run is read in calibration.
+    d_max_ft: "p90 of the ending-event actor distance over the calibration set, rounded UP to 0.1 ft"
+    margin_ft: >-
+      median over the calibration set of (2nd smallest - smallest) distance to the ball among the tracked players of the
+      run-end frame (the typical separation between the nearest and second-nearest player), rounded to the nearest 0.1 ft.
+      Chosen by Claude (the prompt gives "top1-top2" as an example; the calibration runs have a single chance, so the
+      top1-top2 gap is taken over players, not over candidates). D15.
+    order: >-
+      Step 1 calibration (E games, correctly joined runs only) is run once from a clean commit; its two values are then
+      written below (values_from_calibration) in a separate commit BEFORE the validation run reads any ambiguous run.
+    values_from_calibration: {d_max_ft: null, margin_ft: null, calibration_commit: null, n_calibration: null}
+  validation:   # before applying to the 26 other games
+    set: >-
+      Usable runs of the 34 E games with match == ambiguous_match in join_run2 AND a v1.1 eventId answer
+      (v1_ending_chance not null). Answer = v1_ending_chance.
+    report: n, resolved (share), accuracy on resolved = resolved chance == answer; unresolved by reason; raw table.
+    apply_condition: "n >= 100 AND accuracy >= 0.90"
+    on_fail: >-
+      n < 100 -> report n, STOP and ask the reviewer. accuracy < 0.90 -> do NOT apply, report, STOP.
+  application: >-
+    Only if apply_condition holds: one run from a clean commit on all ambiguous_match runs of the 60 games (E included;
+    validation runs are recomputed with the same rule). Output in a new dir (runs_joined_v3.csv, never overwriting
+    join_run2), sha256 of every file. Run points (join_v2.run_points), start_type and first_run_of_chance are recomputed
+    for the whole game after the new matches. efficiency_eligible as join_v2.
+  gates_after: >-
+    G1 = usable ending (v2 ending + tie-break resolved) / 12089 >= 0.90; G2 recomputed from the (unchanged) chance
+    builder, >= 57/60; G3 = checks_v2.g3 on the new eligible set, <= 0.02. Also: remaining ambiguous / unmatched, per-game
+    excluded share (min / median / max, list of games > 30%).
+  selection_check_after: >-
+    Same as analysis_3d1.selection_check (forced tactic of outputs/3d/tactic_oof.parquet, sha256 8ad0243f... checked;
+    kept = new efficiency_eligible, dropped = the rest of the 12089). material_gap_pp 5.0; isolation or fast_break gap
+    > 5 -> STOP. Run whatever the gate result. Then STOP and report (no PPP in this step).
+
+analysis_3d1_v14:   # written now; runs only after the reviewer approves, and only if selection_check_after passes
+  label: "exploratory, third join (D14)"
+  family: >-
+    Conclusions only on pick_and_roll, motion_offense, fast_break: 3 pairs x 10 levels = 30 comparisons, Holm over m = 30
+    (untested comparisons enter with p = 1). isolation: descriptive only, flag weak_class, no conclusion, not in Holm.
+  unchanged_from_v13: unorganized_filter, cells (10 levels), clutch_cell (outside the family, low_power), min_n 30,
+    bootstrap by game (2000, seed 3101), MDE = 2.8 x SE, low_power if MDE > 0.25, OLS clustered by game (as v1.3)
+  sensitivity: the six of v1.3, plus vii_drop_high_exclusion_v3 = drop games whose excluded share in join_run3 > 30%
+  if_g1_fails: >-
+    No fourth join. IPW as a sensitivity: model of kept vs dropped on fields present for every usable run (game_id,
+    quarter, duration_s, T, control_confidence, forced tactic, forced confidence; logistic, no tuning), weights 1/p
+    truncated to [0.2, 5], AUC reported; every result labelled "tập con chọn lọc" (selected subset).

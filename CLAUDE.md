@@ -127,7 +127,7 @@ pytest -q
 | 3.5b | One-time evaluation on hand labels (single annotator, TẠM THỜI), error analysis, 3d survey | ✅ Complete, chờ duyệt (`reports/3.5b_report.md`) |
 | 3.5c | Exploratory analyses from the 23 locked prediction files (ambiguous split, per-half circular gap, weak-vs-human rank); Amendment 3; review_v2 pack | ✅ Complete, chờ duyệt (`reports/3.5b_report.md` mục 9–10); v2 chờ nhãn của A+B |
 | 3d-0 | eventId per possession (2a, regression 100%), PBP sources (2b); PBP join (2c) | ❌ CỔNG KHÔNG ĐẠT ở cả hai lần nối. Lần 1: G1 38,9%, G3 2,78%. Lần 2 (Sửa đổi 2, khám phá): G1 84,07%, G3 0,25%, G2 60/60. Chờ quyết định (`reports/3d-0_report.md`) |
-| 3d-1 | Exploratory tactic × PPP on 10001/12089 runs: prereg v1.3 (`c3ba5ce`, D13), OOF M4 cross-fitting, selection check | ⛔ 3d DỪNG (người duyệt quyết định 03/12): lệch chọn isolation −7,29 điểm % (> 5) là kết quả chính. Không tính PPP, không v1.4. Hiệu quả theo chiến thuật → Hướng phát triển (`reports/3d-1_report.md`; paper: `paper/tables/table_3d1_selection.md`, `paper/limitations_3d1.md`) |
+| 3d-1 | Exploratory tactic × PPP on 10001/12089 runs: prereg v1.3 (`c3ba5ce`, D13), OOF M4 cross-fitting, selection check | ⚠️ 3d tiếp tục có điều kiện (D14): quy tắc dừng 3d-1 đã kích hoạt (lệch chọn isolation −7,29 điểm % > 5); người duyệt cho tiếp tục sau khi thấy kết quả, lần nối 3 (Sửa đổi 3, prereg v1.4 `join_v3`, tie-break khoảng cách tới bóng), mọi kết quả là khám phá. Trước D14: Không tính PPP, không v1.4. Hiệu quả theo chiến thuật → Hướng phát triển (`reports/3d-1_report.md`; paper: `paper/tables/table_3d1_selection.md`, `paper/limitations_3d1.md`) |
 | 3.6/4 | Streamlit dashboard nhận diện chiến thuật (CHỈ HIỂN THỊ, KHÁM PHÁ): bảng possession theo trận, xác suất p5/p4, quỹ đạo, phân bố ép chọn theo trận/đội với ngưỡng độ tin cậy. Không có kết quả possession, không gọi advisor/explainer/predictor | ✅ Complete, chờ duyệt (`reports/4_report.md`) |
 
 ## TODO(STAGE2) Items
@@ -251,7 +251,7 @@ Chi tiết: `reports/3.5b_report.md`. **single_annotator=true, TẠM THỜI** t�
   - `0021500503` chỉ có trong `runs/stage12_rerun/`. `0021500494_0172` bị rơi khỏi `stage3_input` có lẽ vì danh sách `unclear` chỉ lấy từ nửa A.
   - File xlsx chiến thuật: `docs/external/i TECH _ NBA 2015-16 Top8 offense defense tactics.xlsx` (sha256 `4f2e8ce6…`).
 
-## 3d-1 (khám phá, 3d DỪNG theo quyết định người duyệt 03/12; không v1.4, không mục 3)
+## 3d-1 (khám phá; 3d tiếp tục có điều kiện (D14): lần nối 3 theo prereg v1.4, chưa chạy mục 3)
 Chi tiết: `reports/3d-1_report.md`, bảng thô `reports/3d1/`.
 - Kế hoạch ở prereg v1.3 (`analysis_3d1`, `c3ba5ce`). Định nghĩa là đề xuất của Claude, người duyệt chấp nhận (D13: prompt nói đã đăng ký nhưng thực tế chưa có).
 - `python scripts/crossfit_3d1.py --out outputs/3d/<run>` (khoảng 1 phút, cây sạch): ghi `outputs/3d/tactic_oof.parquet` một lần, rồi kiểm tra lệch chọn.
