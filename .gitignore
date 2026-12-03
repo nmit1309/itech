@@ -55,3 +55,9 @@ outputs/3d0/
 outputs/3d/
 data/external/
 outputs/blind/
+
+# reproduce.sh: every target writes only here (repro/<target>/<stamp>/ or a temporary clone of HEAD inside it)
+repro/
+
+# NOT ignorable (tracked, source of 17 registry rows): reports/3.5b-0/tables.md has per-possession labels/notes and
+# must not be made public before the blind-pack kappa (README "Không công khai"; export-ignore in .gitattributes).

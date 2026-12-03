@@ -56,7 +56,10 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--metrics-dir", default=str(M))
-    M = Path(ap.parse_args().metrics_dir)
+    ap.add_argument("--out-dir", default=str(ROOT / "paper/tables"),
+                    help="where the two tables go (reproduce.sh: repro/paper_35b/<stamp>, never paper/)")
+    args = ap.parse_args()
+    M = Path(args.metrics_dir)
     if not M.is_absolute():
         M = ROOT / M
     met, summ = pd.read_csv(M / "metrics.csv"), pd.read_csv(M / "summary.csv")
@@ -97,8 +100,9 @@ def main() -> int:
         lines.append(f"| {m} | " + " | ".join(f(r[s]) for s in sub) + " |")
     lines += ["", "E-all-matched trùng E-main (Sửa đổi 2). `all229_5class` là chỉ số phụ 5 lớp (unclear ↔ ambiguous). "
               "E-unseen chỉ báo, không diễn giải theo lớp. `E-main_val_games` chỉ có 2 trận.", ""]
-    (ROOT / "paper/tables").mkdir(parents=True, exist_ok=True)
-    (ROOT / "paper/tables/table_human_eval.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "table_human_eval.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     audit = json.loads((ROOT / "reports/3.5b-0/audit.json").read_text(encoding="utf-8"))
     la = ["# Bảng: kiểm định nhãn tay (bảng Stage 2, hai người gán chia đôi + rà chéo)", "",
@@ -118,7 +122,7 @@ def main() -> int:
           "| `possession_cut_error` (v1 / v2, cận dưới) | 14 / 18 |",
           "| `early_offense` | 27 |",
           "| Kappa giữa người | không tính được (không có hai nhãn độc lập trên cùng possession); gói mù 60 pha chờ một người ngoài A, B gán |", ""]
-    (ROOT / "paper/tables/table_label_audit.md").write_text("\n".join(la) + "\n", encoding="utf-8")
+    (out_dir / "table_label_audit.md").write_text("\n".join(la) + "\n", encoding="utf-8")
     print("\n".join(lines))
     return 0
 

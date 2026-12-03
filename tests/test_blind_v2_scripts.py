@@ -89,3 +89,15 @@ def test_eval_review_v2_stops_when_build_refuses(tmp_path):
     fake_lv2 = SimpleNamespace(V2=tmp_path / "missing.parquet", main=lambda argv: calls.append(argv[0]) or 2)
     assert ev.run("sheet.csv", str(tmp_path / "o"), fake_lv2) == 2
     assert calls == ["build"]
+
+
+@pytest.mark.parametrize("pack", ["blind_pack_v1", "review_v2"])
+def test_annotator_packs_hold_no_key_or_manifest(pack):
+    """What the annotators receive: sheet.csv, HUONG_DAN.md, gifs/, images/ only (keys live in *_key/). Names only."""
+    d = ROOT / "data" / "annotations" / pack
+    if not d.exists():
+        pytest.skip(f"{d} not on disk")
+    top = {p.name for p in d.iterdir()}
+    assert top <= {"sheet.csv", "HUONG_DAN.md", "gifs", "images"}, top
+    media = {p.suffix.lower() for sub in ("gifs", "images") if (d / sub).exists() for p in (d / sub).rglob("*") if p.is_file()}
+    assert media <= {".gif", ".png"}, media

@@ -1,1 +1,2 @@
 *.sh text eol=lf
+reports/3.5b-0/tables.md export-ignore

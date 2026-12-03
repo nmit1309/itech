@@ -330,10 +330,13 @@ def main() -> int:
     ap.add_argument("--no-hand-labels", action="store_true",
                     help="reproduction only: skip the exploratory correction (the one step that reads hand labels); "
                          "every other table is unchanged")
+    ap.add_argument("--usage-json", default=str(USAGE_JSON),
+                    help="dashboard copy of context_usage.json (reproduce.sh: inside --out, never the locked file)")
     args = ap.parse_args()
     out = ROOT / args.out if not Path(args.out).is_absolute() else Path(args.out)
-    if USAGE_JSON.exists():
-        raise FileExistsError(f"{USAGE_JSON} exists")
+    usage_json = Path(args.usage_json) if Path(args.usage_json).is_absolute() else ROOT / args.usage_json
+    if usage_json.exists():
+        raise FileExistsError(f"{usage_json} exists")
     snap = wb.prepare_output_dir(out)
     lines = []
 
@@ -421,7 +424,7 @@ def main() -> int:
     with open(out / "context_usage.json", "w", encoding="utf-8") as f:
         json.dump(clean(usage), f, ensure_ascii=False, indent=2)
     (out / "log.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    with open(USAGE_JSON, "w", encoding="utf-8") as f:
+    with open(usage_json, "w", encoding="utf-8") as f:
         json.dump(clean(usage), f, ensure_ascii=False, indent=2)
     with open(out / "output_sha256.txt", "w", encoding="utf-8") as f:
         for p in sorted(out.iterdir()):

@@ -50,10 +50,18 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(ROOT / "configs/eval_manual_35b.yaml"))
     ap.add_argument("--seed", type=int, default=35100)
+    ap.add_argument("--out-dir", default=None,
+                    help="write every output under this dir (reproduce.sh) instead of paper/figures, outputs/3.5b")
     args = ap.parse_args()
     cfg = load_config(args.config)
     mdir, priv = ROOT / cfg["metrics_dir"], ROOT / cfg["private_dir"]
     figdir = ROOT / "outputs/3.5b/figures"
+    paper_fig = ROOT / "paper/figures"
+    out_mdir, out_priv = mdir, priv
+    if args.out_dir:
+        od = Path(args.out_dir) if Path(args.out_dir).is_absolute() else ROOT / args.out_dir
+        figdir, paper_fig, out_mdir, out_priv = od / "figures", od / "paper_figures", od, od / "private"
+        out_priv.mkdir(parents=True, exist_ok=True)
     figdir.mkdir(parents=True, exist_ok=True)
 
     summ = pd.read_csv(mdir / "summary.csv")
@@ -146,8 +154,8 @@ def main() -> int:
     for s in ax.spines.values():
         s.set_visible(False)
     fig.tight_layout()
-    (ROOT / "paper/figures").mkdir(parents=True, exist_ok=True)
-    fig.savefig(ROOT / "paper/figures/confusion_best.png")
+    paper_fig.mkdir(parents=True, exist_ok=True)
+    fig.savefig(paper_fig / "confusion_best.png")
     plt.close(fig)
 
     # illustrative possessions (not in the blind pack)
@@ -185,14 +193,14 @@ def main() -> int:
     lines += [f"## {len(fig_rows)} possession minh họa (seed {args.seed}, ngoài 60 pha gói mù)", "",
               md(pd.DataFrame(fig_rows)), ""]
 
-    out_md = mdir / "error_analysis.md"
+    out_md = out_mdir / "error_analysis.md"
     out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
     json.dump({"single_annotator": True, "best_model": best, "by_tag": by_tag.to_dict("records"),
                "by_class_tag": by_class.to_dict("records"), "error_share_E_careful": share.to_dict("records"),
                "confusion_mean_E_main": {"rows": me.TACTICS4, "cols": cols, "matrix": cm.tolist()},
-               "figures": fig_rows}, open(mdir / "error_analysis.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+               "figures": fig_rows}, open(out_mdir / "error_analysis.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     keep = ["pipe_id", "stage1_id", "game_id", "row_order", "final_label", "frac_correct", *seed_cols, *NOTE_TAGS]
-    e[keep].to_csv(priv / "error_cases.csv", index=False, encoding="utf-8")
+    e[keep].to_csv(out_priv / "error_cases.csv", index=False, encoding="utf-8")
     print("\n".join(lines))
     return 0
 

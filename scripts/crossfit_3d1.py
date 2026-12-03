@@ -127,13 +127,16 @@ def selection_check(oof, runs, gap_pp, out, log):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--oof-path", default=str(OOF),
+                    help="where to write the OOF predictions (reproduce.sh: inside --out, never the locked file)")
     args = ap.parse_args()
     prereg = load_config(ROOT / "configs" / "3d_prereg.yaml")["analysis_3d1"]
     out = ROOT / args.out
-    if OOF.exists():
-        raise SystemExit(f"{OOF} exists; the OOF predictions are produced once.")
+    oof_path = Path(args.oof_path) if Path(args.oof_path).is_absolute() else ROOT / args.oof_path
+    if oof_path.exists():
+        raise SystemExit(f"{oof_path} exists; the OOF predictions are produced once.")
     commit = wb.prepare_output_dir(out, require_clean=True)
-    OOF.parent.mkdir(parents=True, exist_ok=True)
+    oof_path.parent.mkdir(parents=True, exist_ok=True)
     lines = []
 
     def log(s):
@@ -148,11 +151,11 @@ def main() -> int:
     t0 = time.perf_counter()
     oof, fold_log = crossfit(d, c, model_cfgs, seeds, log)
     log(f"crossfit {time.perf_counter() - t0:.1f} s")
-    oof.to_parquet(OOF, index=False)
+    oof.to_parquet(oof_path, index=False)
     fold_log.to_csv(out / "fold_log.csv", index=False, encoding="utf-8")
     runs = pd.read_csv(ROOT / prereg["source_join"], dtype={"game_id": str})
     res = selection_check(oof, runs, prereg["selection_check"]["material_gap_pp"], out, log)
-    (out / "run_info.json").write_text(json.dumps({"git": commit, "oof": str(OOF.relative_to(ROOT)), "seeds": seeds,
+    (out / "run_info.json").write_text(json.dumps({"git": commit, "oof": str(oof_path.relative_to(ROOT)), "seeds": seeds,
                                                    "selection": res}, indent=2), encoding="utf-8")
     (out / "log.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     log("STOP: material gap in fast_break or isolation -> no section 3" if res["stop_section3"]

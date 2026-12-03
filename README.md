@@ -219,7 +219,14 @@ pip install -e .
 | `runs/weak_baseline_cache/possession_features.npz` | `3acf11b5` | tự tính nếu thiếu (`run_weak_baselines.load_data`) |
 | `outputs/3d/tactic_oof.parquet` | `8ad0243f` (`reports/3d1/output_sha256.txt`) | target `table_3d1` tự sinh lại nếu thiếu |
 
-**Hạn chế của gói hiện tại:** việc loại các possession đã gửi gán tay (602 id, `configs/weak_baseline.yaml` mục `annotated_sources`) đang đọc **cột id** của bảng đã gán (`data/annotations/raw/...`). Script không đọc nhãn, nhưng file đó không được đóng gói. Muốn công bố, cần xuất riêng một file chỉ chứa id; việc này chưa làm.
+**Danh sách loại (từ v1.0.1):** 602 possession đã gửi gán tay nằm ở `data/splits/excluded_ids_602.csv`. File chỉ có cột `possession_id`, được commit; sha256 ở `data/splits/excluded_ids_602.sha256` và `configs/weak_baseline.yaml` (`annotated_sources.excluded_ids_sha256`).
+- Huấn luyện chỉ đọc file này, nên không cần bảng đã gán trên đĩa.
+- Nếu có nguồn thô, kiểm tra lại bằng `python scripts/export_excluded_ids.py --check`. Test hồi quy: `tests/test_excluded_ids.py`.
+
+**Không công khai trước khi có kappa gói mù:** `reports/3.5b-0/tables.md`. File có nhãn và ghi chú theo từng possession của bảng 300, không có tên người gán.
+- Vẫn nằm trong git, vì là nguồn của 17 dòng sổ (`paper/tables/table_label_audit.md`).
+- Đã đánh dấu `export-ignore` trong `.gitattributes`, nên `git archive` không đóng gói file này.
+- Repo phải giữ riêng tư cho tới khi có kappa. Trước khi công khai, cần quyết định bỏ file khỏi lịch sử hay thay bằng bản tổng hợp.
 
 ### Chạy
 
@@ -228,8 +235,15 @@ bash scripts/reproduce.sh list    # mọi target, thời gian ước lượng, l
 bash scripts/reproduce.sh fast    # các target nhanh (tổng khoảng 2 phút), sau đó check_numbers.py
 ```
 
-- Target nhanh tính lại từ dự đoán và intermediate đã khóa, rồi so sha256 hoặc nội dung với bản đã commit.
-- Target `MANUAL` chỉ in lệnh. Chúng gồm hai loại: job dài hơn 10 phút, và mọi bước đọc nhãn tay (chấm 3.5b, 3.5c, kiểm định nhãn, hình confusion, ma trận hiệu chỉnh 3d-2).
+- **Mọi target chỉ ghi vào `repro/<target>/<thời điểm>/`** (gitignore), hoặc vào một bản clone tạm của HEAD trong thư mục đó. Không target nào ghi vào `data/`, `runs/`, `outputs/`, `reports/`, `paper/` hay `configs/` đã khóa.
+  - Mỗi target kết thúc bằng các dòng `KHỚP` / `LỆCH` so với bản đã khóa: sha256, hoặc nội dung nếu file có ghi commit hay thời gian.
+  - Ngoại lệ duy nhất: trong bản clone mới, `table_3d1` đặt OOF dựng lại vào `outputs/3d/tactic_oof.parquet`. Việc này chỉ xảy ra khi chỗ đó còn trống và sha256 đã KHỚP.
+- Target nhanh tính lại từ dự đoán và intermediate đã khóa.
+- Target `MANUAL` do bạn chạy. Chúng gồm hai loại: job dài hơn 10 phút, và mọi bước đọc nhãn tay (chấm 3.5b, 3.5c, kiểm định nhãn, hình confusion).
+  - `manual_data` và `manual_models_35b` chạy trong bản clone; input được chép vào, kho SportVU chỉ được đọc.
+  - `manual_models_35b` **chỉ huấn luyện**. Bản clone không có `data/annotations/` và không có bước predict, nên không thể chạy dự đoán trên nhãn người.
+  - Ma trận hiệu chỉnh 3d-2 không có target: số của nó lấy từ `reports/3d2/summary.json` đã khóa.
+- So một lần nối lại với run 2 đã khóa: `python scripts/compare_join_run2.py <thư mục>` (cổng G1/G2/G3 và sha256).
 - `table_3d2` chạy với `--no-hand-labels`, nên bỏ đúng bước hiệu chỉnh khám phá. Mọi bảng khác giữ nguyên.
 
 ### Sau tag `v1.0-results`

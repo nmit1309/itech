@@ -373,7 +373,7 @@ def cmd_score(cfg, args) -> int:
             "bootstrap": b}
     (out / "info.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
     # private per-possession join for part C (hand labels; gitignored)
-    priv = ROOT / cfg["private_dir"]
+    priv = Path(args.private_out) if getattr(args, "private_out", None) else ROOT / cfg["private_dir"]
     priv.mkdir(parents=True, exist_ok=True)
     join = base.copy()
     for subset, m in masks.items():
@@ -396,6 +396,8 @@ def main(argv=None) -> int:
     ap.add_argument("--single-annotator", action="store_true",
                     help="required: one annotator, no Fleiss; every output marked single_annotator=true (Sửa đổi 2)")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--private-out", default=None,
+                    help="score: dir for the per-possession join (default: private_dir of the config, locked)")
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
