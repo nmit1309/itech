@@ -1,0 +1,21 @@
+{
+  "game_id": "0021500503",
+  "roots": [
+    "data\\real",
+    "outputs",
+    "runs"
+  ],
+  "skipped": [
+    "outputs\\3.5b\\private"
+  ],
+  "files_scanned": 1123,
+  "files_with_id": [
+    "runs\\stage12_rerun\\stage1_dump.txt",
+    "runs\\stage12_rerun\\stage1_run_log.stdout.txt",
+    "runs\\stage12_rerun\\fake_downloads\\SportVU_10_games\\extracted\\01.02.2016.MEM.at.UTA\\0021500503.json",
+    "runs\\stage12_rerun\\fake_downloads\\SportVU_10_games\\output\\possession_summary.csv",
+    "runs\\stage12_rerun\\stage2_work\\stage2_output\\feature_matrix.csv",
+    "runs\\stage12_rerun\\stage2_work\\stage2_output\\labeling_sheet.csv",
+    "runs\\stage12_rerun\\stage2_work\\stage2_output\\tactic_suggestions.csv"
+  ]
+}

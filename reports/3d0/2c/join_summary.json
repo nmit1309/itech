@@ -1,0 +1,111 @@
+{
+  "git": {
+    "commit": "0eb48a5f9271b04a2b798faf833d8e20a4c30372",
+    "dirty": false,
+    "state": "0eb48a5f9271b04a2b798faf833d8e20a4c30372"
+  },
+  "prereg": "configs/3d_prereg.yaml",
+  "prereg_version": 1.1,
+  "games": 60,
+  "runs": 15040,
+  "usable": 12089,
+  "chances": 13309,
+  "match_counts_usable": {
+    "time_only": 7381,
+    "ending": 4708
+  },
+  "match_counts_all": {
+    "time_only": 8869,
+    "ending": 6121,
+    "ending_no_chance": 36,
+    "unmatched": 14
+  },
+  "c1_team_rows_exact": 120,
+  "c1_games_exact": 60,
+  "c1_misattributed_total": 0,
+  "c1_unattributed_total": 0,
+  "c1_coverage_usable_points": 9244,
+  "c1_coverage_all_run_points": 10490,
+  "c1_final_points_total": 12028,
+  "c2_period_rows": 486,
+  "c2_period_rows_exact": 486,
+  "c3": {
+    "tp": 6061,
+    "fp": 3667,
+    "fn": 862,
+    "tn": 1499,
+    "precision": 0.623046875,
+    "recall": 0.8754875054167268
+  },
+  "c4": {
+    "n": 12089,
+    "mismatch": 336,
+    "share": 0.027793862188766647
+  },
+  "c5": {
+    "pairs": 11847,
+    "time_violations": 359,
+    "team_violations": 378,
+    "pbp_evidence_mismatch": 8
+  },
+  "diag_totals": {
+    "diag_stray_rebounds": 35,
+    "diag_ignored_deadball_rebounds": 311,
+    "diag_no_rebound_after_miss": 17,
+    "diag_evidence_mismatch": 8,
+    "diag_off_fouls": 137,
+    "diag_off_fouls_without_turnover": 0,
+    "diag_clock_increase_in_period": 0,
+    "diag_and_one": 253
+  },
+  "eventnum_duplicates": 0,
+  "manifest_team_check": {
+    "home_ok": 60,
+    "away_ok": 60
+  },
+  "out_of_scope": {
+    "game_id": "0021500503",
+    "roots": [
+      "data\\real",
+      "outputs",
+      "runs"
+    ],
+    "skipped": [
+      "outputs\\3.5b\\private"
+    ],
+    "files_scanned": 1123,
+    "files_with_id": [
+      "runs\\stage12_rerun\\stage1_dump.txt",
+      "runs\\stage12_rerun\\stage1_run_log.stdout.txt",
+      "runs\\stage12_rerun\\fake_downloads\\SportVU_10_games\\extracted\\01.02.2016.MEM.at.UTA\\0021500503.json",
+      "runs\\stage12_rerun\\fake_downloads\\SportVU_10_games\\output\\possession_summary.csv",
+      "runs\\stage12_rerun\\stage2_work\\stage2_output\\feature_matrix.csv",
+      "runs\\stage12_rerun\\stage2_work\\stage2_output\\labeling_sheet.csv",
+      "runs\\stage12_rerun\\stage2_work\\stage2_output\\tactic_suggestions.csv"
+    ]
+  },
+  "gate": {
+    "g1_matched_ending": {
+      "value": 0.38944494995450407,
+      "n": 4708,
+      "of": 12089,
+      "threshold": 0.9,
+      "pass": false
+    },
+    "g2_games_exact": {
+      "value": 60,
+      "of": 60,
+      "threshold": 57,
+      "pass": true
+    },
+    "g3_offense_mismatch": {
+      "value": 0.027793862188766647,
+      "n": 336,
+      "of": 12089,
+      "threshold": 0.02,
+      "pass": false
+    },
+    "all_pass": false
+  },
+  "seconds": 199.8
+}

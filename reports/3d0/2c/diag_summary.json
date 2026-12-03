@@ -1,0 +1,139 @@
+{
+  "git": {
+    "commit": "0eea0305d9aa45c9867997a37ab616f3b849022a",
+    "dirty": false,
+    "state": "0eea0305d9aa45c9867997a37ab616f3b849022a"
+  },
+  "join": "outputs/3d0/join_run1",
+  "nearest_in_ids_diff_all_usable": {
+    "0.05": -2.81,
+    "0.25": -1.36,
+    "0.5": -0.47,
+    "0.75": 4.38,
+    "0.95": 18.59
+  },
+  "nearest_in_ids_none_share": 0.040367276036065845,
+  "games_median_offset_gt_3s": 16,
+  "games_iqr_gt_5s": 26,
+  "corr_median_offset_vs_ending_share": -0.7240137100657874,
+  "ending_clock_diff": {
+    "0.05": -0.92,
+    "0.25": -0.65,
+    "0.5": -0.31,
+    "0.75": 0.02,
+    "0.95": 1.87
+  },
+  "c4_by_match": {
+    "ending": {
+      "size": 4708,
+      "sum": 159,
+      "mean": 0.0338
+    },
+    "time_only": {
+      "size": 7381,
+      "sum": 177,
+      "mean": 0.024
+    }
+  },
+  "c4_by_control_confidence": {
+    "(0.6, 0.7]": {
+      "size": 141,
+      "mean": 0.078
+    },
+    "(0.7, 0.8]": {
+      "size": 304,
+      "mean": 0.0757
+    },
+    "(0.8, 0.9]": {
+      "size": 1248,
+      "mean": 0.0369
+    },
+    "(0.9, 1.0]": {
+      "size": 10393,
+      "mean": 0.0245
+    }
+  },
+  "c4_games_over_2pct": 38,
+  "c3_fp_by_outcome": {
+    "no_ending_event": 3366,
+    "fouled": 160,
+    "turnover": 111,
+    "foul_other": 27,
+    "timeout": 3
+  },
+  "c3_fn_by_outcome": {
+    "no_ending_event": 333,
+    "turnover": 209,
+    "foul_other": 116,
+    "FG2_miss": 62,
+    "fouled": 60,
+    "FG2_made": 33,
+    "timeout": 26,
+    "FG3_miss": 17,
+    "violation": 4,
+    "FG3_made": 2
+  },
+  "c3_on_ending_matched_only": {
+    "tp": 3095,
+    "fp": 301,
+    "fn": 529,
+    "precision": 0.9113663133097762,
+    "recall": 0.8540286975717439
+  },
+  "id_0172": {
+    "pipeline_run_with_same_id": [
+      {
+        "possession_id": "0021500494_0172",
+        "game_clock_start": 69.73,
+        "game_clock_end": 67.19,
+        "drop_reason": "no_frontcourt",
+        "match": "ending",
+        "chance_side": "home",
+        "pipeline_side": "visitor",
+        "start_type": "after_offensive_rebound"
+      }
+    ],
+    "stage1_window": {
+      "quarter": 3,
+      "clock_start": 48.1,
+      "duration_s": 5.24
+    },
+    "pipeline_runs_covering_stage1_window": [
+      {
+        "possession_id": "0021500494_0175",
+        "game_clock_start": 49.5,
+        "game_clock_end": 48.07,
+        "drop_reason": "too_short",
+        "match": "time_only",
+        "chance_side": "home",
+        "pipeline_side": "home",
+        "start_type": "after_turnover"
+      },
+      {
+        "possession_id": "0021500494_0176",
+        "game_clock_start": 48.07,
+        "game_clock_end": 39.22,
+        "drop_reason": NaN,
+        "match": "time_only",
+        "chance_side": "home",
+        "pipeline_side": "home",
+        "start_type": "within_chance_dead_ball"
+      }
+    ]
+  },
+  "stage3_input_drop": {
+    "raw_rows": 300,
+    "train_labeled": 267,
+    "unclear_file": 32,
+    "raw_unclear": 33,
+    "raw_unclear_rows_half_A_1_150": 32,
+    "raw_unclear_rows_half_B_151_300": 1,
+    "unclear_file_rows_from_half_A": 32,
+    "missing": [
+      {
+        "possession_id": "0021500494_0172",
+        "data_row": 232
+      }
+    ]
+  }
+}

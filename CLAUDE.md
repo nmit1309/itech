@@ -126,7 +126,7 @@ pytest -q
 | 3.5b B0/B0.5 | Retrain M1–M6 with corrected exclusion list; preregistration amendment 2 | ✅ Complete, chờ duyệt (báo cáo `reports/3.5b-B0_report.md`) |
 | 3.5b | One-time evaluation on hand labels (single annotator, TẠM THỜI), error analysis, 3d survey | ✅ Complete, chờ duyệt (`reports/3.5b_report.md`) |
 | 3.5c | Exploratory analyses from the 23 locked prediction files (ambiguous split, per-half circular gap, weak-vs-human rank); Amendment 3; review_v2 pack | ✅ Complete, chờ duyệt (`reports/3.5b_report.md` mục 9–10); v2 chờ nhãn của A+B |
-| 3d-0 | eventId per possession (2a, regression 100%), PBP sources (2b); PBP join (2c) | ⏳ 2a/2b xong; 2c chờ người tải PBP (`scripts/fetch_pbp.md`, `reports/3d-0_report.md`) |
+| 3d-0 | eventId per possession (2a, regression 100%), PBP sources (2b); PBP join (2c) | ❌ 2c xong, CỔNG KHÔNG ĐẠT (G1 38,9%, G3 2,78%; G2 60/60), chờ Sửa đổi 2 (`reports/3d-0_report.md`) |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
 ## TODO(STAGE2) Items
@@ -243,6 +243,11 @@ Chi tiết: `reports/3.5b_report.md`. **single_annotator=true, TẠM THỜI** t�
 - 3.5c (khám phá): `python scripts/analysis_35c.py --out outputs/3.5c/<run>`. Lợi thế M4 − M3 nằm chủ yếu ở possession không luật nào kích hoạt (trên phần luật kích hoạt: +0,028 [−0,042; 0,104]).
 - review_v2 (36 pha `ball_x_start>70`, `duration_sec<6,5`, chỉ để chọn pha): `python scripts/export_review_v2.py` (đã xuất), khi có nhãn `python scripts/labels_v2.py build --filled <sheet>` rồi `score --out outputs/3.5b_v2/<run>`. v1 vẫn là kết quả chính.
 - 3d-0: index có `event_ids`, `event_id_at_end`, `frame_start/end` (bản dựng `data/real/events_v1/`); regression `scripts/regress_pipeline_events.py`. PBP: người tải theo `scripts/fetch_pbp.md` vào `data/external/pbp/`.
+- 3d-0 2c: prereg `configs/3d_prereg.yaml` (`16c0889`, sửa đổi 1 `2aeba4f`). Nối: `python scripts/join_pbp_3d0.py --out outputs/3d0/<run>` (khoảng 200 s, cây sạch); chẩn đoán post-hoc `scripts/diag_pbp_3d0.py`. Module `src/smartcoach/data/pbp.py` (chance = đoạn một đội cầm bóng, OREB mở chance mới). Bảng thô `reports/3d0/2c/`.
+  - **`EVENTNUM` ≠ `eventId` SportVU ở khoảng 16–26/60 trận** (lệch đồng hồ trung vị > 3 s hoặc IQR > 5 s); PBP ghi muộn hơn cuối run khoảng 0,3–1,4 s. Đừng dùng `event_ids` làm khóa nối duy nhất.
+  - Điểm dẫn xuất khớp tỉ số 120/120 đội × trận và 486/486 dòng đội × hiệp, nhưng kiểm tra này không kiểm việc gán đội (bằng chứng thắng). Đội tấn công của pipeline lệch PBP 2,78%; lệch khoảng 7,7% khi `control_confidence` ≤ 0,8.
+  - `0021500503` chỉ có trong `runs/stage12_rerun/`. `0021500494_0172` bị rơi khỏi `stage3_input` có lẽ vì danh sách `unclear` chỉ lấy từ nửa A.
+  - File xlsx chiến thuật: `docs/external/i TECH _ NBA 2015-16 Top8 offense defense tactics.xlsx` (sha256 `4f2e8ce6…`).
 
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).
