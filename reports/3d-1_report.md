@@ -1,6 +1,8 @@
-# Báo cáo 3d-1: chiến thuật × hiệu quả (KHÁM PHÁ, trên tập con có chọn lọc 10001/12089 run)
+# Báo cáo 3d-1: kiểm tra lệch chọn của phép nối PBP (KHÁM PHÁ, trên tập con có chọn lọc 10001/12089 run)
 
-**Trạng thái: DỪNG SAU MỤC 2.** Kiểm tra lệch chọn cho thấy chênh lệch đáng kể ở `isolation`: −7,29 điểm phần trăm, vượt ngưỡng 5 đã đăng ký. Theo quy tắc dừng đã đăng ký, tôi **không làm mục 3**: không tính PPP theo chiến thuật, không chạy OLS, không chạy độ nhạy, không tạo `recommendations.json`. Không có kết luận nào về hiệu quả chiến thuật.
+**Trạng thái: 3d DỪNG tại đây (người duyệt quyết định, 03/12/2026).** Không viết prereg v1.4, không chạy mục 3.
+
+**Kết quả chính của 3d-1 là kiểm tra lệch chọn (mục 2).** Tập 10001 run nối được với PBP không đại diện cho 12089 run: chênh lệch ở `isolation` là −7,29 điểm phần trăm, vượt ngưỡng 5 đã đăng ký. Quy tắc dừng đã kích hoạt, nên không tính PPP theo chiến thuật, không chạy OLS hay độ nhạy, và không tạo `recommendations.json`. Phần hiệu quả theo chiến thuật được chuyển sang **Hướng phát triển**. Không có kết luận nào về hiệu quả chiến thuật.
 
 ## 0. Trạng thái cổng và định nghĩa
 
@@ -103,13 +105,16 @@ Chênh `isolation` cùng chiều ở nhãn weak (−1,46 điểm %), nên không
 
 ## 3. Phân tích
 
-**Không làm.** Lý do: quy tắc dừng của mục 2. Chưa tính PPP theo chiến thuật nào, chưa mở `points` cùng với `tactic`. Bộ lọc possession không có tổ chức, OLS, sáu phép độ nhạy và `recommendations.json` đều chưa chạy. Prereg v1.3 vẫn giữ nguyên để dùng nếu bạn quyết định đi tiếp.
+**Không làm, và 3d dừng tại đây.** Lý do: quy tắc dừng của mục 2, và người duyệt quyết định không đi tiếp. Chưa tính PPP theo chiến thuật nào, chưa mở `points` cùng với `tactic`. Bộ lọc possession không có tổ chức, OLS, sáu phép độ nhạy và `recommendations.json` đều chưa chạy. Prereg v1.3 giữ nguyên làm hồ sơ; không có v1.4. Xem **Hướng phát triển**.
 
-## 4. Kết luận
+## 4. Kết luận (kết quả chính của 3d-1)
 
-Không có kết luận nào về chiến thuật và hiệu quả. Kết quả duy nhất là:
+Không có kết luận nào về chiến thuật và hiệu quả. Kết quả chính là kiểm tra lệch chọn:
 - tập 10001 run nối được **không đại diện** cho 12089 run về phân bố chiến thuật ép chọn: `isolation` −7,29 điểm %, `motion_offense` +6,67 điểm %;
-- nhóm bị loại gồm các run ngắn hơn.
+- nhóm bị loại gồm các run ngắn hơn (trung vị T 52 so với 60 frame);
+- nhãn weak 3.4c lệch cùng chiều (isolation 4,07% ở nhóm loại so với 2,61% ở nhóm giữ), nên chênh lệch không chỉ do model.
+
+Hệ quả: mọi phân tích hiệu quả chỉ trên 10001 run nối được sẽ đánh giá thiếu `isolation`, theo hướng không biết trước.
 
 ## Hạn chế (cho những gì đã làm)
 
@@ -119,13 +124,23 @@ Không có kết luận nào về chiến thuật và hiệu quả. Kết quả 
 - 60 trận của một mùa (2015-16). PBP thuộc NBA.com (sử dụng phi thương mại).
 - `0021500494_0172`: ghi nhận như ở 3d-0, không điều tra thêm.
 - Không có phân tích nhân quả nào được làm hay đề xuất.
+- **Run bị loại khác run giữ một cách có hệ thống.** Run bị loại ngắn hơn (trung vị T 52 so với 60 frame; `duration_s` 10,30 so với 11,88 s) và giàu `isolation` hơn (19,11% so với 11,82% khi ép chọn). Nhãn weak 3.4c lệch cùng chiều (isolation 4,07% so với 2,61%; `ambiguous` 51,15% so với 43,71%), nên lệch này không chỉ do model. Không có kiểu bắt đầu hay chênh lệch tỉ số cho 1926 run không nối được để kiểm tra thêm.
+- **Xác suất ngoài fold đến từ model học trên 3/5 số trận.** Early stopping cần tập val tách theo trận, nên ở mỗi fold, 1 fold (12 trận) dùng làm val và chỉ 3 fold (36/60 trận) dùng để fit. Model OOF vì vậy học trên ít dữ liệu hơn một model fit trên 4/5 số trận, và phân bố chiến thuật ép chọn có thể khác phân bố của model đó.
 
-## Chờ bạn quyết
+## Quyết định
 
-1. **Dừng 3d ở đây**, hay đi tiếp theo một hướng khác. Mọi hướng dưới đây đều được chọn **sau khi đã thấy** kết quả kiểm tra lệch chọn, nên phải là sửa đổi prereg mới (v1.4) và kết quả vẫn là khám phá:
-   - (a) chạy mục 3 nhưng gắn cờ "lệch chọn đáng kể ở isolation" lên mọi so sánh có isolation;
-   - (b) bỏ isolation khỏi họ so sánh (3 cặp × 10 mức = 30), so sánh phần còn lại;
-   - (c) dùng trọng số nghịch đảo xác suất được giữ (ví dụ theo trận × T × tactic) để cân lại nhóm giữ.
+Người duyệt quyết định (03/12/2026): **dừng 3d tại đây.** Không viết prereg v1.4, không chạy mục 3. `paper/` được cập nhật chỉ với bảng lệch chọn (`paper/tables/table_3d1_selection.md`) và đoạn Hạn chế (`paper/limitations_3d1.md`).
 
-   `motion_offense` cũng lệch +6,67 điểm %. Quy tắc dừng chỉ xét fast_break và isolation, nhưng phương án (b) không xử lý được lệch này.
-2. Không cập nhật `paper/`, vì mục 4 chỉ yêu cầu khi có phân tích. Nếu bạn muốn, tôi thêm một đoạn "lệch chọn của phép nối PBP" vào phần hạn chế của bài.
+`outputs/3d/tactic_oof.parquet` (12089 dòng, sha256 `8ad0243f…`, gitignore) được giữ làm đầu vào cho giai đoạn 4 (dashboard). Dashboard chỉ hiển thị chiến thuật nhận diện và xác suất, không hiển thị PPP hay "đề xuất tối ưu".
+
+## Hướng phát triển: hiệu quả theo chiến thuật
+
+Phần này **chưa làm**. Nếu làm sau này, mọi hướng dưới đây đều được chọn sau khi đã thấy kết quả kiểm tra lệch chọn, nên phải viết thành sửa đổi prereg mới và kết quả vẫn là khám phá.
+
+1. **Sửa phép nối trước.** Chỉ tính hiệu quả khi tỉ lệ nối đạt cổng G1 (≥ 90%) và kiểm tra lệch chọn không vượt ngưỡng. Nguồn có thể giúp: PBP có tọa độ hoặc thời điểm chính xác hơn, hoặc nối theo chuỗi sự kiện thay vì từng run.
+2. **Cân lại nhóm giữ.** Dùng trọng số nghịch đảo xác suất được giữ (ví dụ theo trận × T × chiến thuật), rồi kiểm tra lệch chọn sau khi cân.
+3. **Nhãn chiến thuật tốt hơn.** M4 chỉ đạt macro-F1 0,49 trên nhãn người (tạm thời). Ép chọn đưa possession `ambiguous` vào một lớp. Một model tốt hơn, hoặc chỉ dùng possession có độ tin cậy cao, sẽ cho PPP có ý nghĩa hơn.
+4. **OOF trên 4/5 số trận.** Chọn số vòng boosting cố định (ví dụ từ trung vị `best_round` của 3d-1) để mỗi fold fit trên 4 fold, không cần fold val riêng.
+5. **Các phương án đã cân nhắc và không chọn:** (a) chạy mục 3 kèm cờ lệch chọn trên mọi so sánh có isolation; (b) bỏ isolation khỏi họ so sánh, nhưng cách này không xử lý được lệch `motion_offense` (+6,67 điểm %).
+
+Mọi hướng trên vẫn chỉ cho kết quả tương quan, không cho kết luận nhân quả về chiến thuật nào "tốt hơn".
