@@ -1,0 +1,50 @@
+{
+  "validation": {
+    "n": 311,
+    "resolved": 123,
+    "resolved_share": 0.3954983922829582,
+    "correct": 22,
+    "accuracy": 0.17886178861788618,
+    "by_reason": {
+      "player_missing": 135,
+      "resolved": 123,
+      "margin": 52,
+      "too_far": 1
+    },
+    "by_n_candidate_chances": {
+      "1": {
+        "n": 2,
+        "resolved": 1,
+        "correct": 1
+      },
+      "2": {
+        "n": 290,
+        "resolved": 116,
+        "correct": 20
+      },
+      "3": {
+        "n": 18,
+        "resolved": 6,
+        "correct": 1
+      },
+      "4": {
+        "n": 1,
+        "resolved": 0,
+        "correct": 0
+      }
+    },
+    "d_max_ft": 30.6,
+    "margin_ft": 1.9,
+    "apply_condition_pass": false,
+    "fail_reason": "accuracy_below"
+  },
+  "git": {
+    "commit": "1133d155dbf9c102cbd66eb38b268310d9eb7786",
+    "dirty": false,
+    "state": "1133d155dbf9c102cbd66eb38b268310d9eb7786"
+  },
+  "step": "validate",
+  "prereg_version": 1.4,
+  "exploratory": true,
+  "seconds": 338.8
+}

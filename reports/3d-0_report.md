@@ -353,3 +353,70 @@ Lần 1 (0,623 / 0,875) bị nhiễu bởi khóa `event_ids`. Khoảng đồng h
 
 1. G1 84,07% < 90%: giữ ngưỡng và dừng 3d, hay quyết định khác. Tôi không đổi ngưỡng, không chạy cửa sổ khác.
 2. Nếu đi tiếp: chấp nhận phân tích hiệu quả chỉ trên 10001 run `efficiency_eligible`, với tỉ lệ loại khác nhau theo trận (8,7–45,1%)?
+
+## Lần nối 3 (Sửa đổi 3, prereg v1.4, 03/12/2026). KHÁM PHÁ. KIỂM CHỨNG KHÔNG ĐẠT, KHÔNG ÁP DỤNG
+
+**Đây là lần nối thứ ba.** Quy tắc dừng của 3d-1 đã kích hoạt; người duyệt cho tiếp tục sau khi thấy kết quả (D14). Tie-break được chọn sau khi đã thấy 894 `ambiguous_match` và phân phối lệch chọn. Mọi số dưới đây là khám phá.
+
+**Kết quả:** kiểm chứng ở 34 trận E cho độ chính xác **17,89% (22/123 run được giải)**, dưới ngưỡng 90%. Theo prereg: **không áp dụng** cho 60 trận, không tạo `runs_joined_v3`, không tính lại cổng, không chạy lại kiểm tra lệch chọn. Dừng.
+
+**Truy vết:**
+
+| Bước | Commit / file |
+|---|---|
+| Prereg v1.4 (`join_v3`, `analysis_3d1_v14`), D14, D15, dòng trạng thái CLAUDE.md; commit **trước** mọi code và lần chạy | `dc6ecec` |
+| Code: `src/smartcoach/data/pbp_tiebreak.py`, `scripts/join_pbp_3d0_v3.py`, `tests/test_pbp_tiebreak.py` (7 test dữ liệu giả; 346 test đạt) | `1dc2d10` |
+| Hiệu chỉnh (chỉ run `ending` nối đúng ở 34 trận E; không đọc run ambiguous nào), từ cây sạch `1dc2d10`, 344 s | `outputs/3d0/tiebreak_calib1/` |
+| Ghi D_max, margin vào prereg **trước** kiểm chứng | `1133d15` |
+| Kiểm chứng (một lần), từ cây sạch `1133d15`, 339 s | `outputs/3d0/tiebreak_valid1/` |
+| Bảng thô (kèm `output_sha256.txt` của từng thư mục) | `reports/3d0/2c_v3/calib1/`, `reports/3d0/2c_v3/valid1/` |
+
+Lệnh: `python scripts/join_pbp_3d0_v3.py calibrate|validate --out outputs/3d0/<dir>`; `apply --validation <validation.json> --out ...` **không chạy** (script từ chối khi kiểm chứng không đạt).
+
+### Phương pháp (chi tiết `configs/3d_prereg.yaml`, mục `join_v3`)
+- Chỉ áp cho run `ambiguous_match` của lần nối 2, cùng tập ứng viên (script kiểm số ứng viên và số chance khớp join_run2 ở từng run).
+- Khoảng cách 2D từ PLAYER1 của từng ứng viên tới bóng ở frame cuối run (`frame_end − 1`; đồng hồ tracking khớp `game_clock_end`, đã kiểm).
+- Chọn ứng viên gần nhất nếu d1 ≤ D_max và (d2 − d1) ≥ margin, d2 = ứng viên gần nhất cho kết quả khác (chance khác, hoặc đội khác). Ứng viên nào không có cầu thủ trong tracking (kể cả sự kiện cấp đội) → giữ `ambiguous_match` (D15).
+
+### Hiệu chỉnh (34 trận E, run nối đúng = v2 `ending` và eventId v1.1 cùng chance)
+| | Giá trị |
+|---|---|
+| Run nối đúng / có khoảng cách | 3200 / 3104 (96 không có: 57 timeout, 25 mất bóng, 14 khác) |
+| Khoảng cách người thực hiện tới bóng: p10 / p50 / p90 / p95 (ft) | 2,18 / 12,25 / 30,58 / 33,86 |
+| Chênh lệch gần nhất − gần thứ hai (10 cầu thủ): p25 / p50 / p75 (ft) | 0,80 / 1,86 / 3,51 |
+| **D_max** (p90, làm tròn lên) | **30,6 ft** |
+| **margin** (trung vị, làm tròn) | **1,9 ft** |
+
+Trung vị 12,25 ft: ở frame cuối run, người thực hiện sự kiện kết thúc thường **không** ở gần bóng (ví dụ cú ném đã rời tay, bóng tới vành).
+
+### Kiểm chứng (34 trận E, run dùng được, `ambiguous_match` ở lần 2 và có đáp án eventId)
+
+| | Số thô |
+|---|---|
+| n | **311** (≥ 100: đủ để đo) |
+| Được giải (resolved) | 123 (39,5%) |
+| Đúng chance của eventId | **22/123 = 17,89%** |
+| Giữ ambiguous: thiếu cầu thủ trong tracking | 135 |
+| Giữ ambiguous: margin < 1,9 ft | 52 |
+| Giữ ambiguous: d1 > 30,6 ft | 1 |
+
+Theo số chance ứng viên: 2 chance: 290 run, giải 116, đúng 20; 3 chance: 18, giải 6, đúng 1; 1 chance (mâu thuẫn đội): 2, giải 1, đúng 1; 4 chance: 1, không giải.
+
+| Điều kiện áp dụng | Ngưỡng | Kết quả |
+|---|---|---|
+| n run ambiguous có đáp án | ≥ 100 | 311, đạt |
+| Độ chính xác trên run được giải | ≥ 90% | **17,89%, KHÔNG ĐẠT** |
+
+**Mô tả thêm, POST-HOC, ngoài prereg** (không đổi kết luận; tính từ `reports/3d0/2c_v3/valid1/validation_runs.csv`, sha256 trong `output_sha256.txt` cùng thư mục; D17): trong 101 run chọn sai, 92 run chọn **chance ngay sau** đáp án, 5 chọn chance sau 2, 4 chọn chance trước. Trung vị d2 ở run chọn sai 21,2 ft so với 9,9 ft ở run chọn đúng. Đọc: ở frame cuối run, bóng thường đã ở gần người của sự kiện **kế tiếp** (người bắt bóng bật bảng, người nhận bóng sau mất bóng), còn người thực hiện sự kiện kết thúc đã ở xa. Quy tắc vì vậy lệch có hệ thống về chance sau; 17,89% thấp hơn cả đoán ngẫu nhiên giữa 2 chance. Tôi **không** thử biến thể nào (frame khác, đảo hướng) vì prereg cấm thử biến thể.
+
+### Cổng, phần còn lại và lệch chọn
+
+Không áp dụng tie-break, nên tập nối **không đổi so với lần nối 2**:
+- G1 = 10163/12089 = 84,07%: **không đạt**. G2 60/60 và G3 25/10001 = 0,25%: đạt.
+- Run dùng được còn `ambiguous_match` 894, `unmatched` 1032, `offense_unknown` 162.
+- Tỉ lệ loại theo trận: min 8,7%, trung vị 16,0%, max 45,1%. Trận > 30%: `0021500192` 45,1%, `0021500042` 36,5%, `0021500007` 34,8% (`reports/3d0/2c_v2/excluded_per_game.csv`).
+- Kiểm tra lệch chọn **không chạy lại** (không có tập mới). Kết quả còn hiệu lực là của 3d-1: isolation −7,29 điểm %, motion_offense +6,67, fast_break −1,96 (giữ − loại); quy tắc dừng vẫn kích hoạt.
+
+### Chờ bạn quyết
+1. Kiểm chứng không đạt, nên lần nối 3 không thay đổi gì. Theo kế hoạch ghi sẵn (`analysis_3d1_v14.if_g1_fails`): **không nối lần thứ tư**. Nếu đi tiếp thì IPW chỉ là độ chính xác phụ (độ nhạy), và mọi kết quả gắn "tập con chọn lọc". Tuy nhiên kiểm tra lệch chọn của 3d-1 vẫn đang ở trạng thái DỪNG. Việc chạy mục 3 vẫn là quyết định của bạn.
+2. Trạng thái 3d trong CLAUDE.md đã đổi thành: tiếp tục có điều kiện (D14), lần nối 3 dừng ở kiểm chứng.
