@@ -1,6 +1,6 @@
 # Báo cáo 3d-0: nối play-by-play (chưa phân tích chiến thuật)
 
-Trạng thái: **2a, 2b, 2c xong. CỔNG 3d-0 KHÔNG ĐẠT** (G1 38,9% < 90%, G3 2,78% > 2%; G2 60/60 đạt). Dừng ở đây, không làm 3d-1. Không ghép chiến thuật với kết quả, không tính hiệu quả theo chiến thuật, không làm dashboard.
+Trạng thái: **2a, 2b, 2c xong. Lần nối 1: CỔNG KHÔNG ĐẠT** (G1 38,9%, G3 2,78%; G2 60/60). **Lần nối 2 (Sửa đổi 2, khám phá): CỔNG VẪN KHÔNG ĐẠT** (G1 84,07% < 90%; G2 60/60 và G3 0,25% đạt). Dừng ở đây, không làm 3d-1. Không ghép chiến thuật với kết quả, không tính hiệu quả theo chiến thuật, không làm dashboard.
 
 ## 2a. Lưu eventId cho từng possession
 
@@ -255,3 +255,101 @@ Không số nào dưới đây thay số của cổng. Nguồn: `reports/3d0/2c/
    Mọi lựa chọn đều được đưa ra **sau khi đã thấy** phân phối ở trên, nên kết quả mới phải ghi là lần chạy thứ hai và không phải đăng ký trước thuần túy.
 2. **G3:** chấp nhận 2,78%, hay coi đây là lỗi suy đội của pipeline cần sửa trước 3d-1.
 3. **G2:** có cần một phép kiểm độc lập cho việc gán đội ở cấp PBP không (ví dụ không cho bằng chứng thắng, mà đếm mọi chance có đội dự kiến khác đội của sự kiện kết thúc là lỗi).
+
+## Lần nối 2 (Sửa đổi 2, 03/12/2026). KHÁM PHÁ
+
+**Đây là lần nối thứ hai.** Phương pháp được chọn **sau khi đã thấy** kết quả lần nối 1, phân phối lệch đồng hồ và lỗi `EVENTNUM` ≠ `eventId`. Mọi số dưới đây thuộc loại **khám phá**, không phải kết quả đăng ký trước thuần túy. Ngưỡng cổng giữ nguyên (G1 ≥ 90%, G2 ≥ 57/60, G3 ≤ 2%).
+
+**Truy vết:**
+
+| Bước | Commit / file |
+|---|---|
+| Sửa đổi 2 vào prereg (v1.2, `join_v2`, `checks_v2`), commit **trước** khi chạy nối | `4f5d655`; sửa cú pháp YAML `fa700de` (D9) |
+| Code: `find_ending_v2`, `offense_from_actor` (`src/smartcoach/data/pbp.py`), `scripts/join_pbp_3d0_v2.py`, 2 test mới trong `tests/test_pbp.py` (311 test đạt) | `6ebd6c7` |
+| Lần chạy duy nhất, từ cây sạch `6ebd6c7`, 462,6 s | `outputs/3d0/join_run2/` (gitignore) |
+| Bảng thô | `reports/3d0/2c_v2/`; sha256 của mọi file output ở `output_sha256.txt` |
+
+Lệnh: `python scripts/join_pbp_3d0_v2.py --out outputs/3d0/<run>` (khoảng 8 phút).
+
+### Phương pháp (chi tiết ở `configs/3d_prereg.yaml`, mục `join_v2`)
+
+- **Khóa nối:** hiệp + đồng hồ + loại sự kiện kết thúc (cùng tập và thứ tự ưu tiên như v1.1; bỏ FT kỹ thuật). **Không dùng `EVENTNUM`/`event_ids`.** Không còn `time_only`.
+- **Cửa sổ** (đồng hồ PBP − `game_clock_end`): **[−2,8; +1,4] s**, chọn **một lần**:
+  - tập E = 34 trận có |trung vị lệch| ≤ 3 s và IQR ≤ 5 s trong `clock_offset_per_game.csv` (ngưỡng đã dùng ở chẩn đoán);
+  - tâm = trung vị các trung vị của E = −0,7375; độ rộng điển hình = trung vị các IQR của E = 1,365;
+  - cửa sổ = tâm ± 1,5 × độ rộng = [−2,785; 1,310], làm tròn ra ngoài 0,1 s. Script tính lại và dừng nếu khác prereg.
+  - Không thử cửa sổ nào khác.
+- **`ambiguous_match`:** ứng viên thuộc ≥ 2 chance, hoặc đội suy từ người thực hiện mâu thuẫn nhau. Không chọn. Nhiều ứng viên trong **cùng một** chance (ví dụ lỗi + ném phạt cùng giây) thì lấy theo thứ tự ưu tiên đã đăng ký (tất định, không ảnh hưởng đội).
+- **Đội tấn công lấy từ PBP** (`offense_from_actor`): FG, FT thường, mất bóng → đội của người thực hiện; lỗi phòng thủ (cá nhân, ném, take, block, clear path, flagrant) → đội kia; lỗi tấn công → đội phạm lỗi; lỗi khác, timeout, hết hiệp → không xác định; vi phạm goaltending/đá bóng → đội kia; nhảy tranh bóng → đội giành được.
+- **Loại khỏi phân tích hiệu quả:** `unmatched`, `ambiguous_match`, và `ending` mà không xác định được đội (`offense_unknown`).
+
+### Kết quả nối (12089 run dùng được)
+
+| | Số run | Tỉ lệ |
+|---|---|---|
+| `ending` | **10163** | **84,07%** |
+| `ambiguous_match` | 894 | 7,40% |
+| `unmatched` | 1032 | 8,54% |
+| trong đó `ending` nhưng `offense_unknown` | 162 | |
+| **Dùng được cho phân tích hiệu quả** | **10001** | 82,73% |
+
+- Mọi run (15040): `ending` 12134, `ambiguous_match` 1376, `unmatched` 1530.
+- Loại sự kiện kết thúc: FG trượt 4022, FG trúng 3194, lỗi 1497, mất bóng 1271, timeout 124, vi phạm 48, nhảy tranh bóng 7.
+- Lệch đồng hồ của run `ending`: p5 −2,33; p25 −1,53; trung vị −0,84; p75 −0,32; p95 +0,23 s (cửa sổ cắt ở −2,8 và +1,4).
+- Tỉ lệ `ending`: trong E 85,0%, ngoài E 82,7%. Khóa đồng hồ không còn phụ thuộc trận có `EVENTNUM` lệch như lần 1 (lần 1: 0% ở 2 trận). Theo trận: thấp nhất 57,4% (`0021500192`), trung vị 85,7%, cao nhất 92,0%; chỉ 6/60 trận ≥ 90%.
+
+### Cổng chất lượng (ngưỡng không đổi)
+
+| Điều kiện | Ngưỡng | Số thô | Kết quả |
+|---|---|---|---|
+| G1: possession nối được với sự kiện kết thúc | ≥ 90% | 10163/12089 = **84,07%** | **KHÔNG ĐẠT** |
+| G2: số trận cả hai đội khớp tỉ số cuối | ≥ 57/60 | **60/60** (120/120 đội × trận, 486/486 đội × hiệp) | ĐẠT |
+| G3: lệch đội tấn công, pipeline so với người thực hiện sự kiện kết thúc | ≤ 2% | 25/10001 = **0,25%** | ĐẠT |
+
+**Cổng 3d-0 vẫn không đạt (G1). Dừng; không làm 3d-1.**
+
+- **G2** không đổi so với lần 1, vì bộ dựng chance không đổi. Phủ điểm ở cấp run (không có cổng): run dùng được mang 8553/12028 điểm (71,1%), mọi run 9416 (78,3%); thấp hơn lần 1 vì bỏ `time_only`.
+- **G3 chỉ đo trên 10001 run đã nối và biết đội.** 2088 run bị loại không được kiểm; nếu lỗi suy đội tập trung ở các run khó nối thì 0,25% đánh giá thấp lỗi thật. Không so trực tiếp được với 2,78% của lần 1 (lần 1 dùng đội của chance, kể cả `time_only`, trên 12089 run).
+
+### Các phép kiểm thêm
+
+**1. Phép kiểm độc lập đội tấn công** (bảng `per_game.csv` cột `g3_*`, danh sách run lệch `offense_mismatch_runs.csv`):
+- Tổng: 25/10001 = 0,25%. 15/60 trận có ít nhất 1 run lệch; trung vị theo trận 0%; cao nhất 2,80% (`0021500192`, 3/107), là trận duy nhất > 2%.
+- Theo loại sự kiện kết thúc: mất bóng 0,87% (11/1271); lỗi 0,27%; FG 0,12–0,13%; nhảy tranh bóng 1/7.
+- Theo `control_confidence`: (0,6–0,7] 5,66%; (0,7–0,8] 1,66%; (0,8–0,9] 0,39%; (0,9–1] 0,13%. Chiều giống lần 1: lỗi suy đội của pipeline tập trung ở confidence thấp.
+- Trong E 0,31%, ngoài E 0,17%.
+- Nội bộ PBP: đội theo người thực hiện so với đội của chance khớp 10001/10001.
+
+**2. Đối chiếu phụ: nối bằng đồng hồ so với nối bằng `eventId`** (34 trận E, 7028 run dùng được; `eventid_agreement.csv`):
+- Nối `eventId` (quy tắc v1.1, cửa sổ [−1; 3]) cho `ending` ở 3703 run; nối đồng hồ ở 5976.
+- 3340 run được cả hai nối: **95,81% cùng chance**.
+- Cách nối đồng hồ xếp 3703 run `ending` của v1.1: cùng chance 3200, chance khác 140, `ambiguous_match` 311, `unmatched` 52.
+
+**3. Possession bị loại theo trận** (`excluded_per_game.csv`, gồm `unmatched` + `ambiguous_match` + `offense_unknown`):
+- Tỉ lệ loại theo trận: thấp nhất 8,7%; p25 13,1%; trung vị 16,0%; p75 19,1%; cao nhất 45,1%.
+- Cao nhất: `0021500192` 45,1% (71 unmatched), `0021500042` 36,5%, `0021500007` 34,8%, `0021500494` 26,9%, `0021500017` 26,9%.
+- Trong E 16,3%, ngoài E 18,6%. Việc loại **không đều giữa các trận**; phân tích hiệu quả theo trận hoặc theo đội phải tính tới điều này. `0021500042` là trận có shot clock null 27% (3.4b).
+
+**4. Proxy "có cú ném"** (không chỉnh proxy; FGA của PBP tìm theo hiệp và đồng hồ [`game_clock_end` − 2,8; `game_clock_start` + 1,4], không dùng `event_ids`):
+
+| | TP / FP / FN / TN | Precision | Recall |
+|---|---|---|---|
+| 12089 run dùng được | 9236 / 492 / 1269 / 1092 | **0,949** | **0,879** |
+| Chỉ 10163 run `ending` (chẩn đoán) | 8000 / 271 / 1043 / 849 | 0,967 | 0,885 |
+
+Lần 1 (0,623 / 0,875) bị nhiễu bởi khóa `event_ids`. Khoảng đồng hồ mở rộng có thể bắt cú ném của run liền kề, nên số này hơi lạc quan về recall.
+
+**5. Nối chuỗi:** 11847 cặp; vi phạm thời gian 359 (không phụ thuộc phép nối, như lần 1); vi phạm đội 24 (lần 1: 378).
+
+### Hạn chế
+
+- Kết quả khám phá: phương pháp chọn sau khi thấy dữ liệu của lần 1.
+- G3 điều kiện trên run đã nối và biết đội (xem trên); 2088 run không được kiểm đội.
+- Quy tắc suy đội cho lỗi/vi phạm (`offense_from_actor`) là của tôi, không có trong yêu cầu; viết vào prereg trước khi chạy (D11).
+- `unmatched` gồm cả run kết thúc không có sự kiện PBP (ví dụ bóng ra ngoài mà đội giữ bóng, shot clock reset); không tách được nếu không có nguồn khác.
+- `0021500494_0172`: ghi nhận như ở lần 1; không điều tra thêm.
+
+### Chờ bạn quyết
+
+1. G1 84,07% < 90%: giữ ngưỡng và dừng 3d, hay quyết định khác. Tôi không đổi ngưỡng, không chạy cửa sổ khác.
+2. Nếu đi tiếp: chấp nhận phân tích hiệu quả chỉ trên 10001 run `efficiency_eligible`, với tỉ lệ loại khác nhau theo trận (8,7–45,1%)?

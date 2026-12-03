@@ -1,0 +1,211 @@
+{
+  "git": {
+    "commit": "6ebd6c75ee10de588ed97784f922664b70a697fc",
+    "dirty": false,
+    "state": "6ebd6c75ee10de588ed97784f922664b70a697fc"
+  },
+  "prereg": "configs/3d_prereg.yaml",
+  "prereg_version": 1.2,
+  "exploratory": true,
+  "window": [
+    -2.8,
+    1.4
+  ],
+  "window_recomputed": {
+    "n_E": 34,
+    "centre": -0.7375000000000114,
+    "spread": 1.3649999999999842,
+    "raw": [
+      -2.7849999999999877,
+      1.309999999999965
+    ],
+    "rounded_outward": [
+      -2.8,
+      1.4
+    ]
+  },
+  "games": 60,
+  "runs": 15040,
+  "usable": 12089,
+  "chances": 13309,
+  "match_counts_usable": {
+    "ending": 10163,
+    "unmatched": 1032,
+    "ambiguous_match": 894
+  },
+  "match_counts_all": {
+    "ending": 12134,
+    "unmatched": 1530,
+    "ambiguous_match": 1376
+  },
+  "efficiency_eligible": 10001,
+  "offense_unknown_usable": 162,
+  "ending_type_usable": {
+    "2": 4022,
+    "1": 3194,
+    "6": 1497,
+    "5": 1271,
+    "9": 124,
+    "7": 48,
+    "10": 7
+  },
+  "outcome_usable": {
+    "FG2_miss": 2578,
+    "FG2_made": 2437,
+    "FG3_miss": 1444,
+    "turnover": 1271,
+    "fouled": 788,
+    "FG3_made": 757,
+    "foul_other": 709,
+    "timeout": 124,
+    "violation": 48,
+    "jump_ball": 7
+  },
+  "end_clock_diff_quantiles": {
+    "0.05": -2.33,
+    "0.25": -1.53,
+    "0.5": -0.84,
+    "0.75": -0.32,
+    "0.95": 0.23
+  },
+  "ending_share_E": 0.8503130335799659,
+  "ending_share_notE": 0.8273068563524995,
+  "c1_team_rows_exact": 120,
+  "c1_games_exact": 60,
+  "c1_misattributed_total": 0,
+  "c1_coverage_usable_points": 8553,
+  "c1_coverage_all_run_points": 9416,
+  "c1_final_points_total": 12028,
+  "c2_period_rows": 486,
+  "c2_period_rows_exact": 486,
+  "c3_all_usable": {
+    "tp": 9236,
+    "fp": 492,
+    "fn": 1269,
+    "tn": 1092,
+    "precision": 0.9494243421052632,
+    "recall": 0.8792003807710614
+  },
+  "c3_ending_only": {
+    "tp": 8000,
+    "fp": 271,
+    "fn": 1043,
+    "tn": 849,
+    "precision": 0.9672349171805102,
+    "recall": 0.884662169633971
+  },
+  "g3_by_control_confidence": {
+    "(0.6, 0.7]": {
+      "size": 106,
+      "mean": 0.0566
+    },
+    "(0.7, 0.8]": {
+      "size": 241,
+      "mean": 0.0166
+    },
+    "(0.8, 0.9]": {
+      "size": 1014,
+      "mean": 0.0039
+    },
+    "(0.9, 1.0]": {
+      "size": 8637,
+      "mean": 0.0013
+    }
+  },
+  "g3_E": 0.003060183611016661,
+  "g3_notE": 0.0016994416120417577,
+  "g3_by_end_type": {
+    "1": {
+      "size": 3194,
+      "mean": 0.0013
+    },
+    "2": {
+      "size": 4022,
+      "mean": 0.0012
+    },
+    "5": {
+      "size": 1271,
+      "mean": 0.0087
+    },
+    "6": {
+      "size": 1463,
+      "mean": 0.0027
+    },
+    "7": {
+      "size": 43,
+      "mean": 0.0
+    },
+    "9": {
+      "size": 1,
+      "mean": 0.0
+    },
+    "10": {
+      "size": 7,
+      "mean": 0.1429
+    }
+  },
+  "g3_games_over_2pct": 1,
+  "g3_per_game_quantiles": {
+    "0.0": 0.0,
+    "0.5": 0.0,
+    "1.0": 0.028
+  },
+  "actor_vs_chance_team": {
+    "n": 10001,
+    "disagree": 0
+  },
+  "eventid_agreement": {
+    "E_games": 34,
+    "E_usable": 7028,
+    "v1_ending": 3703,
+    "v2_ending": 5976,
+    "both": 3340,
+    "same_chance_of_both": 0.9580838323353293,
+    "v1_ending_classed_by_v2": {
+      "same_chance": 3200,
+      "ambiguous_match": 311,
+      "other_chance": 140,
+      "unmatched": 52
+    }
+  },
+  "excluded_share_quantiles": {
+    "0.0": 0.0867,
+    "0.25": 0.1312,
+    "0.5": 0.1601,
+    "0.75": 0.1912,
+    "1.0": 0.4513
+  },
+  "excluded_share_E_vs_notE": {
+    "E": 0.1630620375640296,
+    "notE": 0.18612922347362182
+  },
+  "c5": {
+    "pairs": 11847,
+    "time_violations": 359,
+    "team_violations": 24
+  },
+  "gate": {
+    "g1_matched_ending": {
+      "value": 0.8406816113822483,
+      "n": 10163,
+      "of": 12089,
+      "threshold": 0.9,
+      "pass": false
+    },
+    "g2_games_exact": {
+      "value": 60,
+      "of": 60,
+      "threshold": 57,
+      "pass": true
+    },
+    "g3_offense_mismatch": {
+      "value": 0.0024997500249975004,
+      "n": 25,
+      "of": 10001,
+      "threshold": 0.02,
+      "pass": true
+    },
+    "all_pass": false
+  },
+  "seconds": 462.6
+}
