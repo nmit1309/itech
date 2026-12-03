@@ -25,6 +25,11 @@ annotated_sources:
   stage2_sheet_labeled: data/annotations/raw/labeling_sheet_clean_v2-1.csv
   stage2_matches: runs/stage12_rerun/compare/stage1_vs_pipeline_matches.csv      # 3.4d Stage 1 -> pipeline matching
   min_iou: 0.5
+  # v1.0.1 (03/12/2026): id-only export of the union above (602 ids, scripts/export_excluded_ids.py). When set,
+  # training reads ONLY this file (sha256 checked); the raw sources above are kept to rebuild/check it
+  # (`python scripts/export_excluded_ids.py --check`, tests/test_excluded_ids.py).
+  excluded_ids_file: data/splits/excluded_ids_602.csv
+  excluded_ids_sha256: 076665ec1cda691233cdef5cba4e237255ee5a72c0244860bd5624b18ed3b1ba
 
 # Feature sets for tabular models (names from configs/features.yaml)
 circular14:

@@ -169,13 +169,46 @@ def stage2_sheet_report(sheet_path: str | Path, matches_path: str | Path, min_io
 STAGE2_SHEET_KEYS = ("stage2_sheet", "stage2_sheet_labeled")
 
 
-def annotated_source_files(sources: Dict[str, Any]) -> List[str]:
-    """Every file the exclusion list is built from, as configured (relative paths)."""
+# Id-only export of the union (v1.0.1): data/splits/excluded_ids_602.csv, written by scripts/export_excluded_ids.py.
+# When configured, it replaces the raw sources, so the hand-labeled sheet need not be on disk or packaged.
+EXCLUDED_IDS_KEY = "excluded_ids_file"
+
+
+def file_sha256(path: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def read_excluded_ids_file(path: Path, expected_sha256: Optional[str] = None) -> Set[str]:
+    """Ids from the id-only file; refuses a wrong sha256, any column other than possession_id, or duplicates."""
+    if expected_sha256 and file_sha256(path) != expected_sha256:
+        raise ValueError(f"{path}: sha256 differs from the configured excluded_ids_sha256")
+    df = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if list(df.columns) != ["possession_id"]:
+        raise ValueError(f"{path}: expected the single column possession_id, got {list(df.columns)}")
+    if df["possession_id"].duplicated().any() or (df["possession_id"] == "").any():
+        raise ValueError(f"{path}: duplicate or empty ids")
+    return set(df["possession_id"])
+
+
+def annotated_raw_source_files(sources: Dict[str, Any]) -> List[str]:
+    """The raw files the exclusion list is built from (3.4c key, Stage 2 tables, matching)."""
     keys = ["key_csv", *STAGE2_SHEET_KEYS]
     files = [sources[k] for k in keys if sources.get(k)]
     if any(sources.get(k) for k in STAGE2_SHEET_KEYS) and sources.get("stage2_matches"):
         files.append(sources["stage2_matches"])
     return files
+
+
+def annotated_source_files(sources: Dict[str, Any]) -> List[str]:
+    """Every file the exclusion list is read from, as configured: the id-only file if set, else the raw sources."""
+    if sources.get(EXCLUDED_IDS_KEY):
+        return [sources[EXCLUDED_IDS_KEY]]
+    return annotated_raw_source_files(sources)
 
 
 def missing_annotated_sources(sources: Dict[str, Any], root: Path) -> List[str]:
@@ -185,9 +218,22 @@ def missing_annotated_sources(sources: Dict[str, Any], root: Path) -> List[str]:
 
 def annotated_ids(sources: Dict[str, Any], root: Path) -> Dict[str, Set[str]]:
     """
-    Pipeline possession ids sent out for hand labeling, per source. Missing files give no ids
-    (callers that train check missing_annotated_sources first). Stage 2 tables are read through
-    match_stage2_sheet: only possession_id and game_id, never a label.
+    Pipeline possession ids sent out for hand labeling. With excluded_ids_file configured: that file only
+    ({excluded_ids_file: ids}, sha256 checked against excluded_ids_sha256); a missing file gives no ids (callers
+    that train check missing_annotated_sources first). Otherwise per raw source (annotated_ids_from_sources).
+    """
+    f = sources.get(EXCLUDED_IDS_KEY)
+    if f:
+        path = root / f
+        return {EXCLUDED_IDS_KEY: read_excluded_ids_file(path, sources.get("excluded_ids_sha256"))} \
+            if path.exists() else {}
+    return annotated_ids_from_sources(sources, root)
+
+
+def annotated_ids_from_sources(sources: Dict[str, Any], root: Path) -> Dict[str, Set[str]]:
+    """
+    Pipeline possession ids sent out for hand labeling, per raw source. Missing files give no ids.
+    Stage 2 tables are read through match_stage2_sheet: only possession_id and game_id, never a label.
     """
     out: Dict[str, Set[str]] = {}
     key_csv = sources.get("key_csv")

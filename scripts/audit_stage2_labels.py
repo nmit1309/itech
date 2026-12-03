@@ -56,6 +56,7 @@ def main() -> None:
     ap.add_argument("--private-out", default=str(ROOT / "data/annotations/audit_v1"))
     ap.add_argument("--report-out", default=str(ROOT / "reports/3.5b-0"))
     ap.add_argument("--n-perm", type=int, default=20000)
+    ap.add_argument("--eval-sets-out", default=str(ROOT / "configs/eval_sets_3.5b.yaml"))
     args = ap.parse_args()
     priv, rep = Path(args.private_out), Path(args.report_out)
     priv.mkdir(parents=True, exist_ok=True)
@@ -121,7 +122,7 @@ def main() -> None:
     status = pd.DataFrame(fit_status)
     same_for_all = bool((status.nunique(axis=1) == 1).all())
     labels["fit_status"] = status.iloc[:, 0]
-    excluded_sources = wb.annotated_ids(wcfg | {"key_csv": "data/real/annotation/key.csv"}, ROOT)
+    excluded_sources = wb.annotated_ids_from_sources(wcfg | {"key_csv": "data/real/annotation/key.csv"}, ROOT)
     labels["in_old_stage2_exclusion"] = labels["pipe_id"].isin(excluded_sources.get("stage2_sheet", set()))
     labels["in_34c_pack"] = labels["pipe_id"].isin(excluded_sources.get("key_csv", set()))
     out["A3"] = {
@@ -232,7 +233,7 @@ def main() -> None:
         rows.append({"set": name, "n": int(mask.sum()), "games": int(s["game_id"].nunique()),
                      **s["final_label"].value_counts().reindex(TACTIC_CLASSES, fill_value=0).to_dict()})
     tables["A7_sets"] = pd.DataFrame(rows).set_index("set")
-    with open(ROOT / "configs/eval_sets_3.5b.yaml", "w", encoding="utf-8") as f:
+    with open(args.eval_sets_out, "w", encoding="utf-8") as f:
         f.write("# Phase 3.5b-0: PROPOSED evaluation sets (written by scripts/audit_stage2_labels.py). Not applied.\n")
         yaml.safe_dump(eval_sets, f, allow_unicode=True, sort_keys=False)
 
