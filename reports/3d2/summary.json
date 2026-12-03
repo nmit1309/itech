@@ -1,0 +1,91 @@
+{
+  "commit": "c141c6c10220ecea795182bf7be555b7a5847345",
+  "dirty": false,
+  "n_runs": 12089,
+  "shot_clock_missing": 0.0,
+  "shot_clock_used": true,
+  "tier_b_gate": {
+    "b1": {
+      "value": 0.9597154437918769,
+      "n": 12089,
+      "unchanged": 11602,
+      "threshold": 0.97,
+      "pass": false
+    },
+    "b2": {
+      "value": 0.9684031596840316,
+      "n": 10001,
+      "same_cell": 9685,
+      "threshold": 0.98,
+      "pass": false,
+      "exact_margin_equal": 0.7862213778622138
+    },
+    "b3": {
+      "games_match": 60,
+      "games": 60,
+      "pass": true
+    },
+    "rules": {
+      "b1_stability": "Margin cell recomputed with the lookup clock at c + 2 s (cap",
+      "b2_vs_join": "On the usable runs with efficiency_eligible == true in join_",
+      "b3_final": "Lookup at (last period of the game, clock 0) per team id equ"
+    },
+    "pass": false
+  },
+  "tier_b_used": false,
+  "family_m": 8,
+  "n_distinguishable": 2,
+  "correction": {
+    "n_E_main": 217,
+    "n_blind_removed": 57,
+    "n": 160,
+    "rows_true_cols_pred": [
+      "pick_and_roll",
+      "isolation",
+      "motion_offense",
+      "fast_break"
+    ],
+    "confusion_counts": [
+      [
+        20,
+        1,
+        5,
+        3
+      ],
+      [
+        18,
+        9,
+        2,
+        1
+      ],
+      [
+        20,
+        3,
+        35,
+        4
+      ],
+      [
+        12,
+        3,
+        3,
+        21
+      ]
+    ],
+    "observed_forced_share": {
+      "pick_and_roll": 0.4279096699478865,
+      "isolation": 0.1307800479775002,
+      "motion_offense": 0.32674332037389364,
+      "fast_break": 0.11456696170071966
+    },
+    "corrected_share": {
+      "pick_and_roll": 0.052680018135279415,
+      "isolation": 0.3165223851758742,
+      "motion_offense": 0.5086950545243726,
+      "fast_break": 0.12210254216447369
+    },
+    "corrected_sum": 0.9999999999999999,
+    "exploratory": true,
+    "limits": "E-main sampled evenly by suggested label; 3.5b M4 checkpoints, not the OOF models"
+  },
+  "seconds": 8.6
+}

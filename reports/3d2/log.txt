@@ -1,0 +1,9 @@
+3d-2 context usage, DESCRIPTIVE. commit c141c6c10220ecea795182bf7be555b7a5847345 dirty=False; prereg v1.0
+tactic_oof sha256 ok (8ad0243f), reused, not recomputed
+shot clock missing 0.0000% -> kept
+PBP sha256 ok for 60 games
+join_run2 runs_joined.csv / team_points.csv sha256 ok (used as checks only)
+tier B gate: B1 0.9597 (False), B2 0.9684 on 10001 (False), B3 60/60 (True) -> FAIL
+comparisons: m = 8, distinguishable = 2
+team check: K1 fast_break forced 0.055 (1/2); K1 fast_break soft 0.151 (1/2); K3 pick_and_roll forced 0.784 (5/5); K3 pick_and_roll soft 0.784 (5/5); K4 motion_offense forced 0.630 (6/6); K4 motion_offense soft 0.567 (6/6); K5 isolation forced 0.289 (2/2); K5 isolation soft 0.192 (2/2)
+correction: E-main 217, blind-pack overlap removed 57, n = 160

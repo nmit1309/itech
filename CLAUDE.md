@@ -128,6 +128,7 @@ pytest -q
 | 3.5c | Exploratory analyses from the 23 locked prediction files (ambiguous split, per-half circular gap, weak-vs-human rank); Amendment 3; review_v2 pack | ✅ Complete, chờ duyệt (`reports/3.5b_report.md` mục 9–10); v2 chờ nhãn của A+B |
 | 3d-0 | eventId per possession (2a, regression 100%), PBP sources (2b); PBP join (2c) | ❌ CỔNG KHÔNG ĐẠT ở cả hai lần nối. Lần 1: G1 38,9%, G3 2,78%. Lần 2 (Sửa đổi 2, khám phá): G1 84,07%, G3 0,25%, G2 60/60. Chờ quyết định (`reports/3d-0_report.md`) |
 | 3d-1 | Exploratory tactic × PPP on 10001/12089 runs: prereg v1.3 (`c3ba5ce`, D13), OOF M4 cross-fitting, selection check | ⚠️ 3d tiếp tục có điều kiện (D14): quy tắc dừng 3d-1 đã kích hoạt (lệch chọn isolation −7,29 điểm % > 5); người duyệt cho tiếp tục sau khi thấy kết quả, lần nối 3 (Sửa đổi 3, prereg v1.4 `join_v3`, tie-break khoảng cách tới bóng), mọi kết quả là khám phá. **Lần nối 3 dừng ở kiểm chứng: độ chính xác 22/123 = 17,89% < 90%, không áp dụng**; tập nối giữ như lần 2. Trước D14: Không tính PPP, không v1.4. Hiệu quả theo chiến thuật → Hướng phát triển (`reports/3d-1_report.md`; paper: `paper/tables/table_3d1_selection.md`, `paper/limitations_3d1.md`) |
+| 3d-2 | Tactic usage by tracking context (DESCRIPTIVE, no PPP; D18, D19): prereg `configs/3d2_prereg.yaml` (`0f0a8e9`), run from `c141c6c` | ✅ Complete, chờ duyệt (`reports/3d-2_report.md`). Tầng B (tỉ số) KHÔNG qua cổng (B1 95,97%, B2 96,84%); m = 8; 2 kết luận ở C1 (< 2 phút vs > 6 phút: isolation +4,85, motion_offense −7,68 điểm %). Chưa làm dashboard |
 | 3.6/4 | Streamlit dashboard nhận diện chiến thuật (CHỈ HIỂN THỊ, KHÁM PHÁ): bảng possession theo trận, xác suất p5/p4, quỹ đạo, phân bố ép chọn theo trận/đội với ngưỡng độ tin cậy. Không có kết quả possession, không gọi advisor/explainer/predictor | ✅ Complete, chờ duyệt (`reports/4_report.md`) |
 
 ## TODO(STAGE2) Items
@@ -259,6 +260,13 @@ Chi tiết: `reports/3d-1_report.md`, bảng thô `reports/3d1/`.
 - Ép chọn = argmax trên 4 lớp chiến thuật của M4 (trung bình 3 seed). Ở nhóm giữ, isolation ép chọn 11,8% so với 2,6% nhãn weak rõ.
 - Kết quả: run giữ so với run loại lệch isolation −7,29 và motion_offense +6,67 điểm %. Quy tắc dừng kích hoạt: chưa tính PPP, OLS hay độ nhạy.
 - Lần nối 3 (prereg v1.4 `join_v3`): `python scripts/join_pbp_3d0_v3.py calibrate|validate|apply --out outputs/3d0/<dir>` (khoảng 6 phút mỗi bước; `apply` cần `--validation` đã đạt). Kiểm chứng không đạt (17,89%): ở frame cuối run, bóng gần người của sự kiện kế tiếp, nên khoảng cách người thực hiện tới bóng chọn nhầm chance sau. Bảng thô `reports/3d0/2c_v3/`.
+
+## 3d-2 (mô tả, chờ duyệt)
+Chi tiết: `reports/3d-2_report.md`, bảng thô `reports/3d2/`, paper `paper/tables/table_3d2_context_usage.md`, `paper/limitations_3d2.md`.
+- `python scripts/context_usage_3d2.py --out outputs/3d/<run>` (khoảng 10 s, cây sạch); ghi `outputs/3d/context_usage.json` một lần (từ chối nếu đã có).
+- Cấm trong 3d-2: PPP/điểm/kết quả possession, nối possession ↔ sự kiện PBP mới, từ "hiệu quả", "nên dùng", "gây ra" trong báo cáo.
+- Tầng B chỉ tra tỉ số theo thời gian (không gán sự kiện); không qua cổng, nên không có ô chênh lệch tỉ số / clutch.
+- Ma trận hiệu chỉnh: E-main trừ 57 pha gói mù (n = 160), dự đoán M4 đã khóa của 3.5b (D19); hiệu chỉnh đổi tỉ lệ toàn cục tới hàng chục điểm %.
 
 ## Giai đoạn 4: dashboard (chỉ hiển thị, chờ duyệt)
 Chi tiết: `reports/4_report.md`.

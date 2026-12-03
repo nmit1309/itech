@@ -1,0 +1,5 @@
+# Đoạn cho mục Hạn chế: mức sử dụng chiến thuật theo bối cảnh (3d-2)
+
+> Nguồn: `reports/3d-2_report.md`; số đo ở `paper/tables/table_3d2_context_usage.md`. Mô tả.
+
+**Mức sử dụng theo bối cảnh là tần suất nhãn của model, không phải tần suất thật.** Vì phép nối play-by-play không đạt cổng (mục 3d-1), chúng tôi chỉ mô tả tỉ lệ chiến thuật do model gán theo bối cảnh lấy từ tracking (hiệp, thời gian còn lại, shot clock) trên cả 12089 possession, không gắn điểm hay kết quả. Chênh lệch tỉ số tra theo dòng thời gian của play-by-play không qua cổng ổn định đã đặt trước (95,97% và 96,84% so với 97% và 98%) nên không được báo. Model chỉ đạt macro-F1 0,49 trên nhãn người; trên một mẫu nhỏ có nhãn người (n = 160), model gán pick_and_roll thừa rõ rệt, và hiệu chỉnh bằng ma trận nhầm lẫn làm tỉ lệ toàn cục đổi tới hàng chục điểm %. Hai khác biệt đạt quy tắc đã đăng ký (cuối hiệp: isolation +4,85, motion_offense −7,68 điểm %) vì vậy chỉ nói rằng nhãn của model khác nhau theo thời điểm; chúng có thể phản ánh một phần độ dài possession, vốn tương quan với một đặc trưng của model. 60 trận của một mùa; play-by-play thuộc NBA.com.

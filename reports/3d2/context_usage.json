@@ -1,0 +1,553 @@
+{
+  "label": "mô tả (descriptive); forced argmax of OOF M4; not efficiency",
+  "prereg": "configs/3d2_prereg.yaml v1.0 (0f0a8e9)",
+  "commit": "c141c6c10220ecea795182bf7be555b7a5847345",
+  "cells": {
+    "all:all": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.4279096699478865,
+        "ci": [
+          0.4117886761372302,
+          0.4438858882325691
+        ],
+        "n": 12089,
+        "distinguishable": null
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.1307800479775002,
+        "ci": [
+          0.12194292677672318,
+          0.1413087228126629
+        ],
+        "n": 12089,
+        "distinguishable": null
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.32674332037389364,
+        "ci": [
+          0.312602479248548,
+          0.3401991076890732
+        ],
+        "n": 12089,
+        "distinguishable": null
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.11456696170071966,
+        "ci": [
+          0.10769852017016243,
+          0.12213180140405996
+        ],
+        "n": 12089,
+        "distinguishable": null
+      }
+    ],
+    "quarter:q1": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.4053518334985134,
+        "ci": [
+          0.3853887987012987,
+          0.42659942904464926
+        ],
+        "n": 3027,
+        "distinguishable": false
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.1212421539478031,
+        "ci": [
+          0.11012707426517926,
+          0.13254676459520856
+        ],
+        "n": 3027,
+        "distinguishable": false
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.34357449620085895,
+        "ci": [
+          0.32168971870242835,
+          0.3646988342760086
+        ],
+        "n": 3027,
+        "distinguishable": false
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.12983151635282458,
+        "ci": [
+          0.11813881740554451,
+          0.14285942710950703
+        ],
+        "n": 3027,
+        "distinguishable": false
+      }
+    ],
+    "quarter:q2": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.4309951060358891,
+        "ci": [
+          0.4106312292358804,
+          0.4528073865365097
+        ],
+        "n": 3065,
+        "distinguishable": null
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.12854812398042414,
+        "ci": [
+          0.11519707776020809,
+          0.1435009011954092
+        ],
+        "n": 3065,
+        "distinguishable": null
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.32039151712887437,
+        "ci": [
+          0.2974903694226547,
+          0.34243602104565124
+        ],
+        "n": 3065,
+        "distinguishable": null
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.1200652528548124,
+        "ci": [
+          0.10862386607624708,
+          0.13147880883412888
+        ],
+        "n": 3065,
+        "distinguishable": null
+      }
+    ],
+    "quarter:q3": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.43563707828365544,
+        "ci": [
+          0.41375648235150664,
+          0.45730633125057946
+        ],
+        "n": 3053,
+        "distinguishable": null
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.12872584343268917,
+        "ci": [
+          0.11472121687090339,
+          0.143331477007377
+        ],
+        "n": 3053,
+        "distinguishable": null
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.3304945954798559,
+        "ci": [
+          0.311207743014063,
+          0.3494656119836537
+        ],
+        "n": 3053,
+        "distinguishable": null
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.10514248280379954,
+        "ci": [
+          0.09291995269656521,
+          0.1173795660359498
+        ],
+        "n": 3053,
+        "distinguishable": null
+      }
+    ],
+    "quarter:q4": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.43825665859564167,
+        "ci": [
+          0.41119766642307626,
+          0.4632283026641361
+        ],
+        "n": 2891,
+        "distinguishable": false
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.1449325492909028,
+        "ci": [
+          0.12679326002568794,
+          0.16526409260857058
+        ],
+        "n": 2891,
+        "distinguishable": false
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.31200276720857834,
+        "ci": [
+          0.29176641118481694,
+          0.33273804335102475
+        ],
+        "n": 2891,
+        "distinguishable": false
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.1048080249048772,
+        "ci": [
+          0.09430426319091427,
+          0.11573619798178324
+        ],
+        "n": 2891,
+        "distinguishable": false
+      }
+    ],
+    "quarter:ot": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.5283018867924528,
+        "ci": [
+          0.4117647058823529,
+          0.6875
+        ],
+        "n": 53,
+        "distinguishable": false
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.1509433962264151,
+        "ci": [
+          0.058823529411764705,
+          0.25
+        ],
+        "n": 53,
+        "distinguishable": false
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.32075471698113206,
+        "ci": [
+          0.1875,
+          0.5294117647058824
+        ],
+        "n": 53,
+        "distinguishable": false
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.0,
+        "ci": [
+          0.0,
+          0.0
+        ],
+        "n": 53,
+        "distinguishable": false
+      }
+    ],
+    "time_left:gt6": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.4213564213564214,
+        "ci": [
+          0.40436824784806236,
+          0.4376002695892132
+        ],
+        "n": 6237,
+        "distinguishable": false
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.12361712361712361,
+        "ci": [
+          0.11306416339199775,
+          0.13579488691113287
+        ],
+        "n": 6237,
+        "distinguishable": true
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.3403880070546737,
+        "ci": [
+          0.32582124952321934,
+          0.3550833169556525
+        ],
+        "n": 6237,
+        "distinguishable": true
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.1146384479717813,
+        "ci": [
+          0.10710048550069634,
+          0.12257967903225847
+        ],
+        "n": 6237,
+        "distinguishable": false
+      }
+    ],
+    "time_left:m2_6": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.4362745098039216,
+        "ci": [
+          0.41629492553689945,
+          0.45693333180722157
+        ],
+        "n": 4080,
+        "distinguishable": null
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.12377450980392157,
+        "ci": [
+          0.11157486887100121,
+          0.13647606601980855
+        ],
+        "n": 4080,
+        "distinguishable": null
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.3333333333333333,
+        "ci": [
+          0.31366268959784965,
+          0.3514418997369977
+        ],
+        "n": 4080,
+        "distinguishable": null
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.10661764705882353,
+        "ci": [
+          0.0962240566321837,
+          0.11757456248459452
+        ],
+        "n": 4080,
+        "distinguishable": null
+      }
+    ],
+    "time_left:lt2": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.4317155756207675,
+        "ci": [
+          0.4032515751755346,
+          0.46256507818793713
+        ],
+        "n": 1772,
+        "distinguishable": false
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.1721218961625282,
+        "ci": [
+          0.15371557460512916,
+          0.19079760420360645
+        ],
+        "n": 1772,
+        "distinguishable": true
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.26354401805869077,
+        "ci": [
+          0.2377438281373635,
+          0.28886596675191406
+        ],
+        "n": 1772,
+        "distinguishable": true
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.13261851015801354,
+        "ci": [
+          0.11665652074794751,
+          0.14959802790595472
+        ],
+        "n": 1772,
+        "distinguishable": false
+      }
+    ],
+    "half:first": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.41825344714379514,
+        "ci": [
+          0.4023463285015575,
+          0.43624534438676266
+        ],
+        "n": 6092,
+        "distinguishable": null
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.12491792514773474,
+        "ci": [
+          0.11586011310174575,
+          0.13478341384863124
+        ],
+        "n": 6092,
+        "distinguishable": null
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.3319107025607354,
+        "ci": [
+          0.31361868135437143,
+          0.348883828971889
+        ],
+        "n": 6092,
+        "distinguishable": null
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.12491792514773474,
+        "ci": [
+          0.11526256335087146,
+          0.1348597867402946
+        ],
+        "n": 6092,
+        "distinguishable": null
+      }
+    ],
+    "half:second": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.43771885942971483,
+        "ci": [
+          0.41848403247542304,
+          0.4568239795155228
+        ],
+        "n": 5997,
+        "distinguishable": null
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.13673503418375854,
+        "ci": [
+          0.12401120882685025,
+          0.15136197392555126
+        ],
+        "n": 5997,
+        "distinguishable": null
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.3214940803735201,
+        "ci": [
+          0.30603432258891194,
+          0.33702431545788364
+        ],
+        "n": 5997,
+        "distinguishable": null
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.1040520260130065,
+        "ci": [
+          0.0964473524088503,
+          0.11187452643107235
+        ],
+        "n": 5997,
+        "distinguishable": null
+      }
+    ],
+    "shot_clock:ge20": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.41183151916706107,
+        "ci": [
+          0.3955171493653776,
+          0.42831294054198915
+        ],
+        "n": 10565,
+        "distinguishable": null
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.10326549929010885,
+        "ci": [
+          0.09489790091667218,
+          0.11317969466223476
+        ],
+        "n": 10565,
+        "distinguishable": null
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.3557974443918599,
+        "ci": [
+          0.34020749503782577,
+          0.37109632356992933
+        ],
+        "n": 10565,
+        "distinguishable": null
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.12910553715097017,
+        "ci": [
+          0.12148197220983684,
+          0.13770487777450321
+        ],
+        "n": 10565,
+        "distinguishable": null
+      }
+    ],
+    "shot_clock:lt20": [
+      {
+        "tactic": "pick_and_roll",
+        "share": 0.5393700787401575,
+        "ci": [
+          0.5146371323987736,
+          0.5649905244378551
+        ],
+        "n": 1524,
+        "distinguishable": null
+      },
+      {
+        "tactic": "isolation",
+        "share": 0.3215223097112861,
+        "ci": [
+          0.29555407056037497,
+          0.3497952021140427
+        ],
+        "n": 1524,
+        "distinguishable": null
+      },
+      {
+        "tactic": "motion_offense",
+        "share": 0.12532808398950132,
+        "ci": [
+          0.1030300949050949,
+          0.14684475876404424
+        ],
+        "n": 1524,
+        "distinguishable": null
+      },
+      {
+        "tactic": "fast_break",
+        "share": 0.013779527559055118,
+        "ci": [
+          0.008419689119170985,
+          0.01984997762333491
+        ],
+        "n": 1524,
+        "distinguishable": null
+      }
+    ]
+  }
+}
