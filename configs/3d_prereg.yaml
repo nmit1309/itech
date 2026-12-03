@@ -1,0 +1,190 @@
+# 3d preregistration. Section 3d-0 (2c): join of pipeline possessions with play-by-play (PBP).
+# Written and committed BEFORE any join result, derived point or check was computed.
+# Only the PBP format was looked at (event types, free-throw / foul description strings, SCORE column,
+# clock format) to write the parser. Any change after the first run is a deviation (reports/deviations.md).
+# No hand label is read anywhere in 3d-0. The 60 blind-pack possessions are not touched (no label, no
+# selection: every pipeline run of the 60 games is joined the same way).
+
+version: 1
+date: 2026-12-03
+
+data:
+  pbp_dir: data/external/pbp/sealneaward_5c9ee6e     # gitignored; source pinned at commit 5c9ee6e
+  pbp_hashes: data/external/pbp/sealneaward_5c9ee6e/_sha256.csv   # every file checked before use; any mismatch -> stop
+  index: data/real/events_v1/possessions_index.csv   # 15040 runs, 12089 usable (drop_reason empty)
+  manifest: docs/real_games_manifest.csv              # the 60 pipeline games, nothing else
+  out_of_scope_games: ["0021500503"]                  # not a pipeline game; script must prove it is absent from every derived table
+
+# Units.
+#   run      = one row of the pipeline index (a live stretch cut at shot-clock resets / dead balls). "possession" in
+#              the gates below = a usable run (drop_reason empty), the unit every model was trained on.
+#   chance   = PBP unit built here: a stretch of PBP events in which one team has the ball, ending at a made FG
+#              (after any and-one), a missed FG, a last missed FT, a last made FT, a turnover, a change of
+#              control by foul / jump ball, or the end of a period. An offensive rebound starts a NEW chance of
+#              the same team (so "start after OREB" exists as a start type).
+#   pbp_possession = consecutive chances of the same team (OREB does not start a new one).
+units:
+  regular_period_s: 720
+  overtime_period_s: 300
+
+# PBP order: file row order within (GAME_ID, PERIOD). Game clock from PCTIMESTRING (whole seconds).
+# Team of an event: PERSON1TYPE 2/4 = home, 3/5 = visitor; else HOMEDESCRIPTION / VISITORDESCRIPTION column
+# that is non-empty; else unknown. Home/visitor team ids: PLAYER1_TEAM_ID of player events (PERSON1TYPE 4/5).
+# Final score: SCORE of the last scored event ("visitor - home").
+possession_rules:
+  made_fg:
+    rule: >-
+      Made FG (EVENTMSGTYPE 1) by team X: 3 points if the description contains "3PT", else 2. It ends X's chance
+      provisionally: the chance stays open while only neutral events follow (substitution 8, timeout 9,
+      replay 18, ejection 11, any foul 6, technical FT). If a non-technical FT by X follows before any other
+      event, it is an and-one (rule and_one). Any other event closes X's chance; next chance belongs to the
+      other team with start_type after_made_basket.
+    team: X
+    counts_ft: not applicable
+  and_one:
+    rule: >-
+      Made FG by X, then (after neutral events only) a shooting foul by the other team and a FT by X:
+      FG and FT are ONE chance of X, ending at the last FT. Outcome FG2_made / FG3_made with flag and_one.
+      If the FT is missed it is a last missed FT (rule missed_last_ft) and the chance ends there.
+    team: X
+    counts_ft: yes, in the same chance as the FG
+  shooting_foul_on_miss:
+    rule: >-
+      Shooting foul on X with no FG recorded (PBP does not record a FGA when the shooter is fouled and misses):
+      X's chance continues through the FT trip and ends at the last FT. Outcome "fouled" (FT trip).
+    team: X
+    counts_ft: yes
+  three_point_foul:
+    rule: Same as shooting_foul_on_miss with FT "1/2/3 of 3"; a made 3 plus foul is and_one (4 points max).
+    team: X
+    counts_ft: yes
+  last_ft_made:
+    rule: >-
+      Last FT of a trip (action 10, 12, 15: "1 of 1", "2 of 2", "3 of 3") made by X ends X's chance
+      provisionally like made_fg; next chance belongs to the other team with start_type after_free_throw.
+    team: X
+    counts_ft: yes
+  missed_last_ft:
+    rule: >-
+      Last FT missed (live ball): chance ends; next chance decided by the rebound (rule rebound).
+      Non-last FT missed: the following rebound row is a dead-ball team rebound and is ignored.
+    team: X
+    counts_ft: made FTs of the trip count
+  rebound:
+    rule: >-
+      After a missed FG or a missed last FT, the next rebound (EVENTMSGTYPE 4) by team R starts a new chance:
+      R == shooter team -> offensive rebound, same team, start_type after_offensive_rebound (new chance, same
+      pbp_possession); else start_type after_defensive_rebound (new pbp_possession). Team rebounds count.
+      If no rebound follows before another ending event, the next chance gets start_type other.
+  technical_ft:
+    rule: >-
+      Technical FT (action 16, or "Technical" in the description), any team: NOT counted in any chance or
+      possession; points go to a separate per-team bucket nonpossession_points. Possession does not change.
+    team: none
+    counts_ft: no (nonpossession_points only; included in the team total for the score check)
+  flagrant_clear_path_ft:
+    rule: >-
+      Flagrant / clear-path FT by X (actions 18-20, 25-29, or "Flagrant" / "Clear Path" in the description):
+      X keeps the ball after the trip. If the current chance is X's, points count in it and the chance does
+      NOT end on the last FT. If the current chance is the other team's, that chance closes with outcome
+      foul_change and a new chance of X starts (start_type after_turnover), points counted in it.
+    team: X (the fouled team)
+    counts_ft: yes, for X's chance
+  ft_not_tied_to_chance:
+    rule: >-
+      Non-technical, non-flagrant FT by X while the current chance is the other team's and it is not an
+      and-one (e.g. loose-ball / away-from-play foul by the team with the ball, in the penalty): the current
+      chance closes with outcome foul_change (counts as loss of the ball with a foul) and a chance of X starts
+      (start_type after_turnover) holding the FT trip; then the last-FT rules apply.
+    team: X
+    counts_ft: yes, in X's new chance
+  offensive_foul_turnover:
+    rule: >-
+      Possession changes only on the turnover row (EVENTMSGTYPE 5) that PBP records with an offensive foul;
+      the foul row itself is neutral. Outcome turnover (flag with_foul when a foul by the same team has the
+      same clock and period). Offensive fouls without a turnover row at the same clock are counted (diagnostic).
+    team: the team that committed the turnover
+    counts_ft: no FT
+  turnover:
+    rule: Turnover by X ends X's chance; next chance belongs to the other team, start_type after_turnover (flag steal if "STEAL" appears in the event).
+    team: X
+  jump_ball:
+    rule: >-
+      Jump ball: possession goes to the team of PLAYER3 (player who gains the tip). At a period start it sets
+      the first chance's team (start_type start_of_period). Mid-period, if it differs from the current chance
+      team, the current chance closes with outcome jump_ball_lost and the new chance gets start_type other.
+  period_end:
+    rule: >-
+      EVENTMSGTYPE 13 closes the current chance; if it had no other ending, outcome end_of_period.
+      Points scored before the buzzer stay in that chance. The next period starts a chance with
+      start_type start_of_period. Empty chances (no event besides neutral ones) are dropped from counts.
+  chance_team:
+    rule: >-
+      Team of a chance = expected team from the rule that started it; if unknown (period start without jump
+      ball), the team of the ending event's evidence: shooter (FG/FT), turnover team, fouled team for a
+      shooting foul. Expected vs evidence disagreements are counted (check 5, PBP part) and the evidence wins.
+  points_attribution:
+    rule: >-
+      Chance points = FG + non-technical FT points scored by the chance team inside the chance. Points by the
+      other team inside a chance (non-technical) are NOT counted anywhere: they are reported as misattributed,
+      so any attribution error shows up as a team total mismatch.
+
+join:
+  key: "game_id + EVENTNUM in run.event_ids (SportVU eventIds overlapping the run)"
+  ending_event:
+    candidate_types: [1, 2, 3, 5, 6, 7, 9, 10, 13]   # rebounds (4), subs (8), replay (18) never end a run
+    same_period: true
+    # PBP clock is whole seconds; the PBP event happens at or a little before the run end
+    # (a shot is released before the rim hit that resets the shot clock).
+    clock_window_s: [-1.0, 3.0]     # pbp_clock - run.game_clock_end must lie in this window
+    priority: [1, 2, 5, 6, 3, 7, 9, 10, 13]   # first by type order, then smallest |pbp_clock - game_clock_end|, then highest EVENTNUM
+  time_only_fallback: >-
+    A run with no ending event is assigned (flag match=time_only) to the chance of the same period whose
+    clock interval [end, start] contains run.game_clock_end (whole-second bounds widened by 1 s); if none,
+    flag match=unmatched. Unmatched runs are kept, never deleted.
+  run_points: >-
+    A chance's points go to the run matched to its ending event; if several runs match the same ending event,
+    the latest run; if none, to the latest time_only run of that chance (flag points_by_time). Other runs: 0.
+  run_outcome: >-
+    From the run's own ending event: FG2_made, FG2_miss, FG3_made, FG3_miss, turnover, fouled (shooting
+    foul / FT trip of the chance team), foul_other (non-shooting foul), violation, timeout, jump_ball,
+    end_of_period; time_only/unmatched -> none. Flag and_one from the chance.
+  derived_fields:
+    score_margin_start: offense team score minus opponent score after the last event of the previous chance (file order).
+    time_left_period_s: run.game_clock_start (SportVU).
+    time_left_game_s: run.game_clock_start + 720 * (4 - quarter) for quarter <= 4, and run.game_clock_start in overtime.
+    defense_team_fouls: >-
+      Highest team-foul number T in "(Px.Tn)" of the defense team's fouls in the same period with PBP clock
+      > run.game_clock_start (strictly earlier); 0 if none. ".PN" marks a foul in the penalty.
+    defense_in_bonus: >-
+      True if defense_team_fouls >= 4 (periods 1-4) or >= 3 (overtime), or an earlier foul of the defense in
+      that period carries ".PN" (covers the last-2-minutes rule).
+    start_type: >-
+      Chance start type (after_defensive_rebound, after_turnover, after_made_basket, after_offensive_rebound,
+      after_free_throw, start_of_period, other) for the first run of a chance; later runs of the same chance get
+      within_chance_dead_ball. Flag first_run_of_chance.
+
+checks:
+  c1_points_per_team: >-
+    Per game and team: derived = sum of chance points of that team + its technical FT points, compared with the
+    final SCORE. Exact match required per team (no tolerance). Also reported (no gate): points carried by
+    usable runs and by all runs, as coverage.
+  c2_points_per_period: Derived cumulative score per team at each period end vs the SCORE of the last scored event of that period.
+  c3_shot_proxy: >-
+    Usable runs only. Proxy positive = shot_target_direction not empty. PBP positive = an FGA (type 1 or 2)
+    with EVENTNUM in run.event_ids, same period, clock in [game_clock_end - 1, game_clock_start + 1].
+    Precision, recall, counts. The proxy is not tuned.
+  c4_offense_team: >-
+    Usable runs with match ending or time_only and a known chance team: share with offense_team != chance team;
+    total and per game.
+  c5_chain: >-
+    Consecutive usable runs of the same game and period, ordered by frame_start: (a) time violation if
+    next.game_clock_start > prev.game_clock_end + 0.05; (b) team violation if the pipeline team changes while
+    both runs map to the same pbp_possession, or stays the same while they map to different pbp_possessions of
+    different teams. Plus PBP-level: chances whose expected team disagrees with the evidence team.
+
+gate:   # thresholds given by the reviewer, fixed here before any result
+  g1_matched_ending_min: 0.90      # usable runs with match == ending / 12089
+  g2_games_exact_min: 57           # games (of 60) where BOTH teams' c1 derived points == final score
+  g3_offense_mismatch_max: 0.02    # c4 share
+  on_result: stop after 3d-0 whether the gate passes or not; no 3d-1
