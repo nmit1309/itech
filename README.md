@@ -25,7 +25,7 @@ Next phases will implement synthetic data generation, model training, and evalua
 - ⏳ Model implementations (LSTM, CNN-LSTM, XGBoost baseline) (Phase 3.3)
 - ✅ Training framework (Phase 3.2)
 - ⏳ Evaluation and comparison tools (Phase 3.5)
-- ⏳ Streamlit interface for visualization (Phase 3.6)
+- ✅ Streamlit dashboard nhận diện chiến thuật, chỉ hiển thị (Giai đoạn 4)
 
 ## Setup Instructions
 
@@ -132,6 +132,12 @@ After completing subsequent phases, you'll be able to:
 3. Evaluate model performance
 4. Run inference on possessions
 5. Launch Streamlit interface for visualization
+
+## Dashboard nhận diện chiến thuật (Giai đoạn 4, chỉ hiển thị, khám phá)
+```bash
+streamlit run app/streamlit_app.py
+```
+Đọc `outputs/3d/tactic_oof.parquet` (sha256 phải khớp `reports/3d1/output_sha256.txt`), 5 cột metadata của `data/real/possessions_index.csv` và tensor quỹ đạo của `data/real/possessions_unlabeled.pkl`. Chỉ hiển thị chiến thuật model nhận diện kèm xác suất. Chi tiết: `reports/4_report.md`.
 
 ## Huấn luyện (Phase 3.2)
 Chạy trong thư mục `smartcoach-model`, đã activate venv. Hiện chỉ có model `dummy` để kiểm thử framework; mọi kết quả trên synthetic đều là "SYNTHETIC - không dùng cho báo cáo".
