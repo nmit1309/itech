@@ -1,0 +1,18 @@
+{
+  "gap_pp_kept_minus_dropped": {
+    "pick_and_roll": 2.574756892126878,
+    "isolation": -7.29037728411067,
+    "motion_offense": 6.671444924473072,
+    "fast_break": -1.955824532489281
+  },
+  "threshold_pp": 5.0,
+  "material": {
+    "pick_and_roll": false,
+    "isolation": true,
+    "motion_offense": true,
+    "fast_break": false
+  },
+  "stop_section3": true,
+  "n_kept": 10001,
+  "n_dropped": 2088
+}

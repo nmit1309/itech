@@ -127,6 +127,7 @@ pytest -q
 | 3.5b | One-time evaluation on hand labels (single annotator, TẠM THỜI), error analysis, 3d survey | ✅ Complete, chờ duyệt (`reports/3.5b_report.md`) |
 | 3.5c | Exploratory analyses from the 23 locked prediction files (ambiguous split, per-half circular gap, weak-vs-human rank); Amendment 3; review_v2 pack | ✅ Complete, chờ duyệt (`reports/3.5b_report.md` mục 9–10); v2 chờ nhãn của A+B |
 | 3d-0 | eventId per possession (2a, regression 100%), PBP sources (2b); PBP join (2c) | ❌ CỔNG KHÔNG ĐẠT ở cả hai lần nối. Lần 1: G1 38,9%, G3 2,78%. Lần 2 (Sửa đổi 2, khám phá): G1 84,07%, G3 0,25%, G2 60/60. Chờ quyết định (`reports/3d-0_report.md`) |
+| 3d-1 | Exploratory tactic × PPP on 10001/12089 runs: prereg v1.3 (`c3ba5ce`, D13), OOF M4 cross-fitting, selection check | ⛔ DỪNG sau mục 2: lệch chọn isolation −7,29 điểm % (> 5). Không tính PPP. Chờ quyết định (`reports/3d-1_report.md`) |
 | 3.6 | Interface: predictor.py, Streamlit app, rules foundation, explainer foundation | ⏳ Pending |
 
 ## TODO(STAGE2) Items
@@ -249,6 +250,14 @@ Chi tiết: `reports/3.5b_report.md`. **single_annotator=true, TẠM THỜI** t�
   - Lần nối 2 (prereg v1.2, `6ebd6c7`): `python scripts/join_pbp_3d0_v2.py --out outputs/3d0/<run>` (khoảng 8 phút). Khóa hiệp + đồng hồ [−2,8; +1,4] s + loại sự kiện, không dùng eventId; nhiều chance ứng viên → `ambiguous_match`; đội từ người thực hiện sự kiện. Bảng thô `reports/3d0/2c_v2/`. Cột `efficiency_eligible` (10001/12089) là tập duy nhất được dùng cho phân tích hiệu quả.
   - `0021500503` chỉ có trong `runs/stage12_rerun/`. `0021500494_0172` bị rơi khỏi `stage3_input` có lẽ vì danh sách `unclear` chỉ lấy từ nửa A.
   - File xlsx chiến thuật: `docs/external/i TECH _ NBA 2015-16 Top8 offense defense tactics.xlsx` (sha256 `4f2e8ce6…`).
+
+## 3d-1 (khám phá, dừng sau mục 2)
+Chi tiết: `reports/3d-1_report.md`, bảng thô `reports/3d1/`.
+- Kế hoạch ở prereg v1.3 (`analysis_3d1`, `c3ba5ce`). Định nghĩa là đề xuất của Claude, người duyệt chấp nhận (D13: prompt nói đã đăng ký nhưng thực tế chưa có).
+- `python scripts/crossfit_3d1.py --out outputs/3d/<run>` (khoảng 1 phút, cây sạch): ghi `outputs/3d/tactic_oof.parquet` một lần, rồi kiểm tra lệch chọn.
+- Cross-fitting: GroupKFold 5 fold theo trận, fold cố định; val = fold (k+1) mod 5; 602 id loại bỏ khỏi fit ở mọi fold.
+- Ép chọn = argmax trên 4 lớp chiến thuật của M4 (trung bình 3 seed). Ở nhóm giữ, isolation ép chọn 11,8% so với 2,6% nhãn weak rõ.
+- Kết quả: run giữ so với run loại lệch isolation −7,29 và motion_offense +6,67 điểm %. Quy tắc dừng kích hoạt: chưa tính PPP, OLS hay độ nhạy.
 
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).
