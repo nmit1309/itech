@@ -13,7 +13,7 @@
     "paper/tables/table_label_audit.md",
     "reports/freeze_report.md"
   ],
-  "strict_tokens": 2146,
+  "strict_tokens": 2145,
   "strict_distinct": 1283,
   "value_fail": [],
   "git_fail": [],
