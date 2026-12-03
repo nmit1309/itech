@@ -75,6 +75,7 @@ def subsets(log: pd.DataFrame) -> dict:
         "all": pd.Series(True, index=log.index),
         "labeled": log["status"] == "labeled",
         "matched_to_pipeline": m,
+        "not_matched": ~m,
         "e_main_v1": m & log["label_v1"].isin(TACTICS4),
         "e_main_v2": m & final_v2.isin(TACTICS4),
         "half_A": log["half"] == "A",

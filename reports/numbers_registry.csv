@@ -1248,3 +1248,85 @@ freeze_report-1231,reports/freeze_report.md,57,57.0,,1.0,0,reports/blind_pack/ov
 freeze_report-1232,reports/freeze_report.md,300,300.0,,1.0,0,reports/blind_pack/overlap.json,key=n_labeled_300,987cb91,scripts/kappa_blind.py overlap,auto_row
 freeze_report-1233,reports/freeze_report.md,20,20.0,,1.0,0,reports/blind_pack/overlap.json,key=blind_in_stage2_34d_300,987cb91,scripts/kappa_blind.py overlap,auto_row
 freeze_report-1234,reports/freeze_report.md,23,23.0,,1.0,0,reports/3.5c/run1/info.json,key=n_locked_files,0386a20,scripts/analysis_35c.py,manual
+review_v2_report-1250,reports/review_v2_report.md,217,217.0,,1.0,0,reports/review_v2/metrics/summary.csv,row=0;col=n,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_single
+review_v2_report-1251,reports/review_v2_report.md,36,36.0,,1.0,0,reports/review_v2/summary.json,key=n,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1252,reports/review_v2_report.md,34,34.0,,1.0,0,reports/review_v2/summary.json,key=n_labeled,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1253,reports/review_v2_report.md,2,2.0,,1.0,0,reports/review_v2/summary.json,key=n_missing,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1254,reports/review_v2_report.md,24,24.0,,1.0,0,reports/review_v2/summary.json,key=n_unclear_v2,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1255,reports/review_v2_report.md,10,10.0,,1.0,0,reports/review_v2/summary.json,key=n_tactic_v2,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1256,reports/review_v2_report.md,11,11.0,,1.0,0,reports/review_v2/summary.json,key=subset_n.matched_to_pipeline,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1257,reports/review_v2_report.md,7,7.0,,1.0,0,reports/review_v2/summary.json,key=subset_n.e_main_v1,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1258,reports/review_v2_report.md,8,8.0,,1.0,0,reports/review_v2/summary.json,key=subset_n.e_main_v2,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1259,reports/review_v2_report.md,14,14.0,,1.0,0,reports/review_v2/summary.json,key=n_changed,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1260,reports/review_v2_report.md,20,20.0,,1.0,0,reports/review_v2/summary.json,key=n_same,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1261,reports/review_v2_report.md,0,0.0,,1.0,0,reports/review_v2/transitions.csv,row=0;col=isolation,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1262,reports/review_v2_report.md,1,1.0,,1.0,0,reports/review_v2/transitions.csv,row=0;col=unclear,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1263,reports/review_v2_report.md,15,15.0,,1.0,0,reports/review_v2/transitions.csv,row=1;col=total,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1264,reports/review_v2_report.md,13,13.0,,1.0,0,reports/review_v2/transitions.csv,row=4;col=unclear,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1265,reports/review_v2_report.md,17,17.0,,1.0,0,reports/review_v2/transitions.csv,row=4;col=total,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1266,reports/review_v2_report.md,6,6.0,,1.0,0,reports/review_v2/transitions.csv,row=6;col=isolation,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1267,reports/review_v2_report.md,3,3.0,,1.0,0,reports/review_v2/summary.json,key=n_changed_matched,untracked,scripts/review_v2_report.py,manual
+review_v2_report-1268,reports/review_v2_report.md,218,218.0,,1.0,0,reports/review_v2/metrics/summary.csv,row=27;col=n,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_single
+review_v2_report-1269,reports/review_v2_report.md,23,23.0,,1.0,0,reports/3.5c/run1/info.json,key=n_locked_files,0386a20,scripts/analysis_35c.py,manual
+review_v2_report-1270,reports/review_v2_report.md,"0,491",0.491,,1.0,3,reports/review_v2/metrics/summary.csv,row=9;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_single
+review_v2_report-1271,reports/review_v2_report.md,"0,351",0.351,,1.0,3,reports/review_v2/metrics/summary.csv,row=3;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1272,reports/review_v2_report.md,"0,363",0.363,,1.0,3,reports/review_v2/metrics/summary.csv,row=30;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1273,reports/review_v2_report.md,"0,164",0.164,,1.0,3,reports/review_v2/metrics/summary.csv,row=3;col=f1_isolation_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1274,reports/review_v2_report.md,"0,207",0.207,,1.0,3,reports/review_v2/metrics/summary.csv,row=30;col=f1_isolation_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1275,reports/review_v2_report.md,"0,331",0.331,,1.0,3,reports/review_v2/metrics/summary.csv,row=6;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1276,reports/review_v2_report.md,"0,341",0.341,,1.0,3,reports/review_v2/metrics/summary.csv,row=33;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1277,reports/review_v2_report.md,"0,136",0.136,,1.0,3,reports/review_v2/metrics/summary.csv,row=6;col=f1_isolation_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1278,reports/review_v2_report.md,"0,170",0.17,,1.0,3,reports/review_v2/metrics/summary.csv,row=33;col=f1_isolation_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1279,reports/review_v2_report.md,"0,490",0.49,,1.0,3,reports/review_v2/metrics/summary.csv,row=36;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1280,reports/review_v2_report.md,"0,278",0.278,,1.0,3,reports/review_v2/metrics/summary.csv,row=9;col=f1_isolation_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1281,reports/review_v2_report.md,"0,271",0.271,,1.0,3,reports/review_v2/metrics/summary.csv,row=36;col=f1_isolation_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1282,reports/review_v2_report.md,"0,364",0.364,,1.0,3,reports/review_v2/metrics/summary.csv,row=12;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1283,reports/review_v2_report.md,"0,376",0.376,,1.0,3,reports/review_v2/metrics/summary.csv,row=39;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1284,reports/review_v2_report.md,"0,255",0.255,,1.0,3,reports/review_v2/metrics/summary.csv,row=12;col=f1_isolation_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1285,reports/review_v2_report.md,"0,296",0.296,,1.0,3,reports/review_v2/metrics/summary.csv,row=39;col=f1_isolation_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1286,reports/review_v2_report.md,"0,390",0.39,,1.0,3,reports/review_v2/metrics/summary.csv,row=15;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1287,reports/review_v2_report.md,"0,389",0.389,,1.0,3,reports/review_v2/metrics/summary.csv,row=42;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1288,reports/review_v2_report.md,"0,245",0.245,,1.0,3,reports/review_v2/metrics/summary.csv,row=15;col=f1_isolation_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1289,reports/review_v2_report.md,"0,236",0.236,,1.0,3,reports/review_v2/metrics/summary.csv,row=42;col=f1_isolation_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1290,reports/review_v2_report.md,102,102.0,,1.0,0,reports/review_v2/metrics/summary.csv,row=7;col=n,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1291,reports/review_v2_report.md,104,104.0,,1.0,0,reports/review_v2/metrics/summary.csv,row=31;col=n,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1292,reports/review_v2_report.md,"0,485",0.485,,1.0,3,reports/review_v2/metrics/summary.csv,row=37;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1293,reports/review_v2_report.md,"0,370",0.37,,1.0,3,reports/review_v2/metrics/summary.csv,row=7;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1294,reports/review_v2_report.md,"0,383",0.383,,1.0,3,reports/review_v2/metrics/summary.csv,row=31;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1295,reports/review_v2_report.md,115,115.0,,1.0,0,reports/review_v2/metrics/summary.csv,row=8;col=n,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1296,reports/review_v2_report.md,114,114.0,,1.0,0,reports/review_v2/metrics/summary.csv,row=35;col=n,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1297,reports/review_v2_report.md,"0,497",0.497,,1.0,3,reports/review_v2/metrics/summary.csv,row=11;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1298,reports/review_v2_report.md,"0,502",0.502,,1.0,3,reports/review_v2/metrics/summary.csv,row=38;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1299,reports/review_v2_report.md,"0,300",0.3,,1.0,3,reports/review_v2/metrics/summary.csv,row=8;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1300,reports/review_v2_report.md,"0,302",0.302,,1.0,3,reports/review_v2/metrics/summary.csv,row=35;col=macro_f1_mean,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1301,reports/review_v2_report.md,95%,95.0,%,100.0,0,reports/review_v2/metrics/info.json,key=bootstrap.level,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_single
+review_v2_report-1302,reports/review_v2_report.md,"+0,159",0.159,,1.0,3,reports/review_v2/metrics/paired.csv,row=0;col=diff,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1303,reports/review_v2_report.md,"0,070",0.07,,1.0,3,reports/review_v2/metrics/paired.csv,row=0;col=ci_lo,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1304,reports/review_v2_report.md,"0,239",0.239,,1.0,3,reports/review_v2/metrics/paired.csv,row=0;col=ci_hi,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1305,reports/review_v2_report.md,"+0,149",0.149,,1.0,3,reports/review_v2/metrics/paired.csv,row=3;col=diff,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1306,reports/review_v2_report.md,"0,067",0.067,,1.0,3,reports/review_v2/metrics/paired.csv,row=3;col=ci_lo,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1307,reports/review_v2_report.md,"0,220",0.22,,1.0,3,reports/review_v2/metrics/paired.csv,row=3;col=ci_hi,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1308,reports/review_v2_report.md,"+0,120",0.12,,1.0,3,reports/review_v2/metrics/paired.csv,row=1;col=diff,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1309,reports/review_v2_report.md,"0,003",0.003,,1.0,3,reports/review_v2/metrics/paired.csv,row=1;col=ci_lo,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1310,reports/review_v2_report.md,"0,226",0.226,,1.0,3,reports/review_v2/metrics/paired.csv,row=1;col=ci_hi,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1311,reports/review_v2_report.md,"+0,102",0.102,,1.0,3,reports/review_v2/metrics/paired.csv,row=4;col=diff,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1312,reports/review_v2_report.md,"−0,012",-0.012,,1.0,3,reports/review_v2/metrics/paired.csv,row=4;col=ci_lo,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1313,reports/review_v2_report.md,"0,215",0.215,,1.0,3,reports/review_v2/metrics/paired.csv,row=4;col=ci_hi,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1314,reports/review_v2_report.md,"+0,197",0.197,,1.0,3,reports/review_v2/metrics/paired.csv,row=2;col=diff,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1315,reports/review_v2_report.md,"0,076",0.076,,1.0,3,reports/review_v2/metrics/paired.csv,row=2;col=ci_lo,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1316,reports/review_v2_report.md,"0,320",0.32,,1.0,3,reports/review_v2/metrics/paired.csv,row=2;col=ci_hi,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1317,reports/review_v2_report.md,"+0,200",0.2,,1.0,3,reports/review_v2/metrics/paired.csv,row=5;col=diff,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1318,reports/review_v2_report.md,"0,079",0.079,,1.0,3,reports/review_v2/metrics/paired.csv,row=5;col=ci_lo,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1319,reports/review_v2_report.md,"0,321",0.321,,1.0,3,reports/review_v2/metrics/paired.csv,row=5;col=ci_hi,untracked,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
+review_v2_report-1320,reports/review_v2_report.md,22,22.0,,1.0,0,reports/review_v2/notes_groups.csv,row=0;col=not_organized_lo,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1321,reports/review_v2_report.md,"61,1%",61.1,%,100.0,1,reports/review_v2/notes_groups.csv,row=0;col=share_not_organized_lo,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1322,reports/review_v2_report.md,"72,2%",72.2,%,100.0,1,reports/review_v2/notes_groups.csv,row=0;col=share_not_organized_hi,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1323,reports/review_v2_report.md,"58,8%",58.8,%,100.0,1,reports/review_v2/notes_groups.csv,row=1;col=share_not_organized_lo,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1324,reports/review_v2_report.md,"70,6%",70.6,%,100.0,1,reports/review_v2/notes_groups.csv,row=1;col=share_not_organized_hi,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1325,reports/review_v2_report.md,"9,1%",9.1,%,100.0,1,reports/review_v2/notes_groups.csv,row=2;col=share_not_organized_lo,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1326,reports/review_v2_report.md,"27,3%",27.3,%,100.0,1,reports/review_v2/notes_groups.csv,row=2;col=share_not_organized_hi,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1327,reports/review_v2_report.md,25,25.0,,1.0,0,reports/review_v2/notes_groups.csv,row=3;col=n,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1328,reports/review_v2_report.md,21,21.0,,1.0,0,reports/review_v2/notes_groups.csv,row=3;col=not_organized_lo,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1329,reports/review_v2_report.md,"84,0%",84.0,%,100.0,1,reports/review_v2/notes_groups.csv,row=3;col=share_not_organized_lo,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1330,reports/review_v2_report.md,"92,0%",92.0,%,100.0,1,reports/review_v2/notes_groups.csv,row=3;col=share_not_organized_hi,untracked,scripts/review_v2_report.py,auto_row
+review_v2_report-1331,reports/review_v2_report.md,"14,3%",14.3,%,100.0,1,reports/review_v2/notes_groups.csv,row=4;col=share_not_organized_lo,untracked,scripts/review_v2_report.py,auto_row

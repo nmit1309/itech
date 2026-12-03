@@ -64,6 +64,11 @@ docs:
               reports/repro_check/fast_check_987cb91.txt, reports/3d2/supplement/*.csv,
               reports/3d2/supplement/supplement.json, reports/derived_numbers.json, reports/3d2/summary.json,
               reports/3d2/*.csv]
+  reports/review_v2_report.md:
+    scope: strict
+    sources: [reports/review_v2/summary.json, reports/review_v2/transitions.csv, reports/review_v2/notes_groups.csv,
+              reports/review_v2/metrics/summary.csv, reports/review_v2/metrics/paired.csv,
+              reports/review_v2/metrics/info.json, reports/3.5b/metrics/summary.csv, reports/3.5b/metrics/paired.csv]
   reports/3.5b-0_report.md: {scope: inventory}
   reports/3.5b-B0_report.md: {scope: inventory}
   reports/3.5b_report.md: {scope: inventory}
@@ -84,6 +89,8 @@ scripts:
   reports/3.5b/metrics: "scripts/evaluate_stage2_single.py score"
   reports/3.5c: scripts/analysis_35c.py
   reports/3.5b-0: scripts/audit_stage2_labels.py
+  reports/review_v2/metrics: "scripts/eval_review_v2.py (copied by scripts/review_v2_report.py)"
+  reports/review_v2: scripts/review_v2_report.py
   reports/3.5b-B0/a6_coverage.md: scripts/a6_tag_coverage.py
   reports/numbers_registry.csv: scripts/build_numbers_registry.py
   reports/check_numbers_result.json: "scripts/check_numbers.py --json"

@@ -48,3 +48,5 @@ reports/freeze_report.md,7,"đếm tài liệu trong phạm vi (configs/numbers_
 reports/freeze_report.md,9,"quy trình: số test hoặc thời gian in ra terminal, không lưu file kết quả"
 reports/freeze_report.md,11,"tên hệ điều hành (Windows 11), không phải số liệu"
 reports/freeze_report.md,10,"hằng số thiết kế đặt trước (số seed, số lớp, số fold, biên ô bối cảnh, ngưỡng) trong prereg/config dạng chuỗi"
+reports/review_v2_report.md,4,"số mục trong báo cáo (""mục 4""), không phải số liệu"
+reports/review_v2_report.md,300,"tên bảng (""bảng 300"" = bảng Stage 2 đã gán), không phải số liệu mới"

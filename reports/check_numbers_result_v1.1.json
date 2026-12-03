@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "registry_rows": 1331,
+  "ignore_rows": 51,
+  "strict_docs": [
+    "paper/tables/table_3d2_context_usage.md",
+    "paper/limitations_3d2.md",
+    "reports/3d-2_report.md",
+    "paper/tables/table_3d1_selection.md",
+    "paper/limitations_3d1.md",
+    "paper/tables/table_human_eval.md",
+    "paper/tables/table_35c_exploratory.md",
+    "paper/tables/table_label_audit.md",
+    "reports/freeze_report.md",
+    "reports/review_v2_report.md"
+  ],
+  "strict_tokens": 2395,
+  "strict_distinct": 1382,
+  "value_fail": [],
+  "git_fail": [],
+  "git_checked": false,
+  "unregistered": [],
+  "stale": [],
+  "orphan_docs": [],
+  "inventory": {
+    "reports/3.5b-0_report.md": {
+      "tokens": 391,
+      "distinct": 131
+    },
+    "reports/3.5b-B0_report.md": {
+      "tokens": 125,
+      "distinct": 82
+    },
+    "reports/3.5b_report.md": {
+      "tokens": 610,
+      "distinct": 321
+    },
+    "reports/3d-0_report.md": {
+      "tokens": 493,
+      "distinct": 229
+    },
+    "reports/3d-1_report.md": {
+      "tokens": 192,
+      "distinct": 102
+    },
+    "reports/4_report.md": {
+      "tokens": 51,
+      "distinct": 29
+    },
+    "reports/deviations.md": {
+      "tokens": 136,
+      "distinct": 70
+    },
+    "reports/test_reads_log.md": {
+      "tokens": 43,
+      "distinct": 24
+    }
+  }
+}

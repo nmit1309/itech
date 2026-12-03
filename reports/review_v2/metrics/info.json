@@ -1,0 +1,17 @@
+{
+  "flag": "annotation=split_with_cross_review · TẠM THỜI · độ nhạy làm sạch nhãn (v2), v1 vẫn là kết quả chính",
+  "git": {
+    "commit": "f111b9e4907dd5ae865e91ebfc65b1085d714ef1",
+    "dirty": false,
+    "state": "f111b9e4907dd5ae865e91ebfc65b1085d714ef1"
+  },
+  "v1_sha256": "de3be63abfb0bd466b82ccdeacff42c94ec36e74f5ef8261e520381c764f70d5",
+  "v2_sha256": "dc498ec6a98f509489c3493511093e8a1c981e3af4e74f8e8dfca08684038ed3",
+  "preds_manifest_sha256": "58bf109b2748881a29ec3571331e41c740028f97451e75a10afbd3219714be74",
+  "bootstrap": {
+    "n": 2000,
+    "seed": 20261111,
+    "level": 0.95
+  },
+  "v1_reproduces_locked_M4_Emain": true
+}

@@ -1,0 +1,36 @@
+{
+  "flag_notes": "KHÁM PHÁ (mã hóa ghi chú sau khi đọc; luật từ khóa do Claude viết)",
+  "source": "ai_suggested",
+  "source_flag": "source != human: KHÔNG phải nhãn người gán lại; chỉ là độ nhạy, không thay nhãn chính",
+  "sensitivity_txt": "ĐỘ NHẠY (review_v2, nhãn làm sạch): không thay kết quả chính v1\nNGUỒN NHÃN KHÔNG PHẢI NGƯỜI: chỉ là độ nhạy, không thay nhãn chính (source=ai_suggested)",
+  "filled_sha256": "5e4bc2400624e2383533e92b8df78c34f689f8b2c005addfffebe7d8c2c3d6e9",
+  "v1_sha256": "de3be63abfb0bd466b82ccdeacff42c94ec36e74f5ef8261e520381c764f70d5",
+  "v2_sha256": "dc498ec6a98f509489c3493511093e8a1c981e3af4e74f8e8dfca08684038ed3",
+  "run": "outputs/3.5b_v2/run1",
+  "run_git": {
+    "commit": "f111b9e4907dd5ae865e91ebfc65b1085d714ef1",
+    "dirty": false,
+    "state": "f111b9e4907dd5ae865e91ebfc65b1085d714ef1"
+  },
+  "n": 36,
+  "n_labeled": 34,
+  "n_missing": 2,
+  "n_unclear_v2": 24,
+  "n_tactic_v2": 10,
+  "n_changed": 14,
+  "n_same": 20,
+  "subset_n": {
+    "all": 36,
+    "labeled": 34,
+    "matched_to_pipeline": 11,
+    "not_matched": 25,
+    "e_main_v1": 7,
+    "e_main_v2": 8,
+    "half_A": 19,
+    "half_B": 17
+  },
+  "n_changed_matched": 3,
+  "n_changed_e_main_v1": 1,
+  "e_main_v1_left": 1,
+  "e_main_v2_entered": 2
+}
