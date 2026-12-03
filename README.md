@@ -179,6 +179,14 @@ MIT
 
 Mọi con số trong `paper/` và `reports/3d-2_report.md` nằm trong sổ `reports/numbers_registry.csv`, gồm file nguồn, ô, commit và script sinh ra. Kiểm tra bằng `python scripts/check_numbers.py`.
 
+### Mã nguồn
+- Repo: https://github.com/nmit1309/itech (riêng tư), nhánh `smartcoach-model`. Nhánh `main` của repo đó là notebook giai đoạn 1, không liên quan.
+- Bản kết quả mới nhất: tag `v1.1.1-results` (`63aec4f`). Các tag trước: `v1.0-results`, `v1.0.1-results`, `v1.1-results`.
+
+```bash
+git clone --branch v1.1.1-results https://github.com/nmit1309/itech.git smartcoach-model
+```
+
 ### Môi trường
 - Đã chạy trên Windows 11 Pro (10.0.26300), Python 3.11.9, CPU. Dùng Git Bash cho `scripts/reproduce.sh`.
 - File khóa môi trường: `requirements-lock.txt` (`pip freeze --exclude-editable`). Các phiên bản chính: torch 2.14.1+cpu, xgboost 3.2.0, pandas 3.0.6, numpy 2.4.6, scikit-learn 1.9.1, scipy 1.17.1, pyarrow 25.0.1.
