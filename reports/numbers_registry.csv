@@ -135,7 +135,7 @@ limitations_3d2-0115,paper/limitations_3d2.md,60,60.0,,1.0,0,reports/3d2/summary
 3d-2_report-0132,reports/3d-2_report.md,0,0.0,,1.0,0,reports/3d2/summary.json,key=shot_clock_missing,53db412,scripts/context_usage_3d2.py,manual
 3d-2_report-0133,reports/3d-2_report.md,0%,0.0,%,100.0,0,reports/3d2/summary.json,key=shot_clock_missing,53db412,scripts/context_usage_3d2.py,manual
 3d-2_report-0134,reports/3d-2_report.md,21,21.0,,1.0,0,reports/3d2/supplement/supplement.json,key=feature_loop.n_features,169e9d9,scripts/context_usage_3d2_supp.py,manual
-3d-2_report-0135,reports/3d-2_report.md,"0,93",0.93,,1.0,2,CLAUDE.md,"md_token=0,93",89f2f04,,manual
+3d-2_report-0135,reports/3d-2_report.md,"0,93",0.93,,1.0,2,CLAUDE.md,"md_token=0,93",f0f2863,,manual
 3d-2_report-0136,reports/3d-2_report.md,11602,11602.0,,1.0,0,reports/3d2/summary.json,key=tier_b_gate.b1.unchanged,53db412,scripts/context_usage_3d2.py,auto_row
 3d-2_report-0137,reports/3d-2_report.md,10001,10001.0,,1.0,0,reports/3d2/summary.json,key=tier_b_gate.b2.n,53db412,scripts/context_usage_3d2.py,auto_row
 3d-2_report-0138,reports/3d-2_report.md,9685,9685.0,,1.0,0,reports/3d2/summary.json,key=tier_b_gate.b2.same_cell,53db412,scripts/context_usage_3d2.py,auto_row
@@ -1241,7 +1241,7 @@ freeze_report-1224,reports/freeze_report.md,1234,1234.0,,1.0,0,reports/check_num
 freeze_report-1225,reports/freeze_report.md,49,49.0,,1.0,0,reports/check_numbers_result.json,key=ignore_rows,05b8714,scripts/check_numbers.py --json,manual
 freeze_report-1226,reports/freeze_report.md,35,35.0,,1.0,0,reports/repro_check/fast_check_987cb91.txt,md_token=35,59c085a,scripts/reproduce.sh fast (bản clone mới),manual
 freeze_report-1227,reports/freeze_report.md,90,90.0,,1.0,0,reports/repro_check/fast_check_987cb91.txt,md_token=90,59c085a,scripts/reproduce.sh fast (bản clone mới),manual
-freeze_report-1228,reports/freeze_report.md,602,602.0,,1.0,0,CLAUDE.md,md_token=602,89f2f04,,manual
+freeze_report-1228,reports/freeze_report.md,602,602.0,,1.0,0,CLAUDE.md,md_token=602,f0f2863,,manual
 freeze_report-1229,reports/freeze_report.md,36,36.0,,1.0,0,reports/blind_pack/overlap.json,key=sheets.review_v2.rows,987cb91,scripts/kappa_blind.py overlap,manual
 freeze_report-1230,reports/freeze_report.md,60,60.0,,1.0,0,reports/blind_pack/overlap.json,key=n_blind,987cb91,scripts/kappa_blind.py overlap,manual
 freeze_report-1231,reports/freeze_report.md,57,57.0,,1.0,0,reports/blind_pack/overlap.json,key=blind_in_e_main,987cb91,scripts/kappa_blind.py overlap,manual
@@ -1249,23 +1249,23 @@ freeze_report-1232,reports/freeze_report.md,300,300.0,,1.0,0,reports/blind_pack/
 freeze_report-1233,reports/freeze_report.md,20,20.0,,1.0,0,reports/blind_pack/overlap.json,key=blind_in_stage2_34d_300,987cb91,scripts/kappa_blind.py overlap,auto_row
 freeze_report-1234,reports/freeze_report.md,23,23.0,,1.0,0,reports/3.5c/run1/info.json,key=n_locked_files,0386a20,scripts/analysis_35c.py,manual
 review_v2_report-1250,reports/review_v2_report.md,217,217.0,,1.0,0,reports/review_v2/metrics/summary.csv,row=0;col=n,89f2f04,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_single
-review_v2_report-1251,reports/review_v2_report.md,36,36.0,,1.0,0,reports/review_v2/summary.json,key=n,89f2f04,scripts/review_v2_report.py,manual
-review_v2_report-1252,reports/review_v2_report.md,34,34.0,,1.0,0,reports/review_v2/summary.json,key=n_labeled,89f2f04,scripts/review_v2_report.py,manual
-review_v2_report-1253,reports/review_v2_report.md,2,2.0,,1.0,0,reports/review_v2/summary.json,key=n_missing,89f2f04,scripts/review_v2_report.py,manual
-review_v2_report-1254,reports/review_v2_report.md,24,24.0,,1.0,0,reports/review_v2/summary.json,key=n_unclear_v2,89f2f04,scripts/review_v2_report.py,manual
-review_v2_report-1255,reports/review_v2_report.md,10,10.0,,1.0,0,reports/review_v2/summary.json,key=n_tactic_v2,89f2f04,scripts/review_v2_report.py,manual
-review_v2_report-1256,reports/review_v2_report.md,11,11.0,,1.0,0,reports/review_v2/summary.json,key=subset_n.matched_to_pipeline,89f2f04,scripts/review_v2_report.py,manual
-review_v2_report-1257,reports/review_v2_report.md,7,7.0,,1.0,0,reports/review_v2/summary.json,key=subset_n.e_main_v1,89f2f04,scripts/review_v2_report.py,manual
-review_v2_report-1258,reports/review_v2_report.md,8,8.0,,1.0,0,reports/review_v2/summary.json,key=subset_n.e_main_v2,89f2f04,scripts/review_v2_report.py,manual
-review_v2_report-1259,reports/review_v2_report.md,14,14.0,,1.0,0,reports/review_v2/summary.json,key=n_changed,89f2f04,scripts/review_v2_report.py,manual
-review_v2_report-1260,reports/review_v2_report.md,20,20.0,,1.0,0,reports/review_v2/summary.json,key=n_same,89f2f04,scripts/review_v2_report.py,manual
+review_v2_report-1251,reports/review_v2_report.md,36,36.0,,1.0,0,reports/review_v2/summary.json,key=n,f0f2863,scripts/review_v2_report.py,manual
+review_v2_report-1252,reports/review_v2_report.md,34,34.0,,1.0,0,reports/review_v2/summary.json,key=n_labeled,f0f2863,scripts/review_v2_report.py,manual
+review_v2_report-1253,reports/review_v2_report.md,2,2.0,,1.0,0,reports/review_v2/summary.json,key=n_missing,f0f2863,scripts/review_v2_report.py,manual
+review_v2_report-1254,reports/review_v2_report.md,24,24.0,,1.0,0,reports/review_v2/summary.json,key=n_unclear_v2,f0f2863,scripts/review_v2_report.py,manual
+review_v2_report-1255,reports/review_v2_report.md,10,10.0,,1.0,0,reports/review_v2/summary.json,key=n_tactic_v2,f0f2863,scripts/review_v2_report.py,manual
+review_v2_report-1256,reports/review_v2_report.md,11,11.0,,1.0,0,reports/review_v2/summary.json,key=subset_n.matched_to_pipeline,f0f2863,scripts/review_v2_report.py,manual
+review_v2_report-1257,reports/review_v2_report.md,7,7.0,,1.0,0,reports/review_v2/summary.json,key=subset_n.e_main_v1,f0f2863,scripts/review_v2_report.py,manual
+review_v2_report-1258,reports/review_v2_report.md,8,8.0,,1.0,0,reports/review_v2/summary.json,key=subset_n.e_main_v2,f0f2863,scripts/review_v2_report.py,manual
+review_v2_report-1259,reports/review_v2_report.md,14,14.0,,1.0,0,reports/review_v2/summary.json,key=n_changed,f0f2863,scripts/review_v2_report.py,manual
+review_v2_report-1260,reports/review_v2_report.md,20,20.0,,1.0,0,reports/review_v2/summary.json,key=n_same,f0f2863,scripts/review_v2_report.py,manual
 review_v2_report-1261,reports/review_v2_report.md,0,0.0,,1.0,0,reports/review_v2/transitions.csv,row=0;col=isolation,89f2f04,scripts/review_v2_report.py,manual
 review_v2_report-1262,reports/review_v2_report.md,1,1.0,,1.0,0,reports/review_v2/transitions.csv,row=0;col=unclear,89f2f04,scripts/review_v2_report.py,manual
 review_v2_report-1263,reports/review_v2_report.md,15,15.0,,1.0,0,reports/review_v2/transitions.csv,row=1;col=total,89f2f04,scripts/review_v2_report.py,auto_row
 review_v2_report-1264,reports/review_v2_report.md,13,13.0,,1.0,0,reports/review_v2/transitions.csv,row=4;col=unclear,89f2f04,scripts/review_v2_report.py,auto_row
 review_v2_report-1265,reports/review_v2_report.md,17,17.0,,1.0,0,reports/review_v2/transitions.csv,row=4;col=total,89f2f04,scripts/review_v2_report.py,auto_row
 review_v2_report-1266,reports/review_v2_report.md,6,6.0,,1.0,0,reports/review_v2/transitions.csv,row=6;col=isolation,89f2f04,scripts/review_v2_report.py,manual
-review_v2_report-1267,reports/review_v2_report.md,3,3.0,,1.0,0,reports/review_v2/summary.json,key=n_changed_matched,89f2f04,scripts/review_v2_report.py,manual
+review_v2_report-1267,reports/review_v2_report.md,3,3.0,,1.0,0,reports/review_v2/summary.json,key=n_changed_matched,f0f2863,scripts/review_v2_report.py,manual
 review_v2_report-1268,reports/review_v2_report.md,218,218.0,,1.0,0,reports/review_v2/metrics/summary.csv,row=27;col=n,89f2f04,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_single
 review_v2_report-1269,reports/review_v2_report.md,23,23.0,,1.0,0,reports/3.5c/run1/info.json,key=n_locked_files,0386a20,scripts/analysis_35c.py,manual
 review_v2_report-1270,reports/review_v2_report.md,"0,491",0.491,,1.0,3,reports/review_v2/metrics/summary.csv,row=9;col=macro_f1_mean,89f2f04,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_single
@@ -1299,7 +1299,7 @@ review_v2_report-1297,reports/review_v2_report.md,"0,497",0.497,,1.0,3,reports/r
 review_v2_report-1298,reports/review_v2_report.md,"0,502",0.502,,1.0,3,reports/review_v2/metrics/summary.csv,row=38;col=macro_f1_mean,89f2f04,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
 review_v2_report-1299,reports/review_v2_report.md,"0,300",0.3,,1.0,3,reports/review_v2/metrics/summary.csv,row=8;col=macro_f1_mean,89f2f04,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
 review_v2_report-1300,reports/review_v2_report.md,"0,302",0.302,,1.0,3,reports/review_v2/metrics/summary.csv,row=35;col=macro_f1_mean,89f2f04,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
-review_v2_report-1301,reports/review_v2_report.md,95%,95.0,%,100.0,0,reports/review_v2/metrics/info.json,key=bootstrap.level,89f2f04,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_single
+review_v2_report-1301,reports/review_v2_report.md,95%,95.0,%,100.0,0,reports/review_v2/metrics/info.json,key=bootstrap.level,f0f2863,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_single
 review_v2_report-1302,reports/review_v2_report.md,"+0,159",0.159,,1.0,3,reports/review_v2/metrics/paired.csv,row=0;col=diff,89f2f04,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
 review_v2_report-1303,reports/review_v2_report.md,"0,070",0.07,,1.0,3,reports/review_v2/metrics/paired.csv,row=0;col=ci_lo,89f2f04,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
 review_v2_report-1304,reports/review_v2_report.md,"0,239",0.239,,1.0,3,reports/review_v2/metrics/paired.csv,row=0;col=ci_hi,89f2f04,scripts/eval_review_v2.py (copied by scripts/review_v2_report.py),auto_row
