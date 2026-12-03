@@ -418,5 +418,5 @@ Không áp dụng tie-break, nên tập nối **không đổi so với lần n�
 - Kiểm tra lệch chọn **không chạy lại** (không có tập mới). Kết quả còn hiệu lực là của 3d-1: isolation −7,29 điểm %, motion_offense +6,67, fast_break −1,96 (giữ − loại); quy tắc dừng vẫn kích hoạt.
 
 ### Chờ bạn quyết
-1. Kiểm chứng không đạt, nên lần nối 3 không thay đổi gì. Theo kế hoạch ghi sẵn (`analysis_3d1_v14.if_g1_fails`): **không nối lần thứ tư**. Nếu đi tiếp thì IPW chỉ là độ chính xác phụ (độ nhạy), và mọi kết quả gắn "tập con chọn lọc". Tuy nhiên kiểm tra lệch chọn của 3d-1 vẫn đang ở trạng thái DỪNG. Việc chạy mục 3 vẫn là quyết định của bạn.
+1. Kiểm chứng không đạt, nên lần nối 3 không thay đổi gì. Theo kế hoạch ghi sẵn (`analysis_3d1_v14.if_g1_fails`): **không nối lần thứ tư**. Nếu đi tiếp thì IPW chỉ là một phép độ nhạy, và mọi kết quả gắn "tập con chọn lọc". Tuy nhiên kiểm tra lệch chọn của 3d-1 vẫn đang ở trạng thái DỪNG. Việc chạy mục 3 vẫn là quyết định của bạn.
 2. Trạng thái 3d trong CLAUDE.md đã đổi thành: tiếp tục có điều kiện (D14), lần nối 3 dừng ở kiểm chứng.
