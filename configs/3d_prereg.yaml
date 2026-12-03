@@ -236,7 +236,9 @@ join_v2:
   efficiency_eligible: >-
     Usable run with match == ending and offense_pbp known. unmatched, ambiguous_match and offense_unknown runs are
     excluded from any efficiency analysis; counts are reported per game.
-  run_points: Amendment 1 rule with v2 matches only: a chance's points go to the latest (frame_start) ending-matched run of the chance; none -> not carried by any run (coverage reported).
+  run_points: >-
+    Amendment 1 rule with v2 matches only: a chance's points go to the latest (frame_start) ending-matched run of the
+    chance; none -> not carried by any run (coverage reported).
   derived_fields: as join.derived_fields, from the matched chance; the offense team for bonus / fouls / margin is offense_pbp.
 
 checks_v2:
