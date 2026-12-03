@@ -1,0 +1,35 @@
+{
+  "commit": "c08b9f0d61503384f0d6907f76578f6956606214",
+  "sheets": {
+    "blind_pack_v1": {
+      "path": "data/annotations/blind_pack_v1/sheet.csv",
+      "rows": 60,
+      "columns_shown": [
+        "id",
+        "label",
+        "notes"
+      ],
+      "label_cells_filled": 0,
+      "hidden_columns_present": []
+    },
+    "review_v2": {
+      "path": "data/annotations/review_v2/sheet.csv",
+      "rows": 36,
+      "columns_shown": [
+        "id",
+        "duration_s",
+        "label",
+        "notes"
+      ],
+      "label_cells_filled": 0,
+      "hidden_columns_present": []
+    }
+  },
+  "n_blind": 60,
+  "n_e_main": 217,
+  "blind_in_e_main": 57,
+  "n_labeled_300": 300,
+  "blind_in_labeled_300": 60,
+  "n_stage2_34d_300": 300,
+  "blind_in_stage2_34d_300": 20
+}
