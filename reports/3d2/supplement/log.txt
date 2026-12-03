@@ -1,0 +1,8 @@
+3d-2 supplement (DESCRIPTIVE / EXPLORATORY). commit 8781f1c7028bd642d9aea9cc0b2355a5875e2a20 dirty=False
+locked 3d-2 outputs: sha256 ok (9 files)
+tactic_oof sha256 ok (8ad0243f), reused, not recomputed
+1a: 21 features; overlap classes ['none', 'none', 'none', 'none']; clock tokens in feature code []; weak labeler inputs ['trajectory', 'cfg'], clock tokens []
+1b: cond(M) 6.15; negative point False; pick_and_roll 0.053 [-0.848; 0.377] neg 0.425; isolation 0.317 [0.138; 0.847] neg 0.006; motion_offense 0.509 [0.316; 0.844] neg 0.004; fast_break 0.122 [0.006; 0.309] neg 0.022
+1c: K1 fast_break forced n=3 không đủ để diễn giải [-0.51; 0.59]; K3 pick_and_roll forced n=6 0.784 [0.37; 0.87]; K4 motion_offense forced n=5 0.630 [0.14; 0.88]; K5 isolation forced n=3 không đủ để diễn giải [-0.16; 0.58]; K1 fast_break soft n=3 không đủ để diễn giải [-0.59; 0.61]; K3 pick_and_roll soft n=6 0.784 [0.32; 0.87]; K4 motion_offense soft n=5 0.567 [0.08; 0.94]; K5 isolation soft n=3 không đủ để diễn giải [-0.23; 0.67]
+1d: pick_and_roll forced 0.428 soft 0.427 weak 0.523 human 0.181 model@E 0.438; isolation forced 0.131 soft 0.148 weak 0.052 human 0.188 model@E 0.100; motion_offense forced 0.327 soft 0.299 weak 0.349 human 0.388 model@E 0.281; fast_break forced 0.115 soft 0.126 weak 0.076 human 0.244 model@E 0.181
+1e: removed 2 runs (clock end <= 1 s); by cell {'gt6': {'n_cell': 6237, 'removed': 0}, 'm2_6': {'n_cell': 4080, 'removed': 0}, 'lt2': {'n_cell': 1772, 'removed': 2}}; pick_and_roll +1.08 [-1.33; 3.64]; isolation +4.76 [3.05; 6.48]; motion_offense -7.65 [-10.15; -5.22]; fast_break +1.81 [0.17; 3.47]

@@ -1,0 +1,162 @@
+{
+  "commit": "8781f1c7028bd642d9aea9cc0b2355a5875e2a20",
+  "dirty": false,
+  "label": "3d-2 bổ sung: mô tả / khám phá",
+  "draws": 2000,
+  "seed_games": 3201,
+  "seed_confusion": 3202,
+  "feature_loop": {
+    "features": [
+      "ball_speed_mean",
+      "ball_speed_max",
+      "ball_speed_std",
+      "ball_path_length",
+      "nearest_player_speed_mean",
+      "nearest_player_speed_max",
+      "nearest_player_speed_std",
+      "offense_min_pair_distance_mean",
+      "offense_min_pair_distance_min",
+      "offense_min_pair_distance_std",
+      "nearest_defender_distance_mean",
+      "nearest_defender_distance_min",
+      "nearest_defender_distance_std",
+      "offense_hull_area_mean",
+      "offense_hull_area_max",
+      "offense_hull_area_std",
+      "offense_spread_mean",
+      "offense_spread_max",
+      "offense_spread_std",
+      "ball_longitudinal_displacement",
+      "nearest_player_switches"
+    ],
+    "n_features": 21,
+    "classes": [
+      {
+        "context": "quarter",
+        "class": "none"
+      },
+      {
+        "context": "game_clock_start",
+        "class": "none"
+      },
+      {
+        "context": "half",
+        "class": "none"
+      },
+      {
+        "context": "shot_clock_start",
+        "class": "none"
+      }
+    ],
+    "clock_tokens_in_feature_code": [],
+    "max_abs_spearman": {
+      "quarter": {
+        "feature": "ball_speed_mean",
+        "spearman": -0.06654106705075746
+      },
+      "game_clock_start": {
+        "feature": "offense_hull_area_mean",
+        "spearman": -0.0687443062761807
+      },
+      "half": {
+        "feature": "nearest_player_speed_std",
+        "spearman": -0.058366200480251304
+      },
+      "shot_clock_start": {
+        "feature": "ball_longitudinal_displacement",
+        "spearman": 0.4864607249652938
+      }
+    },
+    "spearman_with_T": {
+      "quarter": 0.026570832638910875,
+      "game_clock_start": -0.01110311328874193,
+      "half": 0.02284600988276861,
+      "shot_clock_start": 0.1299425833572202
+    },
+    "game_clock_vs_shot_clock": {
+      "all": -0.0038704582445483766,
+      "n_all": 12089,
+      "lt2": 0.042434890157942225,
+      "n_lt2": 1772
+    },
+    "weak_labeler": {
+      "label_possession_inputs": [
+        "trajectory",
+        "cfg"
+      ],
+      "clock_tokens_in_rules_and_config": []
+    }
+  },
+  "correction": {
+    "counts": [
+      [
+        20,
+        1,
+        5,
+        3
+      ],
+      [
+        18,
+        9,
+        2,
+        1
+      ],
+      [
+        20,
+        3,
+        35,
+        4
+      ],
+      [
+        12,
+        3,
+        3,
+        21
+      ]
+    ],
+    "n": 160,
+    "row_sums": [
+      29,
+      30,
+      62,
+      39
+    ],
+    "col_sums": [
+      70,
+      16,
+      45,
+      29
+    ],
+    "cond_row_normalised": 6.154504771212039,
+    "cond_counts": 8.548095456759237,
+    "any_negative_point": false,
+    "clipped_to_zero": false,
+    "method_note": "solve(M^T, q), negatives kept as is (prereg); no clipping in point or draws"
+  },
+  "global": {
+    "n_runs": 12089,
+    "n_weak_4class": 6650,
+    "n_human": 160
+  },
+  "c1_no_buzzer": {
+    "label": "KHÁM PHÁ, thiết kế sau khi thấy kết quả 3d-2",
+    "rule": "game_clock_end <= 1.0 s (tracking)",
+    "removed_total": 2,
+    "n_kept": 12087,
+    "removed_by_cell": {
+      "gt6": {
+        "n_cell": 6237,
+        "removed": 0
+      },
+      "m2_6": {
+        "n_cell": 4080,
+        "removed": 0
+      },
+      "lt2": {
+        "n_cell": 1772,
+        "removed": 2
+      }
+    }
+  },
+  "seconds": 9.0
+}
