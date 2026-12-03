@@ -1,16 +1,16 @@
 {
   "flag_notes": "KHÁM PHÁ (mã hóa ghi chú sau khi đọc; luật từ khóa do Claude viết)",
-  "source": "ai_suggested",
-  "source_flag": "source != human: KHÔNG phải nhãn người gán lại; chỉ là độ nhạy, không thay nhãn chính",
-  "sensitivity_txt": "ĐỘ NHẠY (review_v2, nhãn làm sạch): không thay kết quả chính v1\nNGUỒN NHÃN KHÔNG PHẢI NGƯỜI: chỉ là độ nhạy, không thay nhãn chính (source=ai_suggested)",
+  "source": "human",
+  "source_flag": null,
+  "sensitivity_txt": "ĐỘ NHẠY (review_v2, nhãn làm sạch): không thay kết quả chính v1",
   "filled_sha256": "5e4bc2400624e2383533e92b8df78c34f689f8b2c005addfffebe7d8c2c3d6e9",
   "v1_sha256": "de3be63abfb0bd466b82ccdeacff42c94ec36e74f5ef8261e520381c764f70d5",
-  "v2_sha256": "dc498ec6a98f509489c3493511093e8a1c981e3af4e74f8e8dfca08684038ed3",
-  "run": "outputs/3.5b_v2/run1",
+  "v2_sha256": "2ddaaba4248de66c1b97854f78e20f12a32083f181e2c1a896dd7f27ed850972",
+  "run": "outputs/3.5b_v2/run2",
   "run_git": {
-    "commit": "f111b9e4907dd5ae865e91ebfc65b1085d714ef1",
+    "commit": "da640247fcdac185ac73610bf18fb75d81f7e20f",
     "dirty": false,
-    "state": "f111b9e4907dd5ae865e91ebfc65b1085d714ef1"
+    "state": "da640247fcdac185ac73610bf18fb75d81f7e20f"
   },
   "n": 36,
   "n_labeled": 34,

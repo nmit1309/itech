@@ -51,13 +51,14 @@ stage3_input:
     The JSON pipeline cuts possessions with its own median-filtered shot clock, so boundaries, T and every
     feature depend on the raw shot clock indirectly.
 # v1.1 (03/12/2026): review_v2 sheet sent back, copied by the user into the pack's returned/ folder. Read-only
-# (file attribute set), never edited. The file name says "AI gợi ý" and the notes carry confidence words
-# ("Độ tin thấp/vừa"): imported as source=ai_suggested, NOT human (D30). v2 is a sensitivity check only.
+# (file attribute set), never edited, never renamed. v1.1 imported it as source=ai_suggested from the file name
+# (D30); v1.1.1: source=human, confirmed by the team on 03/12/2026 (D35). v2 is a sensitivity check only.
 review_v2_returned:
   file: "data/annotations/review_v2/returned/sheet_AI_goi_y (1).csv"
   sha256: 5e4bc2400624e2383533e92b8df78c34f689f8b2c005addfffebe7d8c2c3d6e9
   read_only: true
-  source: ai_suggested
+  source: human
+  provenance: "A and B labeled all 36 together (one joint label column, so no A-B agreement); labels and notes are human-written. The name 'sheet_AI_goi_y (1).csv' is a leftover file name, not the label source (team, 03/12/2026, D35)."
   rows: 36
   blank_labels: 2
   key: data/annotations/review_v2_key/review_v2_key.csv
