@@ -40,3 +40,11 @@ paper/tables/table_35c_exploratory.md,43,"hằng số thiết kế đặt trư�
 paper/tables/table_35c_exploratory.md,44,"hằng số thiết kế đặt trước (số seed, số lớp, số fold, biên ô bối cảnh, ngưỡng) trong prereg/config dạng chuỗi"
 paper/tables/table_label_audit.md,2,"hằng số thiết kế đặt trước (số seed, số lớp, số fold, biên ô bối cảnh, ngưỡng) trong prereg/config dạng chuỗi"
 paper/tables/table_label_audit.md,3,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
+reports/freeze_report.md,1,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
+reports/freeze_report.md,4,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
+reports/freeze_report.md,6,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
+reports/freeze_report.md,0,giá trị 0 trong câu chữ (cắt về 0; 0 lỗi): danh sách lỗi rỗng trong reports/check_numbers_result.json
+reports/freeze_report.md,7,"đếm tài liệu trong phạm vi (configs/numbers_scope.yaml), không phải kết quả"
+reports/freeze_report.md,9,"quy trình: số test hoặc thời gian in ra terminal, không lưu file kết quả"
+reports/freeze_report.md,11,"tên hệ điều hành (Windows 11), không phải số liệu"
+reports/freeze_report.md,10,"hằng số thiết kế đặt trước (số seed, số lớp, số fold, biên ô bối cảnh, ngưỡng) trong prereg/config dạng chuỗi"

@@ -1,0 +1,110 @@
+smartcoach from <clone>\src\smartcoach\__init__.py
+fresh clone of commit 987cb91; changed files before run: 0
+
+== table_3d1: OOF M4 cross-fitting + selection check (crossfit_3d1.py), ~1 min
+git: {'commit': '987cb913ffdfbccf9829ce05c2e10fc1046b2323', 'dirty': False, 'state': '987cb913ffdfbccf9829ce05c2e10fc1046b2323'}
+{"fold": 0, "seed": 42, "n_train": 6880, "n_val": 2342, "n_predict": 2396, "games_predict": 12, "best_round": 194, "seconds": 3.99}
+{"fold": 0, "seed": 43, "n_train": 6880, "n_val": 2342, "n_predict": 2396, "games_predict": 12, "best_round": 186, "seconds": 3.12}
+{"fold": 0, "seed": 44, "n_train": 6880, "n_val": 2342, "n_predict": 2396, "games_predict": 12, "best_round": 206, "seconds": 3.61}
+{"fold": 1, "seed": 42, "n_train": 6851, "n_val": 2294, "n_predict": 2419, "games_predict": 12, "best_round": 297, "seconds": 4.69}
+{"fold": 1, "seed": 43, "n_train": 6851, "n_val": 2294, "n_predict": 2419, "games_predict": 12, "best_round": 182, "seconds": 3.31}
+{"fold": 1, "seed": 44, "n_train": 6851, "n_val": 2294, "n_predict": 2419, "games_predict": 12, "best_round": 193, "seconds": 3.68}
+{"fold": 2, "seed": 42, "n_train": 6980, "n_val": 2213, "n_predict": 2425, "games_predict": 12, "best_round": 121, "seconds": 2.28}
+{"fold": 2, "seed": 43, "n_train": 6980, "n_val": 2213, "n_predict": 2425, "games_predict": 12, "best_round": 243, "seconds": 4.28}
+{"fold": 2, "seed": 44, "n_train": 6980, "n_val": 2213, "n_predict": 2425, "games_predict": 12, "best_round": 137, "seconds": 2.9}
+{"fold": 3, "seed": 42, "n_train": 6901, "n_val": 2373, "n_predict": 2425, "games_predict": 12, "best_round": 177, "seconds": 3.35}
+{"fold": 3, "seed": 43, "n_train": 6901, "n_val": 2373, "n_predict": 2425, "games_predict": 12, "best_round": 284, "seconds": 5.32}
+{"fold": 3, "seed": 44, "n_train": 6901, "n_val": 2373, "n_predict": 2425, "games_predict": 12, "best_round": 220, "seconds": 5.06}
+{"fold": 4, "seed": 42, "n_train": 6849, "n_val": 2265, "n_predict": 2424, "games_predict": 12, "best_round": 131, "seconds": 3.74}
+{"fold": 4, "seed": 43, "n_train": 6849, "n_val": 2265, "n_predict": 2424, "games_predict": 12, "best_round": 185, "seconds": 3.57}
+{"fold": 4, "seed": 44, "n_train": 6849, "n_val": 2265, "n_predict": 2424, "games_predict": 12, "best_round": 135, "seconds": 3.01}
+crossfit 56.0 s
+     group      n  pick_and_roll_n  isolation_n  motion_offense_n  fast_break_n  pick_and_roll_pct  isolation_pct  motion_offense_pct  fast_break_pct
+0  dropped   2088              849          399               567           273          40.660920      19.109195           27.155172       13.074713
+1     kept  10001             4324         1182              3383          1112          43.235676      11.818818           33.826617       11.118888
+{
+  "gap_pp_kept_minus_dropped": {
+    "pick_and_roll": 2.574756892126878,
+    "isolation": -7.29037728411067,
+    "motion_offense": 6.671444924473072,
+    "fast_break": -1.955824532489281
+  },
+  "threshold_pp": 5.0,
+  "material": {
+    "pick_and_roll": false,
+    "isolation": true,
+    "motion_offense": true,
+    "fast_break": false
+  },
+  "stop_section3": true,
+  "n_kept": 10001,
+  "n_dropped": 2088
+}
+STOP: material gap in fast_break or isolation -> no section 3
+SAME selection_check.json
+SAME selection_numeric.csv
+SAME selection_start_type.csv
+SAME selection_tactic_by_drop_kind.csv
+SAME selection_tactic_share.csv
+SAME selection_time_cell.csv
+6/6 files identical to reports/3d1/output_sha256.txt
+SAME tactic_oof.parquet
+1/1 files identical to reports/3d1/output_sha256.txt
+
+== table_3d2: usage by context (context_usage_3d2.py --no-hand-labels), ~10 s
+3d-2 context usage, DESCRIPTIVE. commit 987cb913ffdfbccf9829ce05c2e10fc1046b2323 dirty=False; prereg v1.0
+tactic_oof sha256 ok (8ad0243f), reused, not recomputed
+shot clock missing 0.0000% -> kept
+PBP sha256 ok for 60 games
+join_run2 runs_joined.csv / team_points.csv sha256 ok (used as checks only)
+tier B gate: B1 0.9597 (False), B2 0.9684 on 10001 (False), B3 60/60 (True) -> FAIL
+comparisons: m = 8, distinguishable = 2
+team check: K1 fast_break forced 0.055 (1/2); K1 fast_break soft 0.151 (1/2); K3 pick_and_roll forced 0.784 (5/5); K3 pick_and_roll soft 0.784 (5/5); K4 motion_offense forced 0.630 (6/6); K4 motion_offense soft 0.567 (6/6); K5 isolation forced 0.289 (2/2); K5 isolation soft 0.192 (2/2)
+done in 9.1 s -> <clone>\outputs\3d\repro_context_20261203_202720
+SAME usage_by_dimension.csv
+SAME comparisons.csv
+SAME team_share.csv
+SAME team_spearman.csv
+SAME gate_b3_per_game.csv
+SAME gate_b2_crosstab.csv
+6/6 files identical to reports/3d2/output_sha256.txt
+(correction matrix not recomputed: it reads hand labels; its numbers come from the locked reports/3d2/summary.json)
+
+== supp_3d2: 3d-2 supplement (context_usage_3d2_supp.py), ~10 s
+3d-2 supplement (DESCRIPTIVE / EXPLORATORY). commit 987cb913ffdfbccf9829ce05c2e10fc1046b2323 dirty=False
+locked 3d-2 outputs: sha256 ok (9 files)
+tactic_oof sha256 ok (8ad0243f), reused, not recomputed
+1a: 21 features; overlap classes ['none', 'none', 'none', 'none']; clock tokens in feature code []; weak labeler inputs ['trajectory', 'cfg'], clock tokens []
+1b: cond(M) 6.15; negative point False; pick_and_roll 0.053 [-0.848; 0.377] neg 0.425; isolation 0.317 [0.138; 0.847] neg 0.006; motion_offense 0.509 [0.316; 0.844] neg 0.004; fast_break 0.122 [0.006; 0.309] neg 0.022
+1c: K1 fast_break forced n=3 không đủ để diễn giải [-0.51; 0.59]; K3 pick_and_roll forced n=6 0.784 [0.37; 0.87]; K4 motion_offense forced n=5 0.630 [0.14; 0.88]; K5 isolation forced n=3 không đủ để diễn giải [-0.16; 0.58]; K1 fast_break soft n=3 không đủ để diễn giải [-0.59; 0.61]; K3 pick_and_roll soft n=6 0.784 [0.32; 0.87]; K4 motion_offense soft n=5 0.567 [0.08; 0.94]; K5 isolation soft n=3 không đủ để diễn giải [-0.23; 0.67]
+1d: pick_and_roll forced 0.428 soft 0.427 weak 0.523 human 0.181 model@E 0.438; isolation forced 0.131 soft 0.148 weak 0.052 human 0.188 model@E 0.100; motion_offense forced 0.327 soft 0.299 weak 0.349 human 0.388 model@E 0.281; fast_break forced 0.115 soft 0.126 weak 0.076 human 0.244 model@E 0.181
+1e: removed 2 runs (clock end <= 1 s); by cell {'gt6': {'n_cell': 6237, 'removed': 0}, 'm2_6': {'n_cell': 4080, 'removed': 0}, 'lt2': {'n_cell': 1772, 'removed': 2}}; pick_and_roll +1.08 [-1.33; 3.64]; isolation +4.76 [3.05; 6.48]; motion_offense -7.65 [-10.15; -5.22]; fast_break +1.81 [0.17; 3.47]
+done in 7.5 s -> <clone>\outputs\3d\repro_supp_20261203_202720
+SAME feature_context_spearman.csv
+SAME correction_ci.csv
+SAME team_spearman_ci.csv
+SAME global_shares.csv
+SAME weak_by_forced.csv
+SAME c1_no_buzzer.csv
+6/6 files identical to reports/3d2/supplement/output_sha256.txt
+
+== paper_35b: tables from the locked 3.5b metric files (paper_tables_35b.py), ~2 s
+SAME: paper/tables/table_human_eval.md, paper/tables/table_label_audit.md
+
+== table_35c: paper table = verbatim copy of reports/3.5c/run1/tables_35c.md
+SAME: paper/tables/table_35c_exploratory.md vs reports/3.5c/run1/tables_35c.md (113 lines compared)
+
+== derived: recompute derived numbers (derive_numbers.py --check), ~5 s
+derived numbers: 35 recomputed, 0 differ []
+
+== check: numbers registry (check_numbers.py)
+registry rows: 1186  ignored (with reason): 41
+strict documents: 8, number tokens 2061 (1227 distinct per document)
+  value_fail: 0
+  git_fail: 0
+  unregistered: 0
+  stale: 0
+  orphan_docs: 0
+inventory documents (not frozen, warnings only): 8, 968 distinct number tokens not in the registry
+PASS
+exit code 0, wall time 90 s

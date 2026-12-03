@@ -357,9 +357,9 @@ limitations_3d2-0115,paper/limitations_3d2.md,60,60.0,,1.0,0,reports/3d2/summary
 3d-2_report-0356,reports/3d-2_report.md,4228,4228.0,,1.0,0,reports/3d2/usage_by_dimension.csv,row=24;col=n_i,53db412,scripts/context_usage_3d2.py,auto_row
 3d-2_report-0357,reports/3d-2_report.md,937,937.0,,1.0,0,reports/3d2/usage_by_dimension.csv,row=32;col=n_iii,53db412,scripts/context_usage_3d2.py,auto_row
 3d-2_report-0358,reports/3d-2_report.md,3458,3458.0,,1.0,0,reports/3d2/usage_by_dimension.csv,row=24;col=n_iii,53db412,scripts/context_usage_3d2.py,auto_row
-3d-2_report-0359,reports/3d-2_report.md,1991,1991.0,,1.0,0,reports/derived_numbers.json,key=d3d2_C2_n_i_x.value,0386a20,,manual
+3d-2_report-0359,reports/3d-2_report.md,1991,1991.0,,1.0,0,reports/derived_numbers.json,key=d3d2_C2_n_i_x.value,0386a20,scripts/derive_numbers.py,manual
 3d-2_report-0360,reports/3d-2_report.md,2049,2049.0,,1.0,0,reports/3d2/usage_by_dimension.csv,row=4;col=n_i,53db412,scripts/context_usage_3d2.py,auto_row
-3d-2_report-0361,reports/3d-2_report.md,1582,1582.0,,1.0,0,reports/derived_numbers.json,key=d3d2_C2_n_iii_x.value,0386a20,,manual
+3d-2_report-0361,reports/3d-2_report.md,1582,1582.0,,1.0,0,reports/derived_numbers.json,key=d3d2_C2_n_iii_x.value,0386a20,scripts/derive_numbers.py,manual
 3d-2_report-0362,reports/3d-2_report.md,1679,1679.0,,1.0,0,reports/3d2/usage_by_dimension.csv,row=4;col=n_iii,53db412,scripts/context_usage_3d2.py,auto_row
 3d-2_report-0363,reports/3d-2_report.md,6650,6650.0,,1.0,0,reports/3d2/usage_by_dimension.csv,row=1;col=n_iii,53db412,scripts/context_usage_3d2.py,auto_row
 3d-2_report-0364,reports/3d-2_report.md,"5,2%",5.2,%,100.0,1,reports/3d2/usage_by_dimension.csv,row=1;col=share_iii,53db412,scripts/context_usage_3d2.py,auto_row
@@ -411,7 +411,7 @@ limitations_3d2-0115,paper/limitations_3d2.md,60,60.0,,1.0,0,reports/3d2/summary
 3d-2_report-0410,reports/3d-2_report.md,"0,30",0.3,,1.0,2,reports/3d2/supplement/feature_context_spearman.csv,row=84;col=spearman,169e9d9,scripts/context_usage_3d2_supp.py,manual
 3d-2_report-0411,reports/3d-2_report.md,"−0,004",-0.004,,1.0,3,reports/3d2/supplement/supplement.json,key=feature_loop.game_clock_vs_shot_clock.all,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
 3d-2_report-0412,reports/3d-2_report.md,"0,042",0.042,,1.0,3,reports/3d2/supplement/supplement.json,key=feature_loop.game_clock_vs_shot_clock.lt2,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
-3d-2_report-0413,reports/3d-2_report.md,427,427.0,,1.0,0,reports/derived_numbers.json,key=index_drop_shot_clock_off.value,0386a20,,manual
+3d-2_report-0413,reports/3d-2_report.md,427,427.0,,1.0,0,reports/derived_numbers.json,key=index_drop_shot_clock_off.value,0386a20,scripts/derive_numbers.py,manual
 3d-2_report-0414,reports/3d-2_report.md,50%,50.0,%,100.0,0,configs/labeling.yaml,key=isolation.min_hold_share,8f444e1,"(config, đặt tay)",manual
 3d-2_report-0415,reports/3d-2_report.md,29,29.0,,1.0,0,reports/3d2/supplement/supplement.json,key=correction.row_sums.0,169e9d9,scripts/context_usage_3d2_supp.py,manual
 3d-2_report-0416,reports/3d-2_report.md,62,62.0,,1.0,0,reports/3d2/supplement/supplement.json,key=correction.row_sums.2,169e9d9,scripts/context_usage_3d2_supp.py,manual
@@ -464,14 +464,14 @@ limitations_3d2-0115,paper/limitations_3d2.md,60,60.0,,1.0,0,reports/3d2/summary
 3d-2_report-0463,reports/3d-2_report.md,"7,6",7.6,x100,100.0,1,reports/3d2/supplement/global_shares.csv,row=3;col=weak_4class,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
 3d-2_report-0464,reports/3d-2_report.md,"24,4",24.4,x100,100.0,1,reports/3d2/supplement/global_shares.csv,row=3;col=human_e_main,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
 3d-2_report-0465,reports/3d-2_report.md,"52,3%",52.3,%,100.0,1,reports/3d2/usage_by_dimension.csv,row=0;col=share_iii,53db412,scripts/context_usage_3d2.py,auto_row
-3d-2_report-0466,reports/3d-2_report.md,5173,5173.0,,1.0,0,reports/derived_numbers.json,key=d3d2_forced_pnr_total.value,0386a20,,manual
+3d-2_report-0466,reports/3d-2_report.md,5173,5173.0,,1.0,0,reports/derived_numbers.json,key=d3d2_forced_pnr_total.value,0386a20,scripts/derive_numbers.py,manual
 3d-2_report-0467,reports/3d-2_report.md,2397,2397.0,,1.0,0,reports/3d2/supplement/weak_by_forced.csv,row=4;col=pick_and_roll,169e9d9,scripts/context_usage_3d2_supp.py,manual
-3d-2_report-0468,reports/3d-2_report.md,"46,3%",46.3,%,1.0,1,reports/derived_numbers.json,key=d3d2_pnr_weak_ambiguous_pct.value,0386a20,,manual
-3d-2_report-0469,reports/3d-2_report.md,5439,5439.0,,1.0,0,reports/derived_numbers.json,key=d3d2_weak_ambiguous_total.value,0386a20,,manual
-3d-2_report-0470,reports/3d-2_report.md,"44,1%",44.1,%,1.0,1,reports/derived_numbers.json,key=d3d2_ambiguous_forced_pick_and_roll_pct.value,0386a20,,manual
-3d-2_report-0471,reports/3d-2_report.md,"21,6%",21.6,%,1.0,1,reports/derived_numbers.json,key=d3d2_ambiguous_forced_isolation_pct.value,0386a20,,manual
-3d-2_report-0472,reports/3d-2_report.md,"18,9%",18.9,%,1.0,1,reports/derived_numbers.json,key=d3d2_ambiguous_forced_motion_offense_pct.value,0386a20,,manual
-3d-2_report-0473,reports/3d-2_report.md,"15,5%",15.5,%,1.0,1,reports/derived_numbers.json,key=d3d2_ambiguous_forced_fast_break_pct.value,0386a20,,manual
+3d-2_report-0468,reports/3d-2_report.md,"46,3%",46.3,%,1.0,1,reports/derived_numbers.json,key=d3d2_pnr_weak_ambiguous_pct.value,0386a20,scripts/derive_numbers.py,manual
+3d-2_report-0469,reports/3d-2_report.md,5439,5439.0,,1.0,0,reports/derived_numbers.json,key=d3d2_weak_ambiguous_total.value,0386a20,scripts/derive_numbers.py,manual
+3d-2_report-0470,reports/3d-2_report.md,"44,1%",44.1,%,1.0,1,reports/derived_numbers.json,key=d3d2_ambiguous_forced_pick_and_roll_pct.value,0386a20,scripts/derive_numbers.py,manual
+3d-2_report-0471,reports/3d-2_report.md,"21,6%",21.6,%,1.0,1,reports/derived_numbers.json,key=d3d2_ambiguous_forced_isolation_pct.value,0386a20,scripts/derive_numbers.py,manual
+3d-2_report-0472,reports/3d-2_report.md,"18,9%",18.9,%,1.0,1,reports/derived_numbers.json,key=d3d2_ambiguous_forced_motion_offense_pct.value,0386a20,scripts/derive_numbers.py,manual
+3d-2_report-0473,reports/3d-2_report.md,"15,5%",15.5,%,1.0,1,reports/derived_numbers.json,key=d3d2_ambiguous_forced_fast_break_pct.value,0386a20,scripts/derive_numbers.py,manual
 3d-2_report-0474,reports/3d-2_report.md,"18,8%",18.8,%,100.0,1,reports/3d2/supplement/global_shares.csv,row=1;col=human_e_main,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
 3d-2_report-0475,reports/3d-2_report.md,1770,1770.0,,1.0,0,reports/3d2/supplement/c1_no_buzzer.csv,row=0;col=n_x,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
 3d-2_report-0476,reports/3d-2_report.md,"+1,08",1.08,x100,100.0,2,reports/3d2/supplement/c1_no_buzzer.csv,row=0;col=diff_a,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
@@ -538,10 +538,10 @@ table_3d1_selection-0536,paper/tables/table_3d1_selection.md,"0,979",0.979,,1.0,
 table_3d1_selection-0537,paper/tables/table_3d1_selection.md,"0,981",0.981,,1.0,3,reports/3d1/selection_numeric.csv,row=13;col=dropped,9b50d08,scripts/crossfit_3d1.py,auto_row
 table_3d1_selection-0538,paper/tables/table_3d1_selection.md,"0,682",0.682,,1.0,3,reports/3d1/selection_numeric.csv,row=45;col=kept,9b50d08,scripts/crossfit_3d1.py,auto_row
 table_3d1_selection-0539,paper/tables/table_3d1_selection.md,"0,694",0.694,,1.0,3,reports/3d1/selection_numeric.csv,row=45;col=dropped,9b50d08,scripts/crossfit_3d1.py,auto_row
-table_3d1_selection-0540,paper/tables/table_3d1_selection.md,"2,61%",2.61,%,1.0,2,reports/derived_numbers.json,key=d3d1_weak_isolation_kept_pct.value,0386a20,,manual
-table_3d1_selection-0541,paper/tables/table_3d1_selection.md,"4,07%",4.07,%,1.0,2,reports/derived_numbers.json,key=d3d1_weak_isolation_dropped_pct.value,0386a20,,manual
-table_3d1_selection-0542,paper/tables/table_3d1_selection.md,"43,71%",43.71,%,1.0,2,reports/derived_numbers.json,key=d3d1_weak_ambiguous_kept_pct.value,0386a20,,manual
-table_3d1_selection-0543,paper/tables/table_3d1_selection.md,"51,15%",51.15,%,1.0,2,reports/derived_numbers.json,key=d3d1_weak_ambiguous_dropped_pct.value,0386a20,,manual
+table_3d1_selection-0540,paper/tables/table_3d1_selection.md,"2,61%",2.61,%,1.0,2,reports/derived_numbers.json,key=d3d1_weak_isolation_kept_pct.value,0386a20,scripts/derive_numbers.py,manual
+table_3d1_selection-0541,paper/tables/table_3d1_selection.md,"4,07%",4.07,%,1.0,2,reports/derived_numbers.json,key=d3d1_weak_isolation_dropped_pct.value,0386a20,scripts/derive_numbers.py,manual
+table_3d1_selection-0542,paper/tables/table_3d1_selection.md,"43,71%",43.71,%,1.0,2,reports/derived_numbers.json,key=d3d1_weak_ambiguous_kept_pct.value,0386a20,scripts/derive_numbers.py,manual
+table_3d1_selection-0543,paper/tables/table_3d1_selection.md,"51,15%",51.15,%,1.0,2,reports/derived_numbers.json,key=d3d1_weak_ambiguous_dropped_pct.value,0386a20,scripts/derive_numbers.py,manual
 table_3d1_selection-0544,paper/tables/table_3d1_selection.md,1926,1926.0,,1.0,0,reports/3d1/selection_start_type.csv,row=0;col=undefined_n,9b50d08,scripts/crossfit_3d1.py,auto_single
 limitations_3d1-0545,paper/limitations_3d1.md,"84,07%",84.07,%,100.0,2,reports/3d0/2c_v2/summary.json,key=gate.g1_matched_ending.value,0e1c0a6,scripts/join_pbp_3d0_v2.py,auto_row
 limitations_3d1-0546,paper/limitations_3d1.md,90%,90.0,%,100.0,0,reports/3d0/2c_v2/summary.json,key=gate.g1_matched_ending.threshold,0e1c0a6,scripts/join_pbp_3d0_v2.py,auto_row
@@ -557,8 +557,8 @@ limitations_3d1-0555,paper/limitations_3d1.md,"19,11%",19.11,%,1.0,2,reports/3d1
 limitations_3d1-0556,paper/limitations_3d1.md,"11,82%",11.82,%,1.0,2,reports/3d1/selection_tactic_by_drop_kind.csv,row=1;col=isolation_pct,9b50d08,scripts/crossfit_3d1.py,auto_row
 limitations_3d1-0557,paper/limitations_3d1.md,"27,16%",27.16,%,1.0,2,reports/3d1/selection_tactic_share.csv,row=0;col=motion_offense_pct,9b50d08,scripts/crossfit_3d1.py,auto_row
 limitations_3d1-0558,paper/limitations_3d1.md,"33,83%",33.83,%,1.0,2,reports/3d1/selection_tactic_by_drop_kind.csv,row=1;col=motion_offense_pct,9b50d08,scripts/crossfit_3d1.py,auto_row
-limitations_3d1-0559,paper/limitations_3d1.md,"4,07%",4.07,%,1.0,2,reports/derived_numbers.json,key=d3d1_weak_isolation_dropped_pct.value,0386a20,,manual
-limitations_3d1-0560,paper/limitations_3d1.md,"2,61%",2.61,%,1.0,2,reports/derived_numbers.json,key=d3d1_weak_isolation_kept_pct.value,0386a20,,manual
+limitations_3d1-0559,paper/limitations_3d1.md,"4,07%",4.07,%,1.0,2,reports/derived_numbers.json,key=d3d1_weak_isolation_dropped_pct.value,0386a20,scripts/derive_numbers.py,manual
+limitations_3d1-0560,paper/limitations_3d1.md,"2,61%",2.61,%,1.0,2,reports/derived_numbers.json,key=d3d1_weak_isolation_kept_pct.value,0386a20,scripts/derive_numbers.py,manual
 limitations_3d1-0561,paper/limitations_3d1.md,"−7,29",-7.29,,1.0,2,reports/3d1/selection_check.json,key=gap_pp_kept_minus_dropped.isolation,9b50d08,scripts/crossfit_3d1.py,auto_single
 limitations_3d1-0562,paper/limitations_3d1.md,5,5.0,,1.0,0,reports/3d1/selection_check.json,key=threshold_pp,9b50d08,scripts/crossfit_3d1.py,manual
 table_human_eval-0563,paper/tables/table_human_eval.md,217,217.0,,1.0,0,reports/3.5b/metrics/metrics.csv,row=3;col=n,0386a20,scripts/evaluate_stage2_single.py score,auto_single
@@ -1185,3 +1185,51 @@ table_label_audit-1183,paper/tables/table_label_audit.md,14,14.0,,1.0,0,reports/
 table_label_audit-1184,paper/tables/table_label_audit.md,18,18.0,,1.0,0,reports/3.5b-0/tables.md,md_token=18,a8851b5,scripts/audit_stage2_labels.py,manual
 table_label_audit-1185,paper/tables/table_label_audit.md,27,27.0,,1.0,0,reports/3.5b-0/tables.md,md_token=27,a8851b5,scripts/audit_stage2_labels.py,manual
 table_label_audit-1186,paper/tables/table_label_audit.md,60,60.0,,1.0,0,reports/3.5b-0_report.md,md_token=60,a8851b5,scripts/audit_stage2_labels.py,manual
+freeze_report-1187,reports/freeze_report.md,8,8.0,,1.0,0,reports/3d2/summary.json,key=family_m,53db412,scripts/context_usage_3d2.py,manual
+freeze_report-1188,reports/freeze_report.md,21,21.0,,1.0,0,reports/3d2/supplement/supplement.json,key=feature_loop.n_features,169e9d9,scripts/context_usage_3d2_supp.py,manual
+freeze_report-1189,reports/freeze_report.md,"0,486",0.486,,1.0,3,reports/3d2/supplement/supplement.json,key=feature_loop.max_abs_spearman.shot_clock_start.spearman,169e9d9,scripts/context_usage_3d2_supp.py,manual
+freeze_report-1190,reports/freeze_report.md,"−0,004",-0.004,,1.0,3,reports/3d2/supplement/supplement.json,key=feature_loop.game_clock_vs_shot_clock.all,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1191,reports/freeze_report.md,"0,042",0.042,,1.0,3,reports/3d2/supplement/supplement.json,key=feature_loop.game_clock_vs_shot_clock.lt2,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1192,reports/freeze_report.md,2,2.0,,1.0,0,reports/3d2/supplement/supplement.json,key=c1_no_buzzer.removed_total,169e9d9,scripts/context_usage_3d2_supp.py,manual
+freeze_report-1193,reports/freeze_report.md,160,160.0,,1.0,0,reports/3d2/supplement/supplement.json,key=correction.n,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1194,reports/freeze_report.md,"6,15",6.15,,1.0,2,reports/3d2/supplement/supplement.json,key=correction.cond_row_normalised,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1195,reports/freeze_report.md,95%,95.0,%,100.0,0,reports/3d2/supplement/c1_no_buzzer.csv,row=0;col=registered_level,169e9d9,scripts/context_usage_3d2_supp.py,auto_single
+freeze_report-1196,reports/freeze_report.md,"5,3%",5.3,%,100.0,1,reports/3d2/supplement/correction_ci.csv,row=0;col=corrected,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1197,reports/freeze_report.md,"−84,8",-84.8,x100,100.0,1,reports/3d2/supplement/correction_ci.csv,row=0;col=ci_both_lo,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1198,reports/freeze_report.md,"37,7",37.7,x100,100.0,1,reports/3d2/supplement/correction_ci.csv,row=0;col=ci_both_hi,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1199,reports/freeze_report.md,"31,7%",31.7,%,100.0,1,reports/3d2/supplement/correction_ci.csv,row=1;col=corrected,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1200,reports/freeze_report.md,"13,8",13.8,x100,100.0,1,reports/3d2/supplement/correction_ci.csv,row=1;col=ci_both_lo,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1201,reports/freeze_report.md,"84,7",84.7,x100,100.0,1,reports/3d2/supplement/correction_ci.csv,row=1;col=ci_both_hi,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1202,reports/freeze_report.md,"50,9%",50.9,%,100.0,1,reports/3d2/supplement/correction_ci.csv,row=2;col=corrected,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1203,reports/freeze_report.md,"31,6",31.6,x100,100.0,1,reports/3d2/supplement/correction_ci.csv,row=2;col=ci_both_lo,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1204,reports/freeze_report.md,"84,4",84.4,x100,100.0,1,reports/3d2/supplement/correction_ci.csv,row=2;col=ci_both_hi,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1205,reports/freeze_report.md,"12,2%",12.2,%,100.0,1,reports/3d2/supplement/correction_ci.csv,row=3;col=corrected,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1206,reports/freeze_report.md,"0,6",0.6,x100,100.0,1,reports/3d2/supplement/correction_ci.csv,row=3;col=ci_both_lo,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1207,reports/freeze_report.md,"30,9",30.9,x100,100.0,1,reports/3d2/supplement/correction_ci.csv,row=3;col=ci_both_hi,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1208,reports/freeze_report.md,"0,784",0.784,,1.0,3,reports/3d2/supplement/team_spearman_ci.csv,row=1;col=spearman,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1209,reports/freeze_report.md,"0,37",0.37,,1.0,2,reports/3d2/supplement/team_spearman_ci.csv,row=1;col=ci_lo,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1210,reports/freeze_report.md,"0,87",0.87,,1.0,2,reports/3d2/supplement/team_spearman_ci.csv,row=1;col=ci_hi,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1211,reports/freeze_report.md,5,5.0,,1.0,0,reports/3d2/supplement/team_spearman_ci.csv,row=2;col=teams_with_expectation,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1212,reports/freeze_report.md,"0,630",0.63,,1.0,3,reports/3d2/supplement/team_spearman_ci.csv,row=2;col=spearman,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1213,reports/freeze_report.md,"0,14",0.14,,1.0,2,reports/3d2/supplement/team_spearman_ci.csv,row=2;col=ci_lo,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1214,reports/freeze_report.md,"0,88",0.88,,1.0,2,reports/3d2/supplement/team_spearman_ci.csv,row=2;col=ci_hi,169e9d9,scripts/context_usage_3d2_supp.py,auto_row
+freeze_report-1215,reports/freeze_report.md,3,3.0,,1.0,0,reports/3d2/supplement/team_spearman_ci.csv,row=0;col=teams_with_expectation,169e9d9,scripts/context_usage_3d2_supp.py,manual
+freeze_report-1216,reports/freeze_report.md,"52,3%",52.3,%,100.0,1,reports/3d2/supplement/global_shares.csv,row=0;col=weak_4class,169e9d9,scripts/context_usage_3d2_supp.py,manual
+freeze_report-1217,reports/freeze_report.md,"42,8%",42.8,%,100.0,1,reports/3d2/supplement/global_shares.csv,row=0;col=oof_forced,169e9d9,scripts/context_usage_3d2_supp.py,manual
+freeze_report-1218,reports/freeze_report.md,"18,1%",18.1,%,100.0,1,reports/3d2/supplement/global_shares.csv,row=0;col=human_e_main,169e9d9,scripts/context_usage_3d2_supp.py,manual
+freeze_report-1219,reports/freeze_report.md,"46,3%",46.3,%,1.0,1,reports/derived_numbers.json,key=d3d2_pnr_weak_ambiguous_pct.value,0386a20,scripts/derive_numbers.py,auto_single
+freeze_report-1220,reports/freeze_report.md,427,427.0,,1.0,0,reports/derived_numbers.json,key=index_drop_shot_clock_off.value,0386a20,scripts/derive_numbers.py,auto_single
+freeze_report-1221,reports/freeze_report.md,"+4,76",4.76,x100,100.0,2,reports/3d2/supplement/c1_no_buzzer.csv,row=1;col=diff_a,169e9d9,scripts/context_usage_3d2_supp.py,manual
+freeze_report-1222,reports/freeze_report.md,"−7,65",-7.65,x100,100.0,2,reports/3d2/supplement/c1_no_buzzer.csv,row=2;col=diff_a,169e9d9,scripts/context_usage_3d2_supp.py,manual
+freeze_report-1223,reports/freeze_report.md,12089,12089.0,,1.0,0,reports/3d2/supplement/feature_context_spearman.csv,row=0;col=n,169e9d9,scripts/context_usage_3d2_supp.py,auto_single
+freeze_report-1224,reports/freeze_report.md,1234,1234.0,,1.0,0,reports/check_numbers_result.json,key=registry_rows,untracked,scripts/check_numbers.py --json,manual
+freeze_report-1225,reports/freeze_report.md,49,49.0,,1.0,0,reports/check_numbers_result.json,key=ignore_rows,untracked,scripts/check_numbers.py --json,manual
+freeze_report-1226,reports/freeze_report.md,35,35.0,,1.0,0,reports/repro_check/fast_check_987cb91.txt,md_token=35,untracked,scripts/reproduce.sh fast (bản clone mới),manual
+freeze_report-1227,reports/freeze_report.md,90,90.0,,1.0,0,reports/repro_check/fast_check_987cb91.txt,md_token=90,untracked,scripts/reproduce.sh fast (bản clone mới),manual
+freeze_report-1228,reports/freeze_report.md,602,602.0,,1.0,0,CLAUDE.md,md_token=602,53db412,,manual
+freeze_report-1229,reports/freeze_report.md,36,36.0,,1.0,0,reports/blind_pack/overlap.json,key=sheets.review_v2.rows,987cb91,scripts/kappa_blind.py overlap,manual
+freeze_report-1230,reports/freeze_report.md,60,60.0,,1.0,0,reports/blind_pack/overlap.json,key=n_blind,987cb91,scripts/kappa_blind.py overlap,manual
+freeze_report-1231,reports/freeze_report.md,57,57.0,,1.0,0,reports/blind_pack/overlap.json,key=blind_in_e_main,987cb91,scripts/kappa_blind.py overlap,manual
+freeze_report-1232,reports/freeze_report.md,300,300.0,,1.0,0,reports/blind_pack/overlap.json,key=n_labeled_300,987cb91,scripts/kappa_blind.py overlap,auto_row
+freeze_report-1233,reports/freeze_report.md,20,20.0,,1.0,0,reports/blind_pack/overlap.json,key=blind_in_stage2_34d_300,987cb91,scripts/kappa_blind.py overlap,auto_row
+freeze_report-1234,reports/freeze_report.md,23,23.0,,1.0,0,reports/3.5c/run1/info.json,key=n_locked_files,0386a20,scripts/analysis_35c.py,manual

@@ -60,7 +60,10 @@ docs:
     sources: [reports/3.5b-0/audit.json, reports/3.5b-0/tables.md, reports/3.5b-B0/a6_coverage.md]
   reports/freeze_report.md:
     scope: strict
-    sources: *common
+    sources: [reports/check_numbers_result.json, reports/blind_pack/overlap.json,
+              reports/repro_check/fast_check_987cb91.txt, reports/3d2/supplement/*.csv,
+              reports/3d2/supplement/supplement.json, reports/derived_numbers.json, reports/3d2/summary.json,
+              reports/3d2/*.csv]
   reports/3.5b-0_report.md: {scope: inventory}
   reports/3.5b-B0_report.md: {scope: inventory}
   reports/3.5b_report.md: {scope: inventory}
@@ -83,6 +86,10 @@ scripts:
   reports/3.5b-0: scripts/audit_stage2_labels.py
   reports/3.5b-B0/a6_coverage.md: scripts/a6_tag_coverage.py
   reports/numbers_registry.csv: scripts/build_numbers_registry.py
+  reports/check_numbers_result.json: "scripts/check_numbers.py --json"
+  reports/blind_pack: "scripts/kappa_blind.py overlap"
+  reports/repro_check: "scripts/reproduce.sh fast (bản clone mới)"
+  reports/derived_numbers.json: scripts/derive_numbers.py
   scripts/check_numbers.py: scripts/check_numbers.py
   configs: "(config, đặt tay)"
   data/real/events_v1: scripts/build_real_possessions.py
