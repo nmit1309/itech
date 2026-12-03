@@ -413,7 +413,10 @@ join_v3:
     order: >-
       Step 1 calibration (E games, correctly joined runs only) is run once from a clean commit; its two values are then
       written below (values_from_calibration) in a separate commit BEFORE the validation run reads any ambiguous run.
-    values_from_calibration: {d_max_ft: null, margin_ft: null, calibration_commit: null, n_calibration: null}
+    # filled after the calibration run outputs/3d0/tiebreak_calib1 (clean commit 1dc2d10, 344 s), BEFORE validation:
+    # 3200 correctly joined runs, 3104 with an actor distance (96 without: 57 timeouts, 25 turnovers, ...);
+    # actor distance p50 12.2 ft, p90 30.58 ft; player top1-top2 gap median 1.855 ft.
+    values_from_calibration: {d_max_ft: 30.6, margin_ft: 1.9, calibration_commit: 1dc2d10, n_calibration: 3104}
   validation:   # before applying to the 26 other games
     set: >-
       Usable runs of the 34 E games with match == ambiguous_match in join_run2 AND a v1.1 eventId answer
