@@ -1,0 +1,68 @@
+{
+  "single_annotator": true,
+  "flag": "single_annotator=true | TẠM THỜI: một người gán, chưa có kappa của gói mù (docs/eval_preregistration.md, Sửa đổi 2)",
+  "git_commit": "5b9e7628799808d391f6a4ec4a4fca9322e18b16",
+  "preds_manifest_sha256": "58bf109b2748881a29ec3571331e41c740028f97451e75a10afbd3219714be74",
+  "labels_sha256": "de3be63abfb0bd466b82ccdeacff42c94ec36e74f5ef8261e520381c764f70d5",
+  "subset_n": {
+    "E-careful": 102,
+    "E-fast": 115,
+    "E-unseen": 78,
+    "E-main": 217,
+    "E-main_val_games": 56,
+    "all229_5class": 229
+  },
+  "subset_n_games": {
+    "E-careful": 9,
+    "E-fast": 9,
+    "E-unseen": 9,
+    "E-main": 9,
+    "E-main_val_games": 2,
+    "all229_5class": 9
+  },
+  "unclear_handling": "unclear == other (Sửa đổi 2 point 5): excluded from 4class, merged with ambiguous in 5class",
+  "emain_class_counts": {
+    "pick_and_roll": 39,
+    "isolation": 40,
+    "motion_offense": 85,
+    "fast_break": 53
+  },
+  "majority_Emain_class": "motion_offense",
+  "chance_by_Emain_distribution": {
+    "E-careful": {
+      "mean": 0.24393544610403817,
+      "p2.5": 0.1682651788527892,
+      "p97.5": 0.3266203040221012,
+      "n": 102
+    },
+    "E-fast": {
+      "mean": 0.2444327544476383,
+      "p2.5": 0.16872460161365704,
+      "p97.5": 0.32700272479493736,
+      "n": 115
+    },
+    "E-unseen": {
+      "mean": 0.23480103634662863,
+      "p2.5": 0.1441470278091357,
+      "p97.5": 0.33797865641615615,
+      "n": 78
+    },
+    "E-main": {
+      "mean": 0.24919813672398067,
+      "p2.5": 0.1939199590685299,
+      "p97.5": 0.3080425153017018,
+      "n": 217
+    },
+    "E-main_val_games": {
+      "mean": 0.2414853783932572,
+      "p2.5": 0.1351448008513226,
+      "p97.5": 0.35556955067035684,
+      "n": 56
+    }
+  },
+  "bootstrap": {
+    "n": 2000,
+    "seed": 20261111,
+    "level": 0.95
+  }
+}

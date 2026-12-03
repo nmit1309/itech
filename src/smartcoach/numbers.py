@@ -1,0 +1,223 @@
+"""
+Numbers registry (reports/numbers_registry.csv): every number printed in the frozen documents, with the file, cell
+and commit it comes from. Used by scripts/build_numbers_registry.py (draft rows) and scripts/check_numbers.py (check).
+
+Token rules (what counts as "a number" in a document):
+- text in `code spans`, fenced code, link targets and HTML comments is skipped (commit hashes, paths, file names);
+- dates dd/mm/yyyy and times hh:mm are skipped;
+- a token is a whitespace / bracket / ';' / '|' / '/' / '–' separated word that is fully numeric after stripping
+  outer punctuation: optional sign (+, -, U+2212), digits, optional decimal part ('.' or Vietnamese ','), optional %.
+  Words such as M4, C1, 3d-2, 3.5b, s42, E-main, p4_* are not numbers.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import math
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Dict, Iterator, List, Optional, Tuple
+
+import yaml
+
+REGISTRY_COLUMNS = ["id", "doc", "printed", "value", "unit", "scale", "decimals", "source_file", "locator",
+                    "commit", "script", "match"]
+IGNORE_COLUMNS = ["doc", "printed", "reason"]
+
+_CODE_FENCE = re.compile(r"```.*?```", re.S)
+_CODE_SPAN = re.compile(r"`[^`\n]*`")
+_LINK_TARGET = re.compile(r"\]\([^)]*\)")
+_COMMENT = re.compile(r"<!--.*?-->", re.S)
+_DATE = re.compile(r"\b\d{1,2}/\d{1,2}/\d{4}\b|\b\d{1,2}/\d{4}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b")
+_SPLIT = re.compile(r"[\s\[\](){};|/–—×=<>≤≥~≈→←*]+")
+_NUM = re.compile(r"^(?P<sign>[+\-−]?)(?P<int>\d+)(?:(?P<sep>[.,])(?P<frac>\d+))?(?P<pct>%?)$")
+_STRIP = ".,:;!?\"'“”…"
+_ENUM = re.compile(r"^(\s*(?:#+\s*|>\s*)?)\d+(?:\.\d+)*[.)](?=\s)")
+
+
+@dataclass(frozen=True)
+class Token:
+    printed: str
+    value: float
+    decimals: int
+    pct: bool
+    line: int
+
+
+def parse_number(word: str) -> Optional[Token]:
+    w = word.strip(_STRIP)
+    m = _NUM.match(w)
+    if not m:
+        return None
+    frac = m.group("frac") or ""
+    # "1,437"-style thousands separators are not used in these documents; a ',' is a decimal comma
+    v = float(f"{m.group('int')}.{frac}" if frac else m.group("int"))
+    if m.group("sign") in ("-", "−"):
+        v = -v
+    return Token(printed=w, value=v, decimals=len(frac), pct=bool(m.group("pct")), line=0)
+
+
+def clean_text(text: str) -> str:
+    """Remove the parts of a document whose digits are not numbers (code, link targets, comments, dates)."""
+    text = _CODE_FENCE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    text = _COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    text = _CODE_SPAN.sub(" ", text)
+    text = _LINK_TARGET.sub("]", text)
+    text = _DATE.sub(" ", text)
+    # heading and list numbering ("## 1. Title", "1. item", "### 4.2 ...") is structure, not a number
+    return "\n".join(_ENUM.sub(r"\1", line) for line in text.split("\n"))
+
+
+def extract_tokens(text: str) -> List[Token]:
+    out: List[Token] = []
+    for i, line in enumerate(clean_text(text).splitlines(), start=1):
+        for word in _SPLIT.split(line):
+            # a word with an inner '-' (3d-2, 2015-16, E-main) is not a number; a leading sign is kept
+            if not word or ("-" in word.strip(_STRIP)[1:]):
+                continue
+            t = parse_number(word)
+            if t is not None:
+                out.append(Token(t.printed, t.value, t.decimals, t.pct, i))
+    return out
+
+
+# ---------------------------------------------------------------- sources and locators
+def _num(x: Any) -> Optional[float]:
+    if isinstance(x, bool):
+        return float(x)
+    if isinstance(x, (int, float)):
+        return None if (isinstance(x, float) and math.isnan(x)) else float(x)
+    if isinstance(x, str):
+        try:
+            v = float(x)
+        except ValueError:
+            return None
+        return None if math.isnan(v) else v
+    return None
+
+
+def read_csv_rows(path: Path) -> Tuple[List[str], List[List[str]]]:
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = [r for r in csv.reader(f) if r and not r[0].startswith("#")]
+    return rows[0], rows[1:]
+
+
+def flatten(obj: Any, prefix: str = "") -> Iterator[Tuple[str, Any]]:
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from flatten(v, f"{prefix}.{k}" if prefix else str(k))
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from flatten(v, f"{prefix}.{i}" if prefix else str(i))
+    else:
+        yield prefix, obj
+
+
+def load_structured(path: Path) -> Any:
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".json":
+        return json.loads(text)
+    return yaml.safe_load(text)
+
+
+def source_values(path: Path) -> Iterator[Tuple[str, float]]:
+    """Every numeric cell of a source file as (locator, value). Markdown sources give md_token locators."""
+    if path.suffix == ".csv":
+        header, rows = read_csv_rows(path)
+        yield "rowcount", float(len(rows))
+        for i, r in enumerate(rows):
+            for j, cell in enumerate(r):
+                v = _num(cell)
+                if v is not None and j < len(header):
+                    yield f"row={i};col={header[j]}", v
+    elif path.suffix in (".json", ".yaml", ".yml"):
+        for k, v in flatten(load_structured(path)):
+            n = _num(v)
+            if n is not None:
+                yield f"key={k}", n
+    elif path.suffix in (".md", ".txt"):
+        for t in extract_tokens(path.read_text(encoding="utf-8")):
+            yield f"md_token={t.printed}", t.value
+
+
+def row_key(locator: str) -> str:
+    """Group of a locator: CSV row, JSON/YAML parent key, or one md token (its own group)."""
+    if locator.startswith("row="):
+        return locator.split(";")[0]
+    if locator.startswith("key="):
+        return locator.rsplit(".", 1)[0] if "." in locator else "key="
+    return locator
+
+
+def resolve(path: Path, locator: str) -> float:
+    """Value at locator in path; raises KeyError when it is not there."""
+    if locator == "rowcount":
+        return float(len(read_csv_rows(path)[1]))
+    if locator.startswith("row="):
+        parts = dict(p.split("=", 1) for p in locator.split(";"))
+        header, rows = read_csv_rows(path)
+        v = _num(rows[int(parts["row"])][header.index(parts["col"])])
+        if v is None:
+            raise KeyError(locator)
+        return v
+    if locator.startswith("key="):
+        obj = load_structured(path)
+        for k in locator[4:].split("."):
+            obj = obj[int(k)] if isinstance(obj, list) else obj[k]
+        v = _num(obj)
+        if v is None:
+            raise KeyError(locator)
+        return v
+    if locator.startswith("md_token="):
+        want = locator[len("md_token="):]
+        for t in extract_tokens(path.read_text(encoding="utf-8")):
+            if t.printed == want:
+                return t.value
+        raise KeyError(locator)
+    raise ValueError(f"unknown locator {locator}")
+
+
+def matches(source_value: float, printed_value: float, decimals: int, scale: float) -> bool:
+    """True if the source value, scaled, prints as printed_value at that many decimals (half-up or half-even)."""
+    x = source_value * scale
+    tol = 0.5 * 10 ** (-decimals) + 1e-9 * max(1.0, abs(x))
+    return abs(x - printed_value) <= tol
+
+
+def read_registry(path: Path) -> List[Dict[str, str]]:
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def write_rows(path: Path, rows: List[Dict[str, Any]], columns: List[str]) -> None:
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=columns, lineterminator="\n")
+        w.writeheader()
+        for r in rows:
+            w.writerow({c: r.get(c, "") for c in columns})
+
+
+def check_row(root: Path, row: Dict[str, str]) -> Optional[str]:
+    """None if the source still gives the registered value; else the reason."""
+    path = root / row["source_file"]
+    if not path.exists():
+        return f"missing source {row['source_file']}"
+    try:
+        v = resolve(path, row["locator"])
+    except (KeyError, IndexError, ValueError) as e:
+        return f"locator {row['locator']} not found ({e})"
+    if not matches(v, float(row["value"]), int(row["decimals"]), float(row["scale"])):
+        return f"source gives {v} (x{row['scale']}), registry {row['value']}"
+    return None
+
+
+def scan_docs(root: Path, docs: List[str]) -> Dict[str, List[Token]]:
+    return {d: extract_tokens((root / d).read_text(encoding="utf-8")) for d in docs}
+
+
+def unregistered(tokens: Dict[str, List[Token]], registry: List[Dict[str, str]],
+                 ignore: List[Dict[str, str]]) -> List[Tuple[str, Token]]:
+    known = {(r["doc"], r["printed"]) for r in registry} | {(r["doc"], r["printed"]) for r in ignore}
+    return [(d, t) for d, ts in tokens.items() for t in ts if (d, t.printed) not in known]

@@ -1,0 +1,88 @@
+# Scope of the numbers registry (reports/numbers_registry.csv), read by scripts/build_numbers_registry.py and
+# scripts/check_numbers.py.
+# strict: every number token of these documents must be in the registry (or in reports/numbers_ignore.csv with a
+#   reason); check_numbers.py fails otherwise.
+# inventory: scanned and counted, unregistered tokens listed as warnings (older stage reports, before the freeze).
+# Sources are tried in order; globs relative to the repo root. Only committed files (never gitignored outputs), so
+# the check runs on a fresh clone.
+
+common_sources: &common
+  - reports/3d2/summary.json
+  - reports/derived_numbers.json
+  - reports/3d2/*.csv
+  - reports/3d2/supplement/*.csv
+  - reports/3d2/supplement/supplement.json
+  - configs/3d2_prereg.yaml
+  - reports/3d1/*.json
+  - reports/3d1/*.csv
+  - reports/3.5b/metrics/summary.csv
+  - reports/3.5b/metrics/paired.csv
+  - reports/3.5b/metrics/metrics.csv
+  - reports/3.5b/metrics/info.json
+  - configs/3d_prereg.yaml
+  - reports/3d0/2c_v2/*.json
+  - reports/3d0/2c_v2/*.csv
+  - reports/3d0/2c_v3/valid1/*.json
+  - reports/3d0/2c_v3/valid1/*.csv
+  - reports/3d0/2c_v3/calib1/*.json
+  - reports/3d0/2c/*.json
+  - reports/3d0/2c/*.csv
+
+docs:
+  paper/tables/table_3d2_context_usage.md:
+    scope: strict
+    sources: *common
+  paper/limitations_3d2.md:
+    scope: strict
+    sources: *common
+  reports/3d-2_report.md:
+    scope: strict
+    sources: *common
+  paper/tables/table_3d1_selection.md:
+    scope: strict
+    sources: [reports/3d1/*.json, reports/3d1/*.csv, reports/3d0/2c_v2/*.json, reports/3d0/2c_v2/*.csv,
+              configs/3d_prereg.yaml, reports/3d0/2c_v3/valid1/*.json, reports/3d0/2c_v3/valid1/*.csv]
+  paper/limitations_3d1.md:
+    scope: strict
+    sources: [reports/3d1/*.json, reports/3d1/*.csv, reports/3d0/2c_v2/*.json, reports/3d0/2c_v2/*.csv,
+              configs/3d_prereg.yaml, reports/3d0/2c_v3/valid1/*.json, reports/3d0/2c_v3/valid1/*.csv]
+  paper/tables/table_human_eval.md:
+    scope: strict
+    sources: [reports/3.5b/metrics/metrics.csv, reports/3.5b/metrics/summary.csv, reports/3.5b/metrics/paired.csv,
+              reports/3.5b/metrics/info.json, configs/eval_manual_35b.yaml]
+  paper/tables/table_35c_exploratory.md:
+    scope: strict
+    sources: [reports/3.5c/run1/1a_summary.csv, reports/3.5c/run1/1a_paired.csv, reports/3.5c/run1/1a_per_seed.csv,
+              reports/3.5c/run1/1b_gaps.csv, reports/3.5c/run1/1c_points.csv, reports/3.5c/run1/info.json,
+              reports/3.5c/run1/tables_35c.md]
+  paper/tables/table_label_audit.md:
+    scope: strict
+    sources: [reports/3.5b-0/audit.json, reports/3.5b-0/tables.md, reports/3.5b-B0/a6_coverage.md]
+  reports/freeze_report.md:
+    scope: strict
+    sources: *common
+  reports/3.5b-0_report.md: {scope: inventory}
+  reports/3.5b-B0_report.md: {scope: inventory}
+  reports/3.5b_report.md: {scope: inventory}
+  reports/3d-0_report.md: {scope: inventory}
+  reports/3d-1_report.md: {scope: inventory}
+  reports/4_report.md: {scope: inventory}
+  reports/deviations.md: {scope: inventory}
+  reports/test_reads_log.md: {scope: inventory}
+
+# Producing script per source prefix (longest prefix wins)
+scripts:
+  reports/3d2/supplement: scripts/context_usage_3d2_supp.py
+  reports/3d2: scripts/context_usage_3d2.py
+  reports/3d1: scripts/crossfit_3d1.py
+  reports/3d0/2c_v3: scripts/join_pbp_3d0_v3.py
+  reports/3d0/2c_v2: scripts/join_pbp_3d0_v2.py
+  reports/3d0/2c: scripts/join_pbp_3d0.py
+  reports/3.5b/metrics: "scripts/evaluate_stage2_single.py score"
+  reports/3.5c: scripts/analysis_35c.py
+  reports/3.5b-0: scripts/audit_stage2_labels.py
+  reports/3.5b-B0/a6_coverage.md: scripts/a6_tag_coverage.py
+  reports/numbers_registry.csv: scripts/build_numbers_registry.py
+  scripts/check_numbers.py: scripts/check_numbers.py
+  configs: "(config, đặt tay)"
+  data/real/events_v1: scripts/build_real_possessions.py

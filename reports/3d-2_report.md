@@ -208,7 +208,7 @@ Phần này không tính lại 8 phép so sánh đã đăng ký, không đọc l
 
 **Truy vết:**
 - Code ở `8781f1c`: `scripts/context_usage_3d2_supp.py`, `src/smartcoach/evaluation/context_supplement.py`, 8 test dữ liệu giả ở `tests/test_context_supplement.py`.
-- Chạy một lần từ cây sạch, 9,2 s, ra `outputs/3d/context_supp1/`. Bảng chép vào `reports/3d2/supplement/`, sha256 ở `output_sha256.txt` trong cùng thư mục.
+- Chạy một lần từ cây sạch, 9,0 s (`supplement.json`), ra `outputs/3d/context_supp1/`. Bảng chép vào `reports/3d2/supplement/`, sha256 ở `output_sha256.txt` trong cùng thư mục.
 
 **Trước khi tính, script kiểm:**
 - sha256 của 9 file 3d-2 đã khóa;

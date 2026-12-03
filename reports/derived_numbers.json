@@ -1,0 +1,257 @@
+{
+  "d3d2_forced_pnr_total": {
+    "value": 5173.0,
+    "formula": "sum of column pick_and_roll",
+    "inputs": [
+      "reports/3d2/supplement/weak_by_forced.csv"
+    ]
+  },
+  "d3d2_weak_ambiguous_total": {
+    "value": 5439.0,
+    "formula": "sum of row ambiguous",
+    "inputs": [
+      "reports/3d2/supplement/weak_by_forced.csv"
+    ]
+  },
+  "d3d2_pnr_weak_ambiguous_pct": {
+    "value": 46.33674850183646,
+    "formula": "100 * [ambiguous, pick_and_roll] / column sum",
+    "inputs": [
+      "reports/3d2/supplement/weak_by_forced.csv"
+    ]
+  },
+  "d3d2_ambiguous_forced_pick_and_roll_pct": {
+    "value": 44.07060121345835,
+    "formula": "100 * [ambiguous, pick_and_roll] / row sum",
+    "inputs": [
+      "reports/3d2/supplement/weak_by_forced.csv"
+    ]
+  },
+  "d3d2_ambiguous_forced_isolation_pct": {
+    "value": 21.584850156278726,
+    "formula": "100 * [ambiguous, isolation] / row sum",
+    "inputs": [
+      "reports/3d2/supplement/weak_by_forced.csv"
+    ]
+  },
+  "d3d2_ambiguous_forced_motion_offense_pct": {
+    "value": 18.863761720904577,
+    "formula": "100 * [ambiguous, motion_offense] / row sum",
+    "inputs": [
+      "reports/3d2/supplement/weak_by_forced.csv"
+    ]
+  },
+  "d3d2_ambiguous_forced_fast_break_pct": {
+    "value": 15.480786909358338,
+    "formula": "100 * [ambiguous, fast_break] / row sum",
+    "inputs": [
+      "reports/3d2/supplement/weak_by_forced.csv"
+    ]
+  },
+  "d3d2_C1_n_i_x": {
+    "value": 1218.0,
+    "formula": "n_i[0] of C1",
+    "inputs": [
+      "reports/3d2/comparisons.csv"
+    ]
+  },
+  "d3d2_C1_n_i_ref": {
+    "value": 4228.0,
+    "formula": "n_i[1] of C1",
+    "inputs": [
+      "reports/3d2/comparisons.csv"
+    ]
+  },
+  "d3d2_C1_n_iii_x": {
+    "value": 937.0,
+    "formula": "n_iii[0] of C1",
+    "inputs": [
+      "reports/3d2/comparisons.csv"
+    ]
+  },
+  "d3d2_C1_n_iii_ref": {
+    "value": 3458.0,
+    "formula": "n_iii[1] of C1",
+    "inputs": [
+      "reports/3d2/comparisons.csv"
+    ]
+  },
+  "d3d2_C2_n_i_x": {
+    "value": 1991.0,
+    "formula": "n_i[0] of C2",
+    "inputs": [
+      "reports/3d2/comparisons.csv"
+    ]
+  },
+  "d3d2_C2_n_i_ref": {
+    "value": 2049.0,
+    "formula": "n_i[1] of C2",
+    "inputs": [
+      "reports/3d2/comparisons.csv"
+    ]
+  },
+  "d3d2_C2_n_iii_x": {
+    "value": 1582.0,
+    "formula": "n_iii[0] of C2",
+    "inputs": [
+      "reports/3d2/comparisons.csv"
+    ]
+  },
+  "d3d2_C2_n_iii_ref": {
+    "value": 1679.0,
+    "formula": "n_iii[1] of C2",
+    "inputs": [
+      "reports/3d2/comparisons.csv"
+    ]
+  },
+  "d3d1_weak_pick_and_roll_kept_pct": {
+    "value": 29.887011298870114,
+    "formula": "100 * share of weak_label == pick_and_roll in group kept",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/join_run2/runs_joined.csv"
+    ]
+  },
+  "d3d1_weak_isolation_kept_pct": {
+    "value": 2.6097390260973903,
+    "formula": "100 * share of weak_label == isolation in group kept",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/join_run2/runs_joined.csv"
+    ]
+  },
+  "d3d1_weak_motion_offense_kept_pct": {
+    "value": 19.86801319868013,
+    "formula": "100 * share of weak_label == motion_offense in group kept",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/join_run2/runs_joined.csv"
+    ]
+  },
+  "d3d1_weak_fast_break_kept_pct": {
+    "value": 3.9296070392960702,
+    "formula": "100 * share of weak_label == fast_break in group kept",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/join_run2/runs_joined.csv"
+    ]
+  },
+  "d3d1_weak_ambiguous_kept_pct": {
+    "value": 43.705629437056295,
+    "formula": "100 * share of weak_label == ambiguous in group kept",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/join_run2/runs_joined.csv"
+    ]
+  },
+  "d3d1_weak_pick_and_roll_dropped_pct": {
+    "value": 23.419540229885058,
+    "formula": "100 * share of weak_label == pick_and_roll in group dropped",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/join_run2/runs_joined.csv"
+    ]
+  },
+  "d3d1_weak_isolation_dropped_pct": {
+    "value": 4.07088122605364,
+    "formula": "100 * share of weak_label == isolation in group dropped",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/join_run2/runs_joined.csv"
+    ]
+  },
+  "d3d1_weak_motion_offense_dropped_pct": {
+    "value": 16.044061302681992,
+    "formula": "100 * share of weak_label == motion_offense in group dropped",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/join_run2/runs_joined.csv"
+    ]
+  },
+  "d3d1_weak_fast_break_dropped_pct": {
+    "value": 5.316091954022988,
+    "formula": "100 * share of weak_label == fast_break in group dropped",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/join_run2/runs_joined.csv"
+    ]
+  },
+  "d3d1_weak_ambiguous_dropped_pct": {
+    "value": 51.14942528735632,
+    "formula": "100 * share of weak_label == ambiguous in group dropped",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/join_run2/runs_joined.csv"
+    ]
+  },
+  "index_drop_usable": {
+    "value": 12089.0,
+    "formula": "count of drop_reason == usable",
+    "inputs": [
+      "data/real/events_v1/possessions_index.csv"
+    ]
+  },
+  "index_drop_fragment": {
+    "value": 1437.0,
+    "formula": "count of drop_reason == fragment",
+    "inputs": [
+      "data/real/events_v1/possessions_index.csv"
+    ]
+  },
+  "index_drop_shot_clock_off": {
+    "value": 427.0,
+    "formula": "count of drop_reason == shot_clock_off",
+    "inputs": [
+      "data/real/events_v1/possessions_index.csv"
+    ]
+  },
+  "index_drop_too_short": {
+    "value": 371.0,
+    "formula": "count of drop_reason == too_short",
+    "inputs": [
+      "data/real/events_v1/possessions_index.csv"
+    ]
+  },
+  "index_drop_no_frontcourt": {
+    "value": 341.0,
+    "formula": "count of drop_reason == no_frontcourt",
+    "inputs": [
+      "data/real/events_v1/possessions_index.csv"
+    ]
+  },
+  "index_drop_low_control_confidence": {
+    "value": 185.0,
+    "formula": "count of drop_reason == low_control_confidence",
+    "inputs": [
+      "data/real/events_v1/possessions_index.csv"
+    ]
+  },
+  "index_drop_interp_gap_exceeded": {
+    "value": 175.0,
+    "formula": "count of drop_reason == interp_gap_exceeded",
+    "inputs": [
+      "data/real/events_v1/possessions_index.csv"
+    ]
+  },
+  "index_drop_too_long": {
+    "value": 10.0,
+    "formula": "count of drop_reason == too_long",
+    "inputs": [
+      "data/real/events_v1/possessions_index.csv"
+    ]
+  },
+  "index_drop_lineup_change": {
+    "value": 4.0,
+    "formula": "count of drop_reason == lineup_change",
+    "inputs": [
+      "data/real/events_v1/possessions_index.csv"
+    ]
+  },
+  "index_drop_too_few_complete_frames": {
+    "value": 1.0,
+    "formula": "count of drop_reason == too_few_complete_frames",
+    "inputs": [
+      "data/real/events_v1/possessions_index.csv"
+    ]
+  }
+}

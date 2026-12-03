@@ -1,0 +1,140 @@
+{
+  "banner": "KHÁM PHÁ, thiết kế sau khi thấy kết quả 3.5b · annotation=split_with_cross_review · TẠM THỜI · tính từ 23 file dự đoán đã khóa, không gọi model",
+  "git": {
+    "commit": "79249f9e335110d07c7f62186bdeff6956ee3f82",
+    "dirty": false,
+    "state": "79249f9e335110d07c7f62186bdeff6956ee3f82"
+  },
+  "preds_manifest_sha256": "58bf109b2748881a29ec3571331e41c740028f97451e75a10afbd3219714be74",
+  "labels_sha256": "de3be63abfb0bd466b82ccdeacff42c94ec36e74f5ef8261e520381c764f70d5",
+  "weak_labels_sha256": "c8cd9b88622e1866cc4be62800f3e08e7e469081c3443483158c1cc89bfe2e41",
+  "n_locked_files": 23,
+  "subset_n": {
+    "E-annA": 102,
+    "E-annB": 115,
+    "E-unseen": 78,
+    "E-main": 217
+  },
+  "m3_forced_undefined": {
+    "all_zero": 108,
+    "tie_above_zero": 0
+  },
+  "feature_overlap": {
+    "rule_features": [
+      "ball_x_start",
+      "t_to_frontcourt",
+      "duration_sec",
+      "off_speed",
+      "n_screens",
+      "n_screens_new",
+      "primary_handler_share",
+      "frac_time_frontcourt",
+      "n_handler_changes",
+      "offball_speed",
+      "n_handlers"
+    ],
+    "m4_features": [
+      "ball_speed_mean",
+      "ball_speed_max",
+      "ball_speed_std",
+      "ball_path_length",
+      "nearest_player_speed_mean",
+      "nearest_player_speed_max",
+      "nearest_player_speed_std",
+      "offense_min_pair_distance_mean",
+      "offense_min_pair_distance_min",
+      "offense_min_pair_distance_std",
+      "nearest_defender_distance_mean",
+      "nearest_defender_distance_min",
+      "nearest_defender_distance_std",
+      "offense_hull_area_mean",
+      "offense_hull_area_max",
+      "offense_hull_area_std",
+      "offense_spread_mean",
+      "offense_spread_max",
+      "offense_spread_std",
+      "ball_longitudinal_displacement",
+      "nearest_player_switches"
+    ],
+    "exact_name_matches": [],
+    "uncertain_pairs": [
+      {
+        "stage2_rule": "n_handler_changes",
+        "m4": "nearest_player_switches",
+        "m4_in_circular14": true,
+        "why": "cả hai đếm số lần người gần bóng / người giữ bóng đổi"
+      },
+      {
+        "stage2_rule": "n_handlers",
+        "m4": "nearest_player_switches",
+        "m4_in_circular14": true,
+        "why": "số người giữ bóng khác nhau so với số lần đổi"
+      },
+      {
+        "stage2_rule": "duration_sec",
+        "m4": "ball_path_length",
+        "m4_in_circular14": true,
+        "why": "ball_path_length tương quan 0,93 với T (3.4b)"
+      },
+      {
+        "stage2_rule": "off_speed",
+        "m4": "nearest_player_speed_mean",
+        "m4_in_circular14": true,
+        "why": "tốc độ tấn công trung bình so với tốc độ người gần bóng"
+      },
+      {
+        "stage2_rule": "t_to_frontcourt",
+        "m4": "ball_longitudinal_displacement",
+        "m4_in_circular14": true,
+        "why": "thời gian qua nửa sân so với quãng dọc sân của bóng"
+      },
+      {
+        "stage2_rule": "ball_x_start",
+        "m4": "ball_longitudinal_displacement",
+        "m4_in_circular14": true,
+        "why": "vị trí dọc sân lúc đầu so với quãng dọc sân"
+      },
+      {
+        "stage2_rule": "frac_time_frontcourt",
+        "m4": "ball_longitudinal_displacement",
+        "m4_in_circular14": true,
+        "why": "tỉ lệ thời gian ở nửa sân trên so với quãng dọc"
+      },
+      {
+        "stage2_rule": "n_screens",
+        "m4": "offense_min_pair_distance_min",
+        "m4_in_circular14": true,
+        "why": "khoảng chắn cần hai cầu thủ tấn công đứng gần nhau"
+      },
+      {
+        "stage2_rule": "offball_speed",
+        "m4": "nearest_player_speed_mean",
+        "m4_in_circular14": true,
+        "why": "tốc độ người không bóng so với tốc độ người gần bóng"
+      }
+    ]
+  },
+  "spearman_1c": {
+    "all_21": {
+      "n_points": 21,
+      "spearman": 0.58203125,
+      "ci_lo": 0.08194153148140228,
+      "ci_hi": 0.8417026612539467,
+      "bootstrap_unit": "model x seed point",
+      "n_valid_reps": 2000
+    },
+    "without_M1": {
+      "n_points": 18,
+      "spearman": 0.33746130030959753,
+      "ci_lo": -0.27655496998562684,
+      "ci_hi": 0.6726640092698867,
+      "bootstrap_unit": "model x seed point",
+      "n_valid_reps": 2000
+    }
+  },
+  "bootstrap": {
+    "n": 2000,
+    "seed": 20261111,
+    "level": 0.95
+  }
+}
