@@ -5,7 +5,8 @@
 # No hand label is read anywhere in 3d-0. The 60 blind-pack possessions are not touched (no label, no
 # selection: every pipeline run of the 60 games is joined the same way).
 
-version: 1.1   # 1.1 = amendment 1 (join.run_points), committed before any join result
+version: 1.2   # 1.1 = amendment 1 (join.run_points), committed before any join result
+               # 1.2 = amendment 2 (join_v2 below), committed AFTER join_run1 failed the gate: second join, exploratory
 date: 2026-12-03
 
 data:
@@ -192,3 +193,65 @@ gate:   # thresholds given by the reviewer, fixed here before any result
   g2_games_exact_min: 57           # games (of 60) where BOTH teams' c1 derived points == final score
   g3_offense_mismatch_max: 0.02    # c4 share
   on_result: stop after 3d-0 whether the gate passes or not; no 3d-1
+
+
+# ======================================================================================================================
+# AMENDMENT 2 (v1.2), 2026-12-03. SECOND JOIN. EXPLORATORY.
+# Written after join_run1 (commit 0eb48a5) failed the gate and after the post-hoc diagnostics (0eea030) were seen:
+# the clock-offset distribution (reports/3d0/2c/clock_offset_per_game.csv, diag_summary.json) and the EVENTNUM !=
+# SportVU eventId problem. Every method choice below was made with that knowledge, so no result of this join is a
+# pure preregistered result. Gate thresholds are NOT changed (g1 >= 0.90, g2 >= 57/60, g3 <= 0.02).
+# Possession rules (chance building) are unchanged. Sections join / checks c3, c4 above stay as the record of v1.1
+# (join_run1); the second join uses join_v2 / checks_v2 only. The window is chosen once; no other window is run.
+# ======================================================================================================================
+join_v2:
+  key: "game_id + PERIOD + PBP clock within clock_window_s of run.game_clock_end + EVENTMSGTYPE in candidate_types. EVENTNUM / event_ids are NOT used."
+  candidate_types: [1, 2, 5, 6, 3, 7, 9, 10, 13]   # same set and priority order as v1.1; technical FTs excluded
+  clock_window_s: [-2.8, 1.4]   # pbp_clock - run.game_clock_end (negative = PBP recorded later than the run end)
+  window_choice: >-
+    Chosen once from reports/3d0/2c/clock_offset_per_game.csv (per-game offset to the nearest FG / turnover / foul in
+    event_ids, join_run1). Set E = games with |median| <= 3 s and IQR <= 5 s (the thresholds already used in the
+    diagnostics for "EVENTNUM matches eventId"): 34 games. Centre c = median over E of the per-game medians = -0.7375;
+    typical spread i = median over E of the per-game IQRs = 1.365. Window = [c - 1.5 i, c + 1.5 i] = [-2.785, 1.310],
+    rounded outward to 0.1 s = [-2.8, 1.4]. Asymmetric towards negative, as the diagnostics showed (PBP later than run end).
+  candidates: >-
+    All PBP events of the run's period with a candidate type, not a technical FT, and clock in the window.
+    Each candidate maps to the chance its row belongs to (ChanceBuilder; rows outside any chance map to none).
+  match: >-
+    ending: candidates map to exactly one chance, and the PBP offense teams of the candidates of that chance (rule
+    offense_from_actor, unknown ones ignored) do not disagree. The run's ending event = first candidate of that chance
+    by priority, then smallest |clock diff|, then file row (deterministic; same chance, so no team choice is made).
+    ambiguous_match: candidates map to two or more chances, or their defined offense teams disagree. No pick.
+    unmatched: no candidate, or no candidate inside a chance. There is NO time_only fallback in v2.
+  offense_from_actor: >-
+    PBP offense team of the run = team of the player who performed the ending event, read as follows.
+    FG made / missed (1, 2), non-technical FT (3), turnover (5): the actor's team (PERSON1TYPE; team turnovers 2/3).
+    Foul (6): offensive foul (actions 4, 26) -> fouler's team; defensive personal / shooting / take / block /
+    clear path / flagrant (actions 1, 2, 9, 14, 15, 27, 28, 29) -> the other team (the fouled team has the ball);
+    any other foul (loose ball, inbound, away from play, double, technical, delay ...) -> unknown.
+    Violation (7): defensive goaltending (2) and kicked ball (5) -> the other team; others -> unknown.
+    Jump ball (10): team gaining the tip (PERSON3TYPE). Timeout (9), period end (13): unknown.
+    If the ending event gives unknown, the next candidate of the same chance (same order) that gives a team is used;
+    if none, offense_pbp = unknown (flag offense_unknown).
+  efficiency_eligible: >-
+    Usable run with match == ending and offense_pbp known. unmatched, ambiguous_match and offense_unknown runs are
+    excluded from any efficiency analysis; counts are reported per game.
+  run_points: Amendment 1 rule with v2 matches only: a chance's points go to the latest (frame_start) ending-matched run of the chance; none -> not carried by any run (coverage reported).
+  derived_fields: as join.derived_fields, from the matched chance; the offense team for bonus / fouls / margin is offense_pbp.
+
+checks_v2:
+  g1: usable runs with match == ending / 12089 (ambiguous_match and unmatched count as not matched).
+  g2: c1 (team x game final score) and c2 (team x period); unchanged chance builder, so expected identical to v1.1.
+  g3: >-
+    Independent offense-team check: usable runs with match == ending and offense_pbp known; share with pipeline
+    offense_team != offense_pbp. Total and per game. Also reported, no gate: offense_pbp vs chance team (PBP internal).
+  eventid_agreement: >-
+    Secondary, no gate: in the 34 E games, usable runs matched by both the v2 clock join and the v1.1 eventId join
+    (find_ending_event with event_ids and window [-1, 3], same as join_run1): share mapped to the same chance; also how
+    v1.1 ending runs are classed by v2 (ending same / ending other chance / ambiguous / unmatched).
+  excluded_per_game: unmatched / ambiguous_match / offense_unknown counts and share per game, with E membership.
+  c3_shot_proxy_v2: >-
+    Usable runs. Proxy positive = shot_target_direction not empty (not tuned). PBP positive = an FGA (type 1 or 2) of
+    the same period with clock in [game_clock_end - 2.8, game_clock_start + 1.4] (no event_ids). Precision, recall.
+    Also on ending-matched runs only (diagnostic).
+  c5_chain: as checks.c5_chain, with v2 chances and offense_pbp.
