@@ -26,13 +26,11 @@ import pickle
 import sys
 import time
 from datetime import datetime
-from itertools import combinations
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import yaml
-from scipy.stats import spearmanr
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -42,12 +40,6 @@ from smartcoach.training import weak_baselines as wb  # noqa: E402
 PLAN = ROOT / "configs" / "shap_plan.yaml"
 PRIVATE_JOIN = ROOT / "outputs/3.5b/private/joined_predictions_labels.parquet"
 PREDS = ROOT / "outputs/3.5b/preds"
-REPORT_DIR = ROOT / "reports" / "shap"
-FIG_DIR = ROOT / "paper" / "figures"
-SETS = {"a": "a_weak_test", "b": "b_emain"}
-SET_LABEL = {"a": "test nhãn weak (n=1763)", "b": "E-main (n=217)"}
-CLASS_COLORS = {"pick_and_roll": "#257de0", "isolation": "#f47230", "motion_offense": "#00b894",
-                "fast_break": "#f2a600"}   # dataviz reference palette, slots 1-4 (validated, light)
 
 
 def sha256(path: Path) -> str:
