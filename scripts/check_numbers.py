@@ -13,7 +13,7 @@ After the tag v1.0-results, changing a registered number needs a new entry in re
 (e.g. kappa of the blind pack, metric v2) are new rows and a new tag v1.1-results.
 
 Usage (from smartcoach-model/):
-  python scripts/check_numbers.py                 # summary, exit 0 / 1
+  python scripts/check_numbers.py                 # summary, exit 0 / 1; the last line is 'exit code: <n>'
   python scripts/check_numbers.py --verbose       # every failure
   python scripts/check_numbers.py --root <dir>    # check another checkout (e.g. a fresh clone)
 """
@@ -113,7 +113,10 @@ def main() -> int:
     print("PASS" if res["ok"] else "FAIL")
     if args.json:
         Path(args.json).write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
-    return 0 if res["ok"] else 1
+    code = 0 if res["ok"] else 1
+    # last line, so the result survives a pipe (`| tail`) that drops the exit status (D38)
+    print(f"exit code: {code}")
+    return code
 
 
 if __name__ == "__main__":

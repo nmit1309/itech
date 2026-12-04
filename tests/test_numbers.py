@@ -103,3 +103,26 @@ def test_real_registry_check_passes():
     """The committed registry passes on this checkout (values and documents; git history not required)."""
     res = _check_mod().run(ROOT, check_git=False)
     assert res["ok"], {k: res[k][:5] for k in ("value_fail", "unregistered", "stale")}
+
+
+def test_check_numbers_last_line_is_exit_code(monkeypatch, capsys):
+    """D38: the exit status is printed as the last line, so a pipe through tail cannot hide it."""
+    mod = _check_mod()
+    for ok, code in ((True, 0), (False, 1)):
+        res = {"ok": ok, "registry_rows": 0, "ignore_rows": 0, "strict_docs": [], "strict_tokens": 0,
+               "strict_distinct": 0, "value_fail": [], "git_fail": [], "unregistered": [], "stale": [],
+               "orphan_docs": [], "git_checked": True, "inventory": {}}
+        monkeypatch.setattr(mod, "run", lambda root, check_git=True, r=res: r)
+        monkeypatch.setattr("sys.argv", ["check_numbers.py"])
+        assert mod.main() == code
+        assert capsys.readouterr().out.strip().splitlines()[-1] == f"exit code: {code}"
+
+
+def test_shell_scripts_fail_fast():
+    """D38: every tracked .sh sets -euo pipefail before its first command."""
+    scripts = sorted((ROOT / "scripts").rglob("*.sh"))
+    assert scripts
+    for f in scripts:
+        lines = [ln.strip() for ln in f.read_text(encoding="utf-8").splitlines()]
+        code = [ln for ln in lines if ln and not ln.startswith("#")]
+        assert code and code[0] == "set -euo pipefail", f.name
