@@ -142,3 +142,6 @@ reports/review_v2_report.md,1,reports/review_v2/transitions.csv,row=0;col=unclea
 reports/review_v2_report.md,6,reports/review_v2/transitions.csv,row=6;col=isolation,1
 reports/review_v2_report.md,3,reports/review_v2/summary.json,key=n_changed_matched,1
 reports/review_v2_report.md,23,reports/3.5c/run1/info.json,key=n_locked_files,1
+reports/shap_report.md,100,reports/shap/summary.json,key=n_background,1
+reports/shap_report.md,23,reports/shap/summary.json,key=isolation_wrong_pred_counts.isolation_wrong_pred_counts_s42.ambiguous,1
+reports/shap_report.md,24,reports/shap/summary.json,key=isolation_wrong_pred_counts.isolation_wrong_pred_counts_s43.ambiguous,1

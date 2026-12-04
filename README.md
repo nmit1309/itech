@@ -181,10 +181,10 @@ Mọi con số trong `paper/` và `reports/3d-2_report.md` nằm trong sổ `rep
 
 ### Mã nguồn
 - Repo: https://github.com/nmit1309/itech (riêng tư), nhánh `smartcoach-model`. Nhánh `main` của repo đó là notebook giai đoạn 1, không liên quan.
-- Bản kết quả mới nhất: tag `v1.1.1-results` (`63aec4f`). Các tag trước: `v1.0-results`, `v1.0.1-results`, `v1.1-results`.
+- Bản kết quả mới nhất: tag `v1.2-results` (SHAP M4, khám phá, `reports/shap_report.md`). Các tag trước: `v1.0-results`, `v1.0.1-results`, `v1.1-results`, `v1.1.1-results` (`63aec4f`).
 
 ```bash
-git clone --branch v1.1.1-results https://github.com/nmit1309/itech.git smartcoach-model
+git clone --branch v1.2-results https://github.com/nmit1309/itech.git smartcoach-model
 ```
 
 ### Môi trường
