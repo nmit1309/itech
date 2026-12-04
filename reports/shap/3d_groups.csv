@@ -1,0 +1,7 @@
+contrast,seed,group1,n1,group2,n2
+isolation,42,isolation đoán đúng,7,isolation đoán sai,33
+motion_vs_pnr,42,motion đoán thành pick_and_roll,19,motion đoán đúng,46
+isolation,43,isolation đoán đúng,6,isolation đoán sai,34
+motion_vs_pnr,43,motion đoán thành pick_and_roll,20,motion đoán đúng,43
+isolation,44,isolation đoán đúng,8,isolation đoán sai,32
+motion_vs_pnr,44,motion đoán thành pick_and_roll,22,motion đoán đúng,43

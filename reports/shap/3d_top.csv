@@ -1,0 +1,11 @@
+contrast,rank,feature,diff_mean,diff_min,diff_max,n_seeds
+isolation,1,nearest_player_speed_mean,0.6492,0.6259,0.6747,3
+isolation,2,ball_longitudinal_displacement,0.6007,0.5192,0.7334,3
+isolation,3,ball_speed_mean,0.5743,0.5461,0.5986,3
+isolation,4,offense_min_pair_distance_mean,0.4922,0.4036,0.5726,3
+isolation,5,nearest_player_switches,0.3969,0.3537,0.4189,3
+motion_vs_pnr,1,nearest_player_switches,0.6554,0.6378,0.6877,3
+motion_vs_pnr,2,offense_min_pair_distance_min,0.4788,0.4408,0.5196,3
+motion_vs_pnr,3,ball_longitudinal_displacement,0.2357,0.1944,0.3103,3
+motion_vs_pnr,4,nearest_defender_distance_mean,0.2312,0.223,0.2368,3
+motion_vs_pnr,5,ball_speed_std,0.2056,0.1913,0.2183,3

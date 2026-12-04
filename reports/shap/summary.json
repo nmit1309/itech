@@ -1,0 +1,57 @@
+{
+ "banner": "KHÁM PHÁ: SHAP của M4 (xgboost all21) — giải thích cách model bắt chước nhãn weak, không phải chiến thuật thật, không nhân quả",
+ "analyze_commit": "4d6a98e910a280a79c6e461ddc93436f8e8d5b0b",
+ "compute_commit": "2cdfbe865a2fc923643a56e97d71fe7d9911b1a1",
+ "created": "2026-12-04T15:21:56",
+ "shap_version": "0.51.0",
+ "run": "outputs/shap/run2",
+ "n_set_a": 1763,
+ "n_set_b": 217,
+ "n_features": 21,
+ "n_circular": 14,
+ "n_noncircular": 7,
+ "n_background": 100,
+ "n_stage2_rule_features": 11,
+ "stage2_exact_matches": [],
+ "stage2_uncertain_m4_features": [
+  "ball_longitudinal_displacement",
+  "ball_path_length",
+  "nearest_player_speed_mean",
+  "nearest_player_switches",
+  "offense_min_pair_distance_min"
+ ],
+ "n_stage2_uncertain_m4": 5,
+ "check_max_abs_diff_prob_set_b": 8.05686902893843e-06,
+ "weak_test_gap_m4_minus_m5": 0.1929,
+ "weak_test_m4_macro_f1": 0.4963,
+ "weak_test_m5_macro_f1": 0.3035,
+ "emain_gap_m4_minus_m5": 0.1262448357819198,
+ "seed_pair_spearman_min": {
+  "a": 0.9844,
+  "b": 0.9766
+ },
+ "isolation_wrong_pred_counts": {
+  "isolation_wrong_pred_counts_s42": {
+   "ambiguous": 23,
+   "pick_and_roll": 8,
+   "motion_offense": 2
+  },
+  "isolation_wrong_pred_counts_s43": {
+   "ambiguous": 24,
+   "pick_and_roll": 9,
+   "motion_offense": 1
+  },
+  "isolation_wrong_pred_counts_s44": {
+   "ambiguous": 21,
+   "pick_and_roll": 9,
+   "motion_offense": 2
+  }
+ },
+ "expected_value_s42": [
+  -0.2644005596675637,
+  -3.1796485163410164,
+  -1.4401700471086811,
+  -2.6722877228557174,
+  0.027148197945657218
+ ]
+}
