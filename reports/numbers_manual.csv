@@ -162,8 +162,6 @@ reports/3d-0_join4_report.md,504,reports/3d0/diag4/classes.csv,row=1;col=n,1
 reports/3d-0_join4_report.md,288,reports/3d0/diag4/classes.csv,row=2;col=n,1
 reports/3d-0_join4_report.md,356,reports/3d0/diag4/classes.csv,row=6;col=n,1
 reports/3d-0_join4_report.md,450,reports/3d0/diag4/classes.csv,row=9;col=n,1
-reports/3d-0_join4_report.md,"−1,43",reports/3d0/diag4/summary.json,key=offset.per_game_median_q.0.0,1
-reports/3d-0_join4_report.md,"−0,37",reports/3d0/diag4/summary.json,key=offset.per_game_median_q.1.0,1
 reports/3d-0_join4_report.md,123,reports/3d0/2c_v3/valid1/validation.json,key=validation.resolved,1
 reports/3d-0_join4_report.md,90%,reports/3d0/run4/summary.json,key=gate.g1_matched_ending.threshold,100
 reports/3d-0_join4_report.md,"11,37%",reports/3d0/run4/selection_tactic_share.csv,row=1;col=fast_break_pct,1
@@ -174,4 +172,9 @@ reports/3d-0_join4_report.md,211,reports/3d0/diag4/summary.json,key=ceiling.tail
 reports/3d-0_join4_report.md,704,reports/3d0/diag4/summary.json,key=ambiguous_proxy_shot_vs_pick_is_fga_or_shooting.True.True,1
 reports/3d-0_join4_report.md,29,reports/3d0/diag4/summary.json,key=ambiguous_proxy_shot_vs_pick_is_fga_or_shooting.True.False,1
 reports/3d-0_join4_report.md,"89,69%",reports/3d0/diag4/summary.json,key=ambiguous_picks_vs_eventid_answer.pick_earliest_closing.share,100
-reports/3d-0_join4_report.md,"−0,07",reports/3d0/diag4/summary.json,key=offset.per_period_median_q.1.0,1
+reports/3d-0_join4_report.md,"−1,43",reports/3d0/diag4/offset_per_game.csv,row=51;col=median,1
+reports/3d-0_join4_report.md,"−0,37",reports/3d0/diag4/offset_per_game.csv,row=12;col=median,1
+reports/3d-0_join4_report.md,"−1,815",reports/3d0/diag4/offset_per_period.csv,row=117;col=median,1
+reports/3d-0_join4_report.md,"−0,07",reports/3d0/diag4/offset_per_period.csv,row=16;col=median,1
+reports/3d-0_join4_report.md,"3,38%",reports/3d0/run4/per_game.csv,row=9;col=excluded_share,100
+reports/3d-0_join4_report.md,"28,73%",reports/3d0/run4/per_game.csv,row=17;col=excluded_share,100
