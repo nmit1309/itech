@@ -14,6 +14,7 @@ matplotlib>=3.8.0
 pytest>=7.0.0
 streamlit>=1.30.0
 plotly>=5.18.0
+shap>=0.51.0
 
 # Development tools (optional)
 # black>=23.0.0
