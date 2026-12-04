@@ -91,3 +91,9 @@ mit\github\itech` không có thư mục `*20261203*`. Run 2 đã khóa (`outputs
 | ID | Sai lệch | Quy tắc | Ảnh hưởng | Trạng thái |
 |---|---|---|---|---|
 | D35 | **Thay D30.** Ngày 03/12/2026, nhóm xác nhận A và B tự gán toàn bộ 36 pha; nhãn và ghi chú do người viết. Tên `sheet_AI_goi_y (1).csv` chỉ là tên còn sót lại. Dựng lại với `--source human` (`outputs/3.5b_v2/run2`, cây sạch `da64024`). File raw giữ nguyên tên và sha256. Các file của lần dựng `ai_suggested` được cất ở `data/annotations/superseded_v1.1_ai_suggested/`. **Nhãn gán chung một cột, nên không có độ đồng thuận A–B trên 36 pha này.** v2 vẫn chỉ là độ nhạy, không thay nhãn chính, vì 36 pha được chọn sau khi đã thấy chỗ bất nhất. Manifest có thêm dòng `provenance` giải thích tên file. | D30 | Không đổi số nào: `summary.csv`, `paired.csv` của run2 trùng byte với run1; `transitions.csv`, `notes_groups.csv` không đổi. Trong sổ, chỉ cột commit thay đổi | Nhóm đã xác nhận |
+
+## v1.2-results (SHAP M4, khám phá), 04/12/2026 (chờ duyệt)
+
+| ID | Sai lệch | Quy tắc | Ảnh hưởng | Trạng thái |
+|---|---|---|---|---|
+| D36 | **`shap_m4.py compute` (run1) chạy quá 10 phút và bị chuyển sang nền.** Claude ước lượng khoảng 4–5 phút từ phép đo 40 dòng train (0,08 s/dòng với 200 mẫu nền). Lệnh chạy ở ưu tiên thấp trong terminal từ cây sạch `971dffc`. Ở mức ưu tiên đó, tốc độ chậm hơn khoảng 2,5 lần và không đều: seed 42 mất khoảng 3 phút, seed 43 khoảng 33 phút. Sau mốc 600 s, công cụ tự chuyển lệnh sang nền. Claude dừng job ở khoảng 36 phút, khi seed 44 đang chạy dở. `outputs/shap/run1` (gitignore) chưa hoàn tất, không có `info.json`. Không file nào trong đó được mở hay dùng. Lệnh tính chính thức do người dùng chạy trong terminal riêng, vào thư mục mới. | Ngoại lệ 02/12 (job > 10 phút: đưa lệnh cho người chạy; không chạy nền); prompt SHAP mục 2 | Không có: SHAP không cần nhãn, kết quả tất định, run1 không dùng | Ghi để biết |
