@@ -18,7 +18,7 @@ Ghi từ Phase 3.5b (03/12/2026). Mỗi điểm kèm số đo và nguồn. Mọi
 7. **Cắt possession lỗi.** Thẻ `possession_cut_error` có ở 18/109 ghi chú (bộ gắn thẻ v2, cận dưới; v1: 14). Trong 33 unclear, 21 rơi vào phần không khớp pipeline (`reports/3.5b-B0/a6_coverage.md`).
 8. **Shot clock.** Gói `stage3_input` của nhóm đánh dấu các cột shot clock của Stage 1/2 là không đáng tin. Không model nào dùng các cột này, nhưng pipeline JSON cắt possession bằng shot clock thô. Vì vậy ranh giới possession, T và mọi đặc trưng phụ thuộc gián tiếp vào shot clock (`docs/followups.md` mục 7).
 9. **Lỗi ID cầu thủ** (nhiều hậu vệ cùng ID) và **gán sai người cầm bóng** xuất hiện trong ghi chú (`player_id_error` 4, `handler_misassign` 2).
-10. **Không có tỉ số, lỗi đội hay kết quả possession** trong dữ liệu hiện có (`reports/3.5b_report.md`, khảo sát 3d).
+10. **Không có tỉ số, lỗi đội hay kết quả possession** trong dữ liệu hiện có (`reports/3.5b_report.md`, khảo sát 3d). Đã thử nối với play-by-play NBA.com: **4 lần nối, tốt nhất G1 = 92,93%** (lần 4). Lần 4 không đạt kiểm tra lệch chọn (isolation −13,63 điểm %), nên phép nối đã đóng hẳn và không có kết quả possession nào được dùng (`reports/3d-0_join4_report.md`).
 
 ## Định nghĩa nhãn
 

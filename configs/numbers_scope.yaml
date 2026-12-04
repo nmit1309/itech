@@ -45,7 +45,13 @@ docs:
   paper/limitations_3d1.md:
     scope: strict
     sources: [reports/3d1/*.json, reports/3d1/*.csv, reports/3d0/2c_v2/*.json, reports/3d0/2c_v2/*.csv,
-              configs/3d_prereg.yaml, reports/3d0/2c_v3/valid1/*.json, reports/3d0/2c_v3/valid1/*.csv]
+              configs/3d_prereg.yaml, reports/3d0/2c_v3/valid1/*.json, reports/3d0/2c_v3/valid1/*.csv,
+              reports/3d0/run4/*.json, reports/3d0/run4/*.csv]
+  reports/3d-0_join4_report.md:
+    scope: strict
+    sources: [reports/3d0/run4/*.json, reports/3d0/run4/*.csv, reports/3d0/diag4/*.json, reports/3d0/diag4/*.csv,
+              configs/3d_prereg.yaml, reports/3d1/*.json, reports/3d0/2c_v2/*.json, reports/3d0/2c_v3/valid1/*.json,
+              reports/3d0/2c/*.json]
   paper/tables/table_human_eval.md:
     scope: strict
     sources: [reports/3.5b/metrics/metrics.csv, reports/3.5b/metrics/summary.csv, reports/3.5b/metrics/paired.csv,
@@ -88,6 +94,8 @@ scripts:
   reports/3d2/supplement: scripts/context_usage_3d2_supp.py
   reports/3d2: scripts/context_usage_3d2.py
   reports/3d1: scripts/crossfit_3d1.py
+  reports/3d0/run4: scripts/join_pbp_3d0_v4.py
+  reports/3d0/diag4: scripts/diag_join4_3d0.py
   reports/3d0/2c_v3: scripts/join_pbp_3d0_v3.py
   reports/3d0/2c_v2: scripts/join_pbp_3d0_v2.py
   reports/3d0/2c: scripts/join_pbp_3d0.py

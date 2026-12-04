@@ -4,6 +4,8 @@
 
 Trạng thái: **2a, 2b, 2c xong. Lần nối 1: CỔNG KHÔNG ĐẠT** (G1 38,9%, G3 2,78%; G2 60/60). **Lần nối 2 (Sửa đổi 2, khám phá): CỔNG VẪN KHÔNG ĐẠT** (G1 84,07% < 90%; G2 60/60 và G3 0,25% đạt). Dừng ở đây, không làm 3d-1. Không ghép chiến thuật với kết quả, không tính hiệu quả theo chiến thuật, không làm dashboard.
 
+**Cập nhật 04/12/2026: lần nối 4 (cuối cùng, D39) KHÔNG ĐẠT, phần nối play-by-play ĐÓNG HẲN.** G1 92,93%, G2 60/60, G3 0,46%, G4a 93,15%, G4b 87,88% đạt; kiểm tra lệch chọn không đạt (isolation −13,63 điểm %). 4 lần nối, tốt nhất G1 = 92,93%. Chi tiết, kể cả chẩn đoán bước 1: `reports/3d-0_join4_report.md` (mục cuối báo cáo này chỉ tóm tắt).
+
 ## 2a. Lưu eventId cho từng possession
 
 **Thay đổi** (`src/smartcoach/data/possession.py`, commit `46fb798`):
@@ -422,3 +424,11 @@ Không áp dụng tie-break, nên tập nối **không đổi so với lần n�
 ### Chờ bạn quyết
 1. Kiểm chứng không đạt, nên lần nối 3 không thay đổi gì. Theo kế hoạch ghi sẵn (`analysis_3d1_v14.if_g1_fails`): **không nối lần thứ tư**. Nếu đi tiếp thì IPW chỉ là một phép độ nhạy, và mọi kết quả gắn "tập con chọn lọc". Tuy nhiên kiểm tra lệch chọn của 3d-1 vẫn đang ở trạng thái DỪNG. Việc chạy mục 3 vẫn là quyết định của bạn.
 2. Trạng thái 3d trong CLAUDE.md đã đổi thành: tiếp tục có điều kiện (D14), lần nối 3 dừng ở kiểm chứng.
+
+## Lần nối 4 (Sửa đổi 4, prereg v1.5, 04/12/2026). KHÁM PHÁ. LẦN CUỐI, KHÔNG ĐẠT
+
+Báo cáo đầy đủ ở `reports/3d-0_join4_report.md` (số ở đó nằm trong sổ số liệu). Tóm tắt:
+- Chẩn đoán trước (`reports/3d0/diag4/`): 1926 run chưa nối của lần 2 = 894 mơ hồ (A0–A3) + 1032 `unmatched` (U0–U5). Lần 3 sai vì chọn chance **sau** (97/101).
+- Quy tắc (chỉ cho run chưa nối): (i) mơ hồ → chance có sự kiện kết thúc sớm nhất; (ii) `unmatched` → cửa sổ dời theo lệch đồng hồ của trận × hiệp, không mở rộng.
+- Kết quả: G1 11234/12089 = 92,93%, G2 60/60, G3 0,46%, G4a 93,15%, G4b 87,88%: đạt. **Lệch chọn: isolation −13,63 điểm % (giữ − loại), không đạt.**
+- Theo prereg: đóng hẳn phần nối play-by-play; không có lần 5; không chạy 3d-1.
