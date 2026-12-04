@@ -1,0 +1,116 @@
+{
+  "git": {
+    "commit": "5e8dba1267544bb7490c8dd145df0daebdd2ea82",
+    "dirty": false,
+    "state": "5e8dba1267544bb7490c8dd145df0daebdd2ea82"
+  },
+  "prereg": "configs/3d_prereg.yaml",
+  "prereg_version": 1.5,
+  "exploratory": true,
+  "join": "fourth and last (join_v4); no fifth join",
+  "run2_runs_joined_sha256": "0820c50aba22aed1d72b6d1f8ef563eb2b461aacbbe37d3843b626e73fd2c162",
+  "runs": 15040,
+  "usable": 12089,
+  "match_counts_usable": {
+    "ending": 11234,
+    "unmatched": 855
+  },
+  "match_counts_all": {
+    "ending": 13739,
+    "unmatched": 1301
+  },
+  "new_ending_usable_by_rule": {
+    "i_earliest_closing": 894,
+    "ii_recentred_v2_single_chance": 177
+  },
+  "new_ending_usable_by_run2_match": {
+    "ambiguous_match": 894,
+    "unmatched": 177
+  },
+  "run2_ending_rows_unchanged": 12134,
+  "efficiency_eligible": 11072,
+  "offense_unknown_usable": 162,
+  "offense_unknown_new": 0,
+  "g3_new_runs_only": {
+    "n": 26,
+    "of": 1071,
+    "value": 0.02427637721755369
+  },
+  "new_outcome": {
+    "FG2_miss": 438,
+    "FG2_made": 218,
+    "turnover": 162,
+    "FG3_miss": 159,
+    "FG3_made": 75,
+    "fouled": 15,
+    "jump_ball": 3,
+    "foul_other": 1
+  },
+  "new_end_clock_diff_q": {
+    "0.05": -3.09,
+    "0.25": -1.53,
+    "0.5": -0.79,
+    "0.75": -0.06,
+    "0.95": 1.0
+  },
+  "excluded_share_q": {
+    "0.0": 0.0338,
+    "0.25": 0.0529,
+    "0.5": 0.0754,
+    "0.75": 0.0971,
+    "1.0": 0.2873
+  },
+  "games_excluded_over_30pct": [],
+  "ending_share_games_ge_90pct": 50,
+  "c1_team_rows_exact": 120,
+  "gate": {
+    "g1_matched_ending": {
+      "value": 0.929274547108942,
+      "n": 11234,
+      "of": 12089,
+      "threshold": 0.9,
+      "pass": true
+    },
+    "g2_games_exact": {
+      "value": 60,
+      "of": 60,
+      "threshold": 57,
+      "pass": true
+    },
+    "g3_offense_mismatch": {
+      "value": 0.00460621387283237,
+      "n": 51,
+      "of": 11072,
+      "threshold": 0.02,
+      "pass": true
+    },
+    "selection_check": {
+      "gap_pp_kept_minus_dropped": {
+        "pick_and_roll": 5.709859768331427,
+        "isolation": -13.634391287420213,
+        "motion_offense": 8.942886038501541,
+        "fast_break": -1.0183545194127568
+      },
+      "threshold_pp": 5.0,
+      "n_kept": 11072,
+      "n_dropped": 1017,
+      "pass": false
+    },
+    "g4a_new_shot_runs_fga_or_shooting": {
+      "value": 0.9314775160599572,
+      "n": 870,
+      "of": 934,
+      "threshold": 0.9,
+      "pass": true
+    },
+    "g4b_new_runs_eventid_agreement": {
+      "value": 0.8787878787878788,
+      "n": 406,
+      "of": 462,
+      "threshold": 0.85,
+      "pass": true
+    },
+    "all_pass": false
+  },
+  "seconds": 27.9
+}

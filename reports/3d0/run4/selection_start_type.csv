@@ -1,0 +1,3 @@
+group,n,after_defensive_rebound_n,after_free_throw_n,after_made_basket_n,after_offensive_rebound_n,after_turnover_n,other_n,start_of_period_n,undefined_n,within_chance_dead_ball_n,after_defensive_rebound_pct,after_free_throw_pct,after_made_basket_pct,after_offensive_rebound_pct,after_turnover_pct,other_pct,start_of_period_pct,undefined_pct,within_chance_dead_ball_pct
+dropped,1017,31,13,95,5,16,0,2,855,0,3.048180924287119,1.27826941986234,9.341199606686333,0.4916420845624385,1.5732546705998034,0.0,0.19665683382497542,84.070796460177,0.0
+kept,11072,3599,976,3446,763,1385,13,164,0,726,32.50541907514451,8.815028901734104,31.123554913294797,6.891257225433526,12.509031791907514,0.11741329479768786,1.48121387283237,0.0,6.557080924855492

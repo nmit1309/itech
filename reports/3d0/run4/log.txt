@@ -1,0 +1,199 @@
+git: {'commit': '5e8dba1267544bb7490c8dd145df0daebdd2ea82', 'dirty': False, 'state': '5e8dba1267544bb7490c8dd145df0daebdd2ea82'}
+PBP hashes: 60/60 match, files == 60 manifest games
+0021500001: usable ending 195
+0021500002: usable ending 191
+0021500003: usable ending 212
+0021500005: usable ending 201
+0021500007: usable ending 150
+0021500010: usable ending 183
+0021500011: usable ending 193
+0021500012: usable ending 199
+0021500013: usable ending 209
+0021500015: usable ending 202
+0021500016: usable ending 195
+0021500017: usable ending 187
+0021500019: usable ending 220
+0021500024: usable ending 215
+0021500028: usable ending 136
+0021500039: usable ending 171
+0021500041: usable ending 180
+0021500042: usable ending 133
+0021500043: usable ending 199
+0021500044: usable ending 201
+0021500045: usable ending 182
+0021500047: usable ending 179
+0021500049: usable ending 188
+0021500051: usable ending 182
+0021500058: usable ending 177
+0021500071: usable ending 196
+0021500110: usable ending 186
+0021500118: usable ending 201
+0021500126: usable ending 199
+0021500192: usable ending 144
+0021500262: usable ending 169
+0021500263: usable ending 189
+0021500264: usable ending 188
+0021500265: usable ending 174
+0021500266: usable ending 178
+0021500267: usable ending 221
+0021500271: usable ending 174
+0021500272: usable ending 180
+0021500273: usable ending 194
+0021500281: usable ending 209
+0021500284: usable ending 210
+0021500294: usable ending 184
+0021500364: usable ending 175
+0021500434: usable ending 181
+0021500474: usable ending 193
+0021500490: usable ending 206
+0021500491: usable ending 178
+0021500492: usable ending 190
+0021500493: usable ending 180
+0021500494: usable ending 169
+0021500495: usable ending 208
+0021500496: usable ending 214
+0021500497: usable ending 200
+0021500498: usable ending 173
+0021500499: usable ending 159
+0021500502: usable ending 149
+0021500504: usable ending 198
+0021500515: usable ending 193
+0021500544: usable ending 192
+0021500591: usable ending 200
+     group      n  pick_and_roll_n  isolation_n  motion_offense_n  fast_break_n  pick_and_roll_pct  isolation_pct  motion_offense_pct  fast_break_pct
+0  dropped   1017              382          260               249           126          37.561455      25.565388           24.483776       12.389381
+1     kept  11072             4791         1321              3701          1259          43.271315      11.930997           33.426662       11.371026
+{
+  "gap_pp_kept_minus_dropped": {
+    "pick_and_roll": 5.709859768331427,
+    "isolation": -13.634391287420213,
+    "motion_offense": 8.942886038501541,
+    "fast_break": -1.0183545194127568
+  },
+  "threshold_pp": 5.0,
+  "material": {
+    "pick_and_roll": true,
+    "isolation": true,
+    "motion_offense": true,
+    "fast_break": false
+  },
+  "stop_section3": true,
+  "n_kept": 11072,
+  "n_dropped": 1017
+}
+{
+  "git": {
+    "commit": "5e8dba1267544bb7490c8dd145df0daebdd2ea82",
+    "dirty": false,
+    "state": "5e8dba1267544bb7490c8dd145df0daebdd2ea82"
+  },
+  "prereg": "configs/3d_prereg.yaml",
+  "prereg_version": 1.5,
+  "exploratory": true,
+  "join": "fourth and last (join_v4); no fifth join",
+  "run2_runs_joined_sha256": "0820c50aba22aed1d72b6d1f8ef563eb2b461aacbbe37d3843b626e73fd2c162",
+  "runs": 15040,
+  "usable": 12089,
+  "match_counts_usable": {
+    "ending": 11234,
+    "unmatched": 855
+  },
+  "match_counts_all": {
+    "ending": 13739,
+    "unmatched": 1301
+  },
+  "new_ending_usable_by_rule": {
+    "i_earliest_closing": 894,
+    "ii_recentred_v2_single_chance": 177
+  },
+  "new_ending_usable_by_run2_match": {
+    "ambiguous_match": 894,
+    "unmatched": 177
+  },
+  "run2_ending_rows_unchanged": 12134,
+  "efficiency_eligible": 11072,
+  "offense_unknown_usable": 162,
+  "offense_unknown_new": 0,
+  "g3_new_runs_only": {
+    "n": 26,
+    "of": 1071,
+    "value": 0.02427637721755369
+  },
+  "new_outcome": {
+    "FG2_miss": 438,
+    "FG2_made": 218,
+    "turnover": 162,
+    "FG3_miss": 159,
+    "FG3_made": 75,
+    "fouled": 15,
+    "jump_ball": 3,
+    "foul_other": 1
+  },
+  "new_end_clock_diff_q": {
+    "0.05": -3.09,
+    "0.25": -1.53,
+    "0.5": -0.79,
+    "0.75": -0.06,
+    "0.95": 1.0
+  },
+  "excluded_share_q": {
+    "0.0": 0.0338,
+    "0.25": 0.0529,
+    "0.5": 0.0754,
+    "0.75": 0.0971,
+    "1.0": 0.2873
+  },
+  "games_excluded_over_30pct": [],
+  "ending_share_games_ge_90pct": 50,
+  "c1_team_rows_exact": 120,
+  "gate": {
+    "g1_matched_ending": {
+      "value": 0.929274547108942,
+      "n": 11234,
+      "of": 12089,
+      "threshold": 0.9,
+      "pass": true
+    },
+    "g2_games_exact": {
+      "value": 60,
+      "of": 60,
+      "threshold": 57,
+      "pass": true
+    },
+    "g3_offense_mismatch": {
+      "value": 0.00460621387283237,
+      "n": 51,
+      "of": 11072,
+      "threshold": 0.02,
+      "pass": true
+    },
+    "selection_check": {
+      "gap_pp_kept_minus_dropped": {
+        "pick_and_roll": 5.709859768331427,
+        "isolation": -13.634391287420213,
+        "motion_offense": 8.942886038501541,
+        "fast_break": -1.0183545194127568
+      },
+      "threshold_pp": 5.0,
+      "n_kept": 11072,
+      "n_dropped": 1017,
+      "pass": false
+    },
+    "g4a_new_shot_runs_fga_or_shooting": {
+      "value": 0.9314775160599572,
+      "n": 870,
+      "of": 934,
+      "threshold": 0.9,
+      "pass": true
+    },
+    "g4b_new_runs_eventid_agreement": {
+      "value": 0.8787878787878788,
+      "n": 406,
+      "of": 462,
+      "threshold": 0.85,
+      "pass": true
+    },
+    "all_pass": false
+  },
+  "seconds": 27.9
+}
