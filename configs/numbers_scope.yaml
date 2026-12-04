@@ -42,6 +42,12 @@ docs:
     scope: strict
     sources: [reports/3d1/*.json, reports/3d1/*.csv, reports/3d0/2c_v2/*.json, reports/3d0/2c_v2/*.csv,
               configs/3d_prereg.yaml, reports/3d0/2c_v3/valid1/*.json, reports/3d0/2c_v3/valid1/*.csv]
+  paper/tables/table_3d0_join4_selection.md:
+    scope: strict
+    sources: [reports/3d0/run4/*.json, reports/3d0/run4/*.csv, configs/3d_prereg.yaml, reports/derived_numbers.json]
+  paper/tables/table_controls_constants.md:
+    scope: strict
+    sources: [reports/3.5b-B0/controls.json, configs/possession.yaml]
   paper/limitations_3d1.md:
     scope: strict
     sources: [reports/3d1/*.json, reports/3d1/*.csv, reports/3d0/2c_v2/*.json, reports/3d0/2c_v2/*.csv,
@@ -106,6 +112,7 @@ scripts:
   reports/review_v2/metrics: "scripts/eval_review_v2.py (copied by scripts/review_v2_report.py)"
   reports/review_v2: scripts/review_v2_report.py
   reports/3.5b-B0/a6_coverage.md: scripts/a6_tag_coverage.py
+  reports/3.5b-B0/controls.json: scripts/export_b0_controls.py
   reports/numbers_registry.csv: scripts/build_numbers_registry.py
   reports/check_numbers_result.json: "scripts/check_numbers.py --json"
   reports/blind_pack: "scripts/kappa_blind.py overlap"
