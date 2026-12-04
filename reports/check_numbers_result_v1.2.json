@@ -1,5 +1,5 @@
 {
-  "ok": false,
+  "ok": true,
   "registry_rows": 1557,
   "ignore_rows": 60,
   "strict_docs": [
@@ -18,10 +18,7 @@
   "strict_tokens": 3009,
   "strict_distinct": 1617,
   "value_fail": [],
-  "git_fail": [
-    "3d-2_report-0135 CLAUDE.md changed after f0f2863",
-    "freeze_report-1228 CLAUDE.md changed after f0f2863"
-  ],
+  "git_fail": [],
   "git_checked": true,
   "unregistered": [],
   "stale": [],
