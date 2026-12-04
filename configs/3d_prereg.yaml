@@ -5,11 +5,12 @@
 # No hand label is read anywhere in 3d-0. The 60 blind-pack possessions are not touched (no label, no
 # selection: every pipeline run of the 60 games is joined the same way).
 
-version: 1.4   # 1.1 = amendment 1 (join.run_points), committed before any join result
+version: 1.5   # 1.1 = amendment 1 (join.run_points), committed before any join result
                # 1.2 = amendment 2 (join_v2 below), committed AFTER join_run1 failed the gate: second join, exploratory
                # 1.3 = analysis_3d1 (3d-1 plan), committed before any PPP or tactic_oof; exploratory
                # 1.4 = join_v3 tie-break (amendment 3), THIRD join, after the 3d-1 stop rule fired (D14); exploratory
-date: 2026-12-03
+               # 1.5 = join_v4 (amendment 4), FOURTH AND LAST join, after the join-4 diagnosis (D39); exploratory
+date: 2026-12-04
 
 data:
   pbp_dir: data/external/pbp/sealneaward_5c9ee6e     # gitignored; source pinned at commit 5c9ee6e
@@ -451,3 +452,88 @@ analysis_3d1_v14:   # written now; runs only after the reviewer approves, and on
     No fourth join. IPW as a sensitivity: model of kept vs dropped on fields present for every usable run (game_id,
     quarter, duration_s, T, control_confidence, forced tactic, forced confidence; logistic, no tuning), weights 1/p
     truncated to [0.2, 5], AUC reported; every result labelled "tập con chọn lọc" (selected subset).
+
+
+# ======================================================================================================================
+# AMENDMENT 4 (v1.5), 2026-12-04. FOURTH AND LAST JOIN. EXPLORATORY. D39.
+# THIS IS THE LAST JOIN. THERE IS NO FIFTH JOIN, WHATEVER THE RESULT.
+# analysis_3d1_v14.if_g1_fails above says "No fourth join"; this join is a deviation (D39), allowed by the reviewer
+# because the join-4 diagnosis showed systematic errors explained by a mechanism. Every join (1 to 4) is reported,
+# including this one if it fails.
+# Written AFTER the step-1 diagnosis (scripts/diag_join4_3d0.py, commit d7a1a35, run outputs/3d0/diag4_run1, tables
+# reports/3d0/diag4/) and BEFORE any join-4 code was run. Seen while designing: PBP, clocks, eventId, the join_run2
+# tables, the join-3 validation table, and the diagnosis numbers (classes A0-A3 / U0-U5, offsets, ceilings, and on
+# the ambiguous runs: earliest closing event = FGA or shooting foul 704/733 = 96.0% of tracking-shot runs, agreement
+# with the eventId answer 400/446 = 89.69%). NOT seen: PPP, points by tactic, hand labels, any 3d-2 result.
+# Gate thresholds unchanged (g1 >= 0.90, g2 >= 57/60, g3 <= 0.02, selection check of analysis_3d1). Scope approved by
+# the reviewer: rules (i) and (ii) only.
+# ======================================================================================================================
+join_v4:
+  label: "exploratory, fourth and last join (D39); no fifth join"
+  source_join: outputs/3d0/join_run2/runs_joined.csv   # sha256 0820c50a... (reports/3d0/2c_v2/output_sha256.txt), checked
+  scope: >-
+    Only runs with match != ending in join_run2 (all 15040 runs; gates on the 12089 usable). join_run2 ending rows are
+    copied unchanged (the script stops if any ending field differs). The chance builder is unchanged (the script stops
+    if a game's chance table differs from join_run2 chances.csv).
+  rule_i_ambiguous: >-
+    For a run with match == ambiguous_match: candidates = the join_v2 set (same period, candidate type, no technical
+    FT, pbp_clock - game_clock_end in [-2.8, 1.4], row inside a chance); recomputed, must equal join_run2
+    n_candidates / n_candidate_chances. A closing candidate is one whose EVENTNUM equals end_eventnum of its chance
+    (the event that closes that chance, chances.csv). e = the closing candidate EARLIEST IN TIME: largest PBP clock,
+    then smallest file row. Resolved chance = chance(e); ending event = e (outcome = run_outcome(e)); match = ending.
+    No closing candidate -> stays ambiguous_match. Same rule for a single candidate chance whose actor teams disagree
+    (A0). Offense = offense_from_actor(e); if unknown, the known actor teams of the other candidates of chance(e)
+    (join_v2 order): exactly one team -> it; none or two -> unknown (offense_unknown, excluded as in join_v2).
+  rule_i_reason: >-
+    Diagnosis classes A1 (504: one candidate chance closes in the window, the others only open: made FG then timeout /
+    foul of the next chance; 377/504 near a timeout or substitution), A2 (288: two closing events of the same team,
+    offensive-rebound sequence), A3 (99: two closing events of different teams), A0 (3). Mechanism: a pipeline run is
+    cut at a shot-clock reset / dead ball, so the FIRST event that closes a chance ends the run; later candidates
+    belong to the following chance. Join 3 erred the other way: 97/101 wrong picks were a LATER chance.
+  rule_ii_unmatched: >-
+    For a run with match == unmatched: shift s = m(game, period) - (-0.7375), m = median end_clock_diff of the
+    join_run2 usable ending runs of that game and period (game median if the period has none), -0.7375 = join_v2
+    centre. Window [-2.8 + s, 1.4 + s] (same width, NOT widened). Candidates as join_v2 in that window. Exactly one
+    candidate chance -> join_v2 match logic (first by priority, |pbp_clock - game_clock_end|, row; a team conflict
+    inside that chance -> rule i). Zero or two+ candidate chances -> stays unmatched (no tie-break). Applied only to
+    runs join_run2 did not match.
+  rule_ii_reason: >-
+    Diagnosis class U1 (177 usable unmatched runs with exactly one chance in the re-centred window): per game x period
+    medians of the clock offset range from -1.82 to -0.07 s (join_v2 used one centre for all games); games with a wider
+    offset spread have more unmatched runs (Spearman 0.71). The shift comes from the locked join_run2 table; there is
+    no parameter to tune.
+  not_included: >-
+    U2 fallback (window widened by 1.2 s on each side for runs with no candidate): NOT used. The 1.2 s was chosen after
+    looking at the clock-diff histogram, and about 40% of those matches are expected to be unrelated events (211
+    background hits expected among 533 U1+U2 runs). U2 (356), U3 (31), U4 (17), U5 (450) and U0 (1) are recorded as
+    a limitation of the data: the run ends at a stoppage that PBP does not record, or the PBP event is outside the
+    window.
+  known_before_run: >-
+    Upper bound if every rule resolves every run it targets: 10163 + 894 + 177 = 11234 usable ending = 92.93%.
+  derived: >-
+    Outcome, chance fields, score margin, defense fouls / bonus as join_v2 (from the resolved chance, offense = the
+    join_v4 offense). Run points (join_v2.run_points), first_run_of_chance and start_type recomputed for each whole
+    game after the new matches. efficiency_eligible as join_v2.
+  gates:   # ALL must pass. Thresholds of G1-G3 and of the selection check are the old ones, unchanged.
+    g1: usable runs with match == ending / 12089 >= 0.90 (gate.g1_matched_ending_min)
+    g2: games (of 60) with both teams' derived points == final score >= 57 (unchanged chance builder)
+    g3: checks_v2.g3 on the new efficiency_eligible set <= 0.02 (also reported on the newly joined runs alone, no gate)
+    selection_check: >-
+      analysis_3d1.selection_check unchanged: forced tactic of outputs/3d/tactic_oof.parquet (sha256 8ad0243f...,
+      checked), kept = new efficiency_eligible, dropped = the rest of the 12089; |gap| of isolation or fast_break
+      > 5.0 pp -> FAIL.
+    new_runs: usable runs with match != ending in join_run2 and match == ending in join_v4
+    g4a_min: 0.90   # new runs whose tracking proxy shows a shot (shot_target_direction not empty): share whose ending event is an FGA (type 1 / 2) or a shooting foul / FT trip (run_outcome == fouled)
+    g4b_min: 0.85   # new runs with an eventId answer (v1_ending_chance not null): share with chance == v1_ending_chance
+    g4_note: >-
+      G4a and G4b were set AFTER the diagnosis numbers were seen (96.0% and 89.69% on the ambiguous runs). They are
+      lower-bound stops only, NOT confirmatory evidence. The eventId answer is itself biased towards the earlier chance
+      (v1.1 window [-1, 3]).
+    dropped_check: >-
+      "Share of join_run2 ending runs that keep the same ending event" is not computed: it is 100% by construction
+      (those rows are copied).
+  on_pass: stop and report; 3d-1 is NOT run (the reviewer decides).
+  on_fail: >-
+    Any gate failing -> the PBP join is closed for good. Limitations: "4 lần nối, tốt nhất G1 = x%" (x = best G1 of
+    the four joins).
+  last_join: "This is the last join. There is no fifth join, whatever the result."
