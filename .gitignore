@@ -61,3 +61,6 @@ repro/
 
 # NOT ignorable (tracked, source of 17 registry rows): reports/3.5b-0/tables.md has per-possession labels/notes and
 # must not be made public before the blind-pack kappa (README "Không công khai"; export-ignore in .gitattributes).
+
+# SHAP (khám phá, configs/shap_plan.yaml): raw SHAP values only here; aggregates copied to reports/shap/
+outputs/shap/

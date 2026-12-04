@@ -1,0 +1,86 @@
+# SHAP plan for M4 (xgboost all21, C5, 5 outputs) — KHÁM PHÁ. Written and committed BEFORE any SHAP value exists.
+# Script: scripts/shap_m4.py (compute -> analyze). No retraining, no hyperparameter change, no feature selection
+# from these results; anything worth doing goes to docs/followups.md.
+# SHAP explains how M4 imitates the 3.4c weak labels; it is not an explanation of real tactics and not causal.
+
+banner: "KHÁM PHÁ: SHAP của M4 (xgboost all21) — giải thích cách model bắt chước nhãn weak, không phải chiến thuật thật, không nhân quả"
+
+model:
+  name: M4_xgboost_all21
+  run_dir: "runs/weak_baselines_35b_B0/runs/C5_xgboost_all21_s{seed}"   # locked at 3.5b (commit c26daed)
+  file: model.pkl                                                          # sha256 must match the hash file below
+  checkpoint_hashes: reports/3.5b-B0/checkpoint_sha256.json
+  seeds: [42, 43, 44]
+  classes: [pick_and_roll, isolation, motion_offense, fast_break, ambiguous]   # from run_info.json; checked
+  tactic_classes: [pick_and_roll, isolation, motion_offense, fast_break]
+
+explainer:
+  kind: shap.TreeExplainer on the saved booster (best iteration, as saved)
+  feature_perturbation: interventional        # primary
+  model_output: raw                           # per-class log-odds margin (softmax input)
+  background:
+    source: "train split, keep mask (602 annotated ids excluded); features only, no label"
+    n: 100
+    seed: 20261204                            # same background rows for the 3 seeds
+  sensitivity: tree_path_dependent            # no background; only Spearman of the global ranking vs primary
+  checks:
+    - "additivity: expected_value + sum(SHAP) = booster margin (shap check_additivity)"
+    - "set (b): softmax(expected_value + sum SHAP) equals the locked prob_* columns of outputs/3.5b/preds/M4_* (max abs diff <= 1e-5); no predict call"
+    - "set (a): argmax counts equal the column sums of the saved confusion_matrix in test_metrics.json (no label read)"
+
+datasets:
+  a_weak_test:
+    description: "C5 weak test split of the B0 runs (same set as the weak-label gap 0,193 in reports/3.5b_report.md), split == test & keep"
+    n_expected: 1763
+    labels_read: none
+  b_emain:
+    description: "E-main, 217 possessions; ids from column in_E-main of outputs/3.5b/private/joined_predictions_labels.parquet (only pipe_id, in_E-main read at compute)"
+    n_expected: 217
+    labels_read: none at compute; hand labels only in 3d, from the locked join
+
+raw_output: "outputs/shap/<run>/shap_<set>_s<seed>.parquet (gitignored): one row per possession x class, 21 SHAP columns + expected_value"
+
+analyses:
+  global_importance:   # 3a
+    per_feature: "mean over possessions of sum over the 5 class outputs of |SHAP|; per seed, then mean and min-max over seeds"
+    rank_stability: "Spearman of the 21-feature ranking between seed pairs (42-43, 42-44, 43-44)"
+    gain: "booster.get_score(importance_type='gain') (and total_gain), share of total; Spearman with mean |SHAP| per seed"
+    sets: [a_weak_test, b_emain]
+  per_class:           # 3b
+    top_k: 5
+    score: "mean |SHAP| of the class output, mean over seeds, set a"
+    direction: "Spearman(feature value, SHAP of the class), pooled per seed then averaged; > 0 = higher value raises the class log-odds"
+    reference: docs/tactics_reference.md and docs/label_definitions.md (judged in text, not tuned)
+  circularity:         # 3c
+    groups:
+      circular14: "configs/weak_baseline.yaml circular14"
+      noncircular7: "all21 minus circular14"
+      stage2_exact: "exact name matches with handoff_manifest.json rule_features_used_by_suggestion_rule (3.5c: none)"
+      stage2_uncertain_pairs: "M4 side of the 9 uncertain pairs of scripts/analysis_35c.py UNCERTAIN_PAIRS (5 features)"
+    share: "sum |SHAP| of the group / sum |SHAP| of all 21, over possessions and the 5 outputs; per seed, mean and min-max; sets a and b"
+    reference_share: "group size / 21 (equal split), printed next to each share"
+    reading: "neutral; a large share on rule inputs is a third piece of evidence for circularity next to the gaps 0,193 and 0,126"
+  errors:              # 3d, locked predictions only (no predict call), E-main
+    preds: "outputs/3.5b/preds/M4_xgboost_all21_s{seed}.parquet, sha256 checked against preds_manifest.json"
+    labels: "final_label of outputs/3.5b/private/joined_predictions_labels.parquet"
+    contrasts:
+      isolation: "hand label isolation: predicted isolation vs not; profile = mean SHAP of the isolation output"
+      motion_vs_pnr: "hand label motion_offense: predicted pick_and_roll vs predicted motion_offense; profile = mean of SHAP(pick_and_roll) - SHAP(motion_offense)"
+    grouping: "per seed with that seed's locked prediction; differences averaged over seeds; n per seed reported"
+    report: "top 5 features by |difference|, with n; no formal test"
+    log: "one line in reports/test_reads_log.md: phân tích từ dự đoán đã khóa, không gọi predict"
+  figures:             # 3e, paper/figures/shap_*.png, footer = source file + commit + KHÁM PHÁ
+    importance_bar: "mean |SHAP| per feature, mean over seeds with min-max, set a, circular14 marked"
+    beeswarm: "one panel per tactic class (4), seed 42, set a, features ordered by global importance"
+    dependence: "top 3 global features (set a, mean over seeds), SHAP of the 4 tactic outputs vs value, seed 42"
+    waterfall:
+      seed: 42
+      output: predicted class of that seed (log-odds)
+      possessions:   # chosen here from outputs/3.5b/metrics/error_analysis.md, seeds agree 3/3
+        correct: 0021500498_0169   # 03, isolation, đúng
+        wrong: 0021500493_0200     # 06, motion_offense, sai (fast_break 3/3)
+
+reports:
+  committed_tables: reports/shap/ (aggregates only; no per-possession hand label)
+  report: reports/shap_report.md (strict scope in configs/numbers_scope.yaml)
+  tag: v1.2-results
