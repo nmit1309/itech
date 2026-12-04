@@ -178,3 +178,11 @@ reports/3d-0_join4_report.md,"−1,815",reports/3d0/diag4/offset_per_period.csv,
 reports/3d-0_join4_report.md,"−0,07",reports/3d0/diag4/offset_per_period.csv,row=16;col=median,1
 reports/3d-0_join4_report.md,"3,38%",reports/3d0/run4/per_game.csv,row=9;col=excluded_share,100
 reports/3d-0_join4_report.md,"28,73%",reports/3d0/run4/per_game.csv,row=17;col=excluded_share,100
+paper/tables/table_3d0_join4_selection.md,5,reports/3d0/run4/selection_check.json,key=threshold_pp,1
+paper/tables/table_3d0_join4_selection.md,59,reports/3d0/run4/selection_numeric.csv,row=29;col=kept,1
+paper/tables/table_3d0_join4_selection.md,47,reports/3d0/run4/selection_numeric.csv,row=29;col=dropped,1
+paper/tables/table_controls_constants.md,"0,1997",reports/3.5b-B0/controls.json,key=modes.C5.chance.chance,1
+paper/tables/table_controls_constants.md,"0,2016",reports/3.5b-B0/controls.json,key=modes.C5.shuffled_label_control.mean,1
+paper/tables/table_controls_constants.md,"0,0031",reports/3.5b-B0/controls.json,key=modes.C5.shuffled_label_control.sd_ddof1,1
+paper/tables/table_controls_constants.md,5,configs/possession.yaml,key=possession.target_fps,1
+paper/tables/table_controls_constants.md,150,configs/possession.yaml,key=possession.max_T,1

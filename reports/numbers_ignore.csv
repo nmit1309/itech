@@ -63,3 +63,7 @@ reports/3d-0_join4_report.md,1,"cấu trúc: số mục, lần nối, Sửa đ�
 reports/3d-0_join4_report.md,2,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
 reports/3d-0_join4_report.md,3,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
 reports/3d-0_join4_report.md,4,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
+paper/tables/table_3d0_join4_selection.md,1,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
+paper/tables/table_3d0_join4_selection.md,3,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
+paper/tables/table_3d0_join4_selection.md,4,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
+paper/tables/table_controls_constants.md,3,"hằng số thiết kế đặt trước (số seed, số lớp, số fold, biên ô bối cảnh, ngưỡng) trong prereg/config dạng chuỗi"
