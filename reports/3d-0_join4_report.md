@@ -38,7 +38,7 @@ Trong lúc thiết kế, tôi chỉ nhìn PBP, đồng hồ, eventId, các bản
 - **Lệch đồng hồ:** trung vị theo trận từ −1,43 đến −0,37 s; theo trận × hiệp từ −1,815 đến −0,07 s. Trận có IQR lớn có nhiều `unmatched` hơn (Spearman 0,714).
 - **Sát timeout hoặc thay người:** 618 run (cờ chồng lấn), phần lớn ở A1 (377/504). Sát ranh giới hiệp: 21 run.
 - **Sự kiện thiếu trong PBP:** G2 đạt 60/60, nên mọi sự kiện ghi điểm đều có; sự kiện thiếu chỉ có thể là sự kiện không ghi điểm (U3, U4, U5).
-- **Lần 3 sai ở đâu:** 22/123 run được giải là đúng. Trong 101 run sai, 97 chọn chance **sau** đáp án, ở cả A1, A2 và A3.
+- **Lần 3 sai ở đâu:** 22/123 run được giải là đúng. Trong các run sai, 97 run chọn chance **sau** đáp án (số ít còn lại chọn chance trước), ở cả A1, A2 và A3.
 
 ## Quy tắc lần 4 (chi tiết ở `configs/3d_prereg.yaml`, mục `join_v4`)
 
@@ -46,7 +46,7 @@ Chỉ áp cho run chưa nối ở lần 2. Run đã nối ở lần 2 được c
 
 1. **Run mơ hồ (A0–A3):** lấy chance có sự kiện kết thúc chance **sớm nhất** theo thời gian. Cơ chế: run bị cắt ở lúc reset shot clock, nên sự kiện kết thúc đầu tiên là điểm cuối của run; các ứng viên sau thuộc chance kế tiếp.
 2. **Run `unmatched` (U1):** dời cửa sổ về trung vị lệch đồng hồ của trận × hiệp (lấy từ bảng lần 2 đã khóa), giữ nguyên độ rộng. Đúng một chance thì nối theo quy tắc lần 2; không có hoặc từ hai chance trở lên thì giữ `unmatched`.
-3. **Không dùng** cửa sổ dự phòng ±1,2 s (U2): tham số chọn sau khi xem histogram, và khoảng 40% dự kiến nối nhầm.
+3. **Không dùng** cửa sổ dự phòng ±1,2 s (U2): tham số chọn sau khi xem histogram, và dự kiến khoảng 211 lần nối là sự kiện không liên quan (ước lượng từ mật độ sự kiện nền).
 
 ## Kết quả nối (12089 run dùng được)
 
@@ -60,8 +60,8 @@ Chỉ áp cho run chưa nối ở lần 2. Run đã nối ở lần 2 được c
 | trong đó `ending` nhưng không biết đội | 162 (mới nối: 0) |
 | **Dùng được cho phân tích hiệu quả** | **11072** |
 
-- Kết quả của 1071 run mới nối: FG2 trượt 438, FG2 trúng 218, mất bóng 162, FG3 trượt 159, FG3 trúng 75, khác 19.
-- Tỉ lệ loại theo trận: thấp nhất 3,38%, trung vị 7,54%, cao nhất 28,73%; không trận nào trên 30%. 50/60 trận có tỉ lệ nối ≥ 90%.
+- Kết quả của 1071 run mới nối: FG2 trượt 438, FG2 trúng 218, mất bóng 162, FG3 trượt 159, FG3 trúng 75; phần còn lại là lỗi khi ném, nhảy tranh bóng và lỗi khác.
+- Tỉ lệ loại theo trận: thấp nhất 3,38%, trung vị 7,54%, cao nhất 28,73%. 50/60 trận có tỉ lệ nối ≥ 90%.
 
 ## Cổng chất lượng
 
@@ -76,7 +76,7 @@ Chỉ áp cho run chưa nối ở lần 2. Run đã nối ở lần 2 được c
 
 **Cổng không đạt. Đóng hẳn phần nối play-by-play.**
 
-G4a và G4b được đặt **sau** khi đã thấy số chẩn đoán (96,0% và 89,69%), nên chỉ là cổng chặn dưới, không phải bằng chứng xác nhận. Đáp án eventId cũng nghiêng về chance sớm hơn.
+G4a và G4b được đặt **sau** khi đã thấy số chẩn đoán trên nhóm mơ hồ (G4a: 704 run khớp, 29 không khớp; G4b: 89,69%), nên chỉ là cổng chặn dưới, không phải bằng chứng xác nhận. Đáp án eventId cũng nghiêng về chance sớm hơn.
 
 ### Lệch chọn
 
@@ -96,7 +96,7 @@ Nhóm giữ có 11072 run, nhóm loại 1017 (855 `unmatched`, 162 không biết
 ### Ghi thêm (không có cổng)
 
 - G3 chỉ trên 1071 run mới nối: 26/1071 = 2,43%, cao hơn mức chung 0,46%. Các run mới nối có lỗi suy đội nhiều hơn các run nối được ngay từ lần 2.
-- Phép kiểm "run 2 giữ cùng sự kiện kết thúc" không tính, vì luôn đạt 100% theo cấu trúc.
+- Phép kiểm "run 2 giữ cùng sự kiện kết thúc" không tính, vì luôn đạt theo cấu trúc (các dòng này được chép nguyên).
 
 ## Hạn chế
 
