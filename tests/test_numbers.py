@@ -126,3 +126,81 @@ def test_shell_scripts_fail_fast():
         lines = [ln.strip() for ln in f.read_text(encoding="utf-8").splitlines()]
         code = [ln for ln in lines if ln and not ln.startswith("#")]
         assert code and code[0] == "set -euo pipefail", f.name
+
+
+# ---------------------------------------------------------------- D40: float-like keys and context of auto matches
+def _builder_mod():
+    spec = importlib.util.spec_from_file_location("build_numbers_registry", ROOT / "scripts" / "build_numbers_registry.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_float_like_keys_round_trip(tmp_path):
+    """D40: a pandas quantile dict {"0.0": ..} gave key=q.0.0, which resolve split into q / 0 / 0 (value_fail)."""
+    src = tmp_path / "s.json"
+    src.write_text(json.dumps({"q": {"0.0": -1.43, "0.5": 0.0754, "1.0": -0.37}, "a": {"n": 5}, "l": [7, 8]}),
+                   encoding="utf-8")
+    locs = dict(nb.source_values(src))
+    assert locs["key=q.[0.0]"] == -1.43 and locs["key=q.[1.0]"] == -0.37
+    assert locs["key=a.n"] == 5 and locs["key=l.1"] == 8          # plain keys and list indices unchanged
+    for loc, v in locs.items():
+        assert nb.resolve(src, loc) == v
+    assert nb.split_key("q.[0.5]") == ["q", "0.5"] and nb.split_key("a.n") == ["a", "n"]
+    assert nb.row_key("key=q.[0.5]") == "key=q" and nb.row_key("key=a.n") == "key=a" and nb.row_key("key=a") == "key="
+    row = {"source_file": "s.json", "locator": "key=q.[0.5]", "value": "7.54", "decimals": "2", "scale": "100"}
+    assert nb.check_row(tmp_path, row) is None
+    with pytest.raises(KeyError):
+        nb.resolve(src, "key=q.[0.25]")
+
+
+def _line(text):
+    toks = nb.extract_tokens(text)
+    return toks
+
+
+def test_auto_match_skips_record_tables(tmp_path):
+    """D40: per-run tables gave coincidental matches (an event number 123, a chance id, a clock diff of one run)."""
+    b = _builder_mod()
+    (tmp_path / "runs.csv").write_text("possession_id,chance,end_clock_diff\nx_1,123,-7.29\nx_2,40,0.5\n", encoding="utf-8")
+    (tmp_path / "s.json").write_text(json.dumps({"n_resolved": 123}), encoding="utf-8")
+    assert nb.is_record_table(tmp_path / "runs.csv") and not nb.is_record_table(tmp_path / "s.json")
+    idx = b.build_index(["runs.csv"], {}, root=tmp_path)
+    assert idx == {}
+    out, left = b.match_line(_line("giải được 123 run, lệch −7,29"), idx, False)
+    assert out == {} and [t.printed for t in left] == ["123", "−7,29"]
+    idx = b.build_index(["runs.csv", "s.json"], {}, root=tmp_path)
+    out, _ = b.match_line(_line("giải được 123 run"), idx, False)
+    assert out["123"][:2] == ("s.json", "key=n_resolved")
+
+
+def test_auto_single_refuses_same_value_with_different_labels(tmp_path):
+    """D40: 84,07% was taken from an unrelated column (undefined_pct) that happened to print the same value."""
+    b = _builder_mod()
+    (tmp_path / "a.csv").write_text("group,undefined_pct\nkept,84.07\n", encoding="utf-8")
+    (tmp_path / "s.json").write_text(json.dumps({"gate": {"g1": {"value": 0.840707}}}), encoding="utf-8")
+    idx = b.build_index(["a.csv", "s.json"], {}, root=tmp_path)
+    out, left = b.match_line(_line("Lần 2: G1 84,07%."), idx, False)
+    assert out == {} and "84,07%" in [t.printed for t in left]
+    # the same label in two files (two runs of one script) is the same quantity: matched, first source wins
+    (tmp_path / "t.json").write_text(json.dumps({"gate": {"g1": {"value": 0.840707}}}), encoding="utf-8")
+    idx = b.build_index(["s.json", "t.json"], {}, root=tmp_path)
+    out, _ = b.match_line(_line("Lần 2: G1 84,07%."), idx, False)
+    assert out["84,07%"][:3] == ("s.json", "key=gate.g1.value", 100.0) and out["84,07%"][3] == "auto_single"
+
+
+def test_row_anchor_refuses_a_cell_that_matches_only_by_rounding(tmp_path):
+    """D40: "-0,07" (a period median, -0.0699) was anchored to the Spearman row (-0.066) next to "0,714"."""
+    b = _builder_mod()
+    (tmp_path / "s.json").write_text(json.dumps({"sp": {"ambiguous": -0.066, "unmatched": 0.714},
+                                                 "per_period": {"max": -0.0699}}), encoding="utf-8")
+    idx = b.build_index(["s.json"], {}, root=tmp_path)
+    out, left = b.match_line(_line("từ −1,815 đến −0,07 s (Spearman 0,714)"), idx, False)
+    # −0,07 may not ride on the Spearman row; two labels print it, so it waits for a manual row
+    assert "−0,07" not in out and "−0,07" in [t.printed for t in left]
+    assert out["0,714"][:2] == ("s.json", "key=sp.unmatched")
+    # with no closer cell, the rounded match is still allowed (ordinary rounding is not refused)
+    (tmp_path / "u.json").write_text(json.dumps({"sp": {"ambiguous": -0.066, "unmatched": 0.714}}), encoding="utf-8")
+    idx = b.build_index(["u.json"], {}, root=tmp_path)
+    out, _ = b.match_line(_line("Spearman 0,714 và −0,07"), idx, False)
+    assert out["−0,07"][:2] == ("u.json", "key=sp.ambiguous") and out["−0,07"][3] == "auto_row"

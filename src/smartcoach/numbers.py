@@ -104,10 +104,39 @@ def read_csv_rows(path: Path) -> Tuple[List[str], List[List[str]]]:
     return rows[0], rows[1:]
 
 
+def key_segment(k: Any) -> str:
+    """One key of a key= locator. A key that itself holds '.' or '[' (e.g. a pandas quantile "0.5") is written in
+    brackets, "[0.5]", so that the path stays splittable; plain keys are unchanged."""
+    k = str(k)
+    return f"[{k}]" if ("." in k or "[" in k or "]" in k) else k
+
+
+def split_key(path: str) -> List[str]:
+    """Inverse of the key= path built by flatten: split on '.', keeping bracketed segments whole."""
+    out, buf, depth = [], "", 0
+    for ch in path:
+        if ch == "[" and depth == 0 and buf == "":
+            depth = 1
+            continue
+        if ch == "]" and depth == 1:
+            depth = 0
+            continue
+        if ch == "." and depth == 0:
+            out.append(buf)
+            buf = ""
+            continue
+        buf += ch
+    if depth:
+        raise ValueError(f"unclosed '[' in key path {path}")
+    out.append(buf)
+    return out
+
+
 def flatten(obj: Any, prefix: str = "") -> Iterator[Tuple[str, Any]]:
     if isinstance(obj, dict):
         for k, v in obj.items():
-            yield from flatten(v, f"{prefix}.{k}" if prefix else str(k))
+            seg = key_segment(k)
+            yield from flatten(v, f"{prefix}.{seg}" if prefix else seg)
     elif isinstance(obj, list):
         for i, v in enumerate(obj):
             yield from flatten(v, f"{prefix}.{i}" if prefix else str(i))
@@ -120,6 +149,16 @@ def load_structured(path: Path) -> Any:
     if path.suffix == ".json":
         return json.loads(text)
     return yaml.safe_load(text)
+
+
+RECORD_ID_COLUMNS = ("possession_id",)
+
+
+def is_record_table(path: Path) -> bool:
+    """A CSV with one row per possession / run (it has a record id column): no cell of it is a reported result."""
+    if path.suffix != ".csv" or not path.exists():
+        return False
+    return any(c in RECORD_ID_COLUMNS for c in read_csv_rows(path)[0])
 
 
 def source_values(path: Path) -> Iterator[Tuple[str, float]]:
@@ -147,7 +186,16 @@ def row_key(locator: str) -> str:
     if locator.startswith("row="):
         return locator.split(";")[0]
     if locator.startswith("key="):
-        return locator.rsplit(".", 1)[0] if "." in locator else "key="
+        parts = split_key(locator[4:])
+        return "key=" + ".".join(key_segment(k) for k in parts[:-1])
+    return locator
+
+
+def label(locator: str) -> str:
+    """What a cell means, independent of where it sits: the CSV column name, or the JSON/YAML key path. Two cells
+    with the same value but different labels are different quantities."""
+    if locator.startswith("row="):
+        return "col=" + dict(p.split("=", 1) for p in locator.split(";"))["col"]
     return locator
 
 
@@ -164,7 +212,7 @@ def resolve(path: Path, locator: str) -> float:
         return v
     if locator.startswith("key="):
         obj = load_structured(path)
-        for k in locator[4:].split("."):
+        for k in split_key(locator[4:]):
             obj = obj[int(k)] if isinstance(obj, list) else obj[k]
         v = _num(obj)
         if v is None:

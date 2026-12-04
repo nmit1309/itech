@@ -92,12 +92,19 @@ def is_small(tok: nb.Token) -> bool:
     return tok.decimals == 0 and not tok.pct and abs(tok.value) <= 100
 
 
-def build_index(sources: List[str], cache) -> Dict[tuple, List[tuple]]:
-    """(decimals, round(value * scale * 10^decimals)) -> [(order, rel, loc, scale, exact_integer)], decimals 0..4."""
+def build_index(sources: List[str], cache, root: Path = ROOT) -> Dict[tuple, List[tuple]]:
+    """
+    (decimals, round(value * scale * 10^decimals)) -> [(order, rel, loc, scale, exact_integer, scaled_value)],
+    decimals 0..4. Record-level tables (one row per possession / run, nb.is_record_table) are not indexed: their
+    cells (ids, event numbers, clock diffs of single runs) have no label tying them to a printed result, so any
+    match there is a coincidence; a number from such a table needs a manual row.
+    """
     idx: Dict[tuple, List[tuple]] = {}
     for si, rel in enumerate(sources):
+        if nb.is_record_table(root / rel):
+            continue
         if rel not in cache:
-            cache[rel] = list(nb.source_values(ROOT / rel))
+            cache[rel] = list(nb.source_values(root / rel))
         for li, (loc, v) in enumerate(cache[rel]):
             o = si * 10**7 + li
             for scale in (1.0, 100.0):
@@ -109,8 +116,13 @@ def build_index(sources: List[str], cache) -> Dict[tuple, List[tuple]]:
                         keys |= {math.floor(y), math.ceil(y)}
                     exact = d == 0 and scale == 1.0 and abs(x - round(x)) < 1e-9
                     for k in keys:
-                        idx.setdefault((d, int(k)), []).append((o, rel, loc, scale, exact))
+                        idx.setdefault((d, int(k)), []).append((o, rel, loc, scale, exact, x))
     return idx
+
+
+def agrees_closer(x: float, t: nb.Token) -> bool:
+    """True if the scaled source value agrees with the printed token to one decimal more than printed."""
+    return abs(x - t.value) <= 0.5 * 10 ** -(t.decimals + 1) + 1e-9 * max(1.0, abs(x))
 
 
 def match_line(toks: List[nb.Token], idx, table_row: bool, context: List[nb.Token] = ()) -> Tuple[Dict[str, tuple], List[nb.Token]]:
@@ -119,21 +131,37 @@ def match_line(toks: List[nb.Token], idx, table_row: bool, context: List[nb.Toke
     that covers most of the line's tokens (>= 2 with a non-small token, or >= 3 small ones), so that a share and its
     interval come from the same row. Left-overs with decimals or > 100 take their first single match; small integers
     left over are returned unmatched (they need a manual row or an ignore reason).
+
+    Context, not value alone (D40):
+    - a cell that prints as the token only after rounding is not used for a row anchor when another cell agrees with
+      the token to one more decimal (e.g. -0.066 must not anchor "-0,07" when a cell holds -0.0699);
+    - a single (unanchored) match is refused when cells with DIFFERENT labels (CSV column name / key path) print the
+      same value: the value alone cannot say which quantity the document means.
     """
     groups: Dict[tuple, Dict[str, tuple]] = {}
     order: Dict[tuple, int] = {}
+    close: Dict[tuple, Dict[str, bool]] = {}
     allt = {t.printed: t for t in list(context) + list(toks)}
     for t in allt.values():
         if is_small(t) and not table_row:
             continue  # small integers in prose are never matched automatically
         key = (t.decimals, int(math.floor(t.value * 10**t.decimals + 0.5)))
         prefer = 100.0 if t.pct else 1.0
-        for o, rel, loc, scale, exact in sorted(idx.get(key, []), key=lambda e: (e[0], e[3] != prefer)):
+        for o, rel, loc, scale, exact, x in sorted(idx.get(key, []), key=lambda e: (e[0], e[3] != prefer)):
             if t.decimals == 0 and not t.pct and not exact:
                 continue
             g = (rel, nb.row_key(loc))
             order[g] = min(order.get(g, o), o)
-            groups.setdefault(g, {}).setdefault(t.printed, (rel, loc, scale))
+            if t.printed not in groups.setdefault(g, {}):
+                groups[g][t.printed] = (rel, loc, scale)
+                close.setdefault(g, {})[t.printed] = agrees_closer(x, t)
+    # labels of every candidate cell, taken BEFORE the rounding filter below (the filter is for row anchors only)
+    labels = {p: {nb.label(groups[g][p][1]) for g in groups if p in groups[g]} for p in allt}
+    for p in allt:
+        if any(close[g].get(p) for g in groups if p in groups[g]):
+            for g in groups:
+                if p in groups[g] and not close[g][p]:
+                    del groups[g][p]   # a closer cell exists elsewhere: this one only matches by rounding
     out: Dict[str, tuple] = {}
     pending = {t.printed: t for t in toks}
     while pending:
@@ -154,6 +182,9 @@ def match_line(toks: List[nb.Token], idx, table_row: bool, context: List[nb.Toke
     left = []
     for p, t in pending.items():
         single = [(order[g], hits[p]) for g, hits in groups.items() if p in hits]
+        if len(labels.get(p, set())) > 1:
+            left.append(t)   # same value, different quantities: needs a manual row
+            continue
         if single and not is_small(t):
             out[p] = min(single)[1] + ("auto_single",)
         else:
@@ -171,6 +202,8 @@ def main() -> int:
     ignore = nb.read_registry(IGNORE) if IGNORE.exists() else []
     ignored = {(r["doc"], r["printed"]) for r in ignore}
     man = {(r["doc"], r["printed"]): r for r in manual}
+    # tokens already registered keep their source (append-only): stricter matching rules apply to new tokens only
+    registered = {(r["doc"], r["printed"]): r for r in nb.read_registry(REGISTRY)} if REGISTRY.exists() else {}
     cache: Dict[str, List[Tuple[str, float]]] = {}
     commits: Dict[str, str] = {}
     indexes: Dict[tuple, dict] = {}
@@ -201,6 +234,9 @@ def main() -> int:
                 if (doc, tok.printed) in man:
                     m = man[(doc, tok.printed)]
                     found[tok.printed] = (m["source_file"], m["locator"], float(m["scale"]), "manual")
+                elif (doc, tok.printed) in registered:
+                    m = registered[(doc, tok.printed)]
+                    found[tok.printed] = (m["source_file"], m["locator"], float(m["scale"]), m["match"])
                 else:
                     rest.append(tok)
             auto, left = match_line(rest, idx, lines[line - 1].lstrip().startswith("|"),
