@@ -47,3 +47,14 @@ def test_stage2_uncertain_features_from_35c():
     unc = sa.stage2_uncertain_features()
     assert unc == sorted(["nearest_player_switches", "ball_path_length", "nearest_player_speed_mean",
                           "ball_longitudinal_displacement", "offense_min_pair_distance_min"])
+
+
+def test_output_subset_tactic4():
+    sv = np.zeros((2, 2, 5))
+    sv[:, 0, 4] = 3.0          # ambiguous output only
+    sv[:, 1, 0] = -1.0
+    np.testing.assert_allclose(sa.global_importance(sv, [0, 1, 2, 3]), [0.0, 1.0])
+    np.testing.assert_allclose(sa.global_importance(sv), [3.0, 1.0])
+    assert sa.group_share(sv, [1], [0, 1, 2, 3]) == pytest.approx(1.0)
+    assert sa.group_share(sv, [1]) == pytest.approx(0.25)
+    assert sa.group_share(sv, [0], 4) == pytest.approx(1.0)

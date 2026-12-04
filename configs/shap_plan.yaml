@@ -84,3 +84,20 @@ reports:
   committed_tables: reports/shap/ (aggregates only; no per-possession hand label)
   report: reports/shap_report.md (strict scope in configs/numbers_scope.yaml)
   tag: v1.2-results
+
+# ---------------------------------------------------------------------------------------------------------------
+# AMENDMENT 1, 2026-12-04. Committed AFTER compute run2 (outputs/shap/run2, compute @ 2cdfbe8, checks pass) and
+# BEFORE any analyze run: no aggregate, table or figure of SHAP has been produced or read when this is written.
+# Approved by the team with D36. Adds a sensitivity variant; nothing above is changed.
+amendment_1:
+  tactic4_sensitivity:
+    reason: "the summed-|SHAP| aggregate includes the ambiguous output; check that 3a and 3c do not hinge on it"
+    outputs: tactic_classes            # 4 outputs: pick_and_roll, isolation, motion_offense, fast_break (ambiguous dropped)
+    3a: "same per_feature statistic summed over the 4 tactic outputs only; per seed, mean and min-max; sets a and b;
+         Spearman of the 21-feature ranking primary (5 outputs) vs tactic4, per seed"
+    3c: "same share, numerator and denominator over the 4 tactic outputs only; sets a and b"
+    report: "primary (5 outputs) and tactic4 columns side by side in reports/shap_report.md; primary stays primary"
+  clarifications:                      # wording only, no change in what is computed
+    R2: "'R2' in the team's notes = set a_weak_test (C5 weak test of the B0 runs, n = 1763)"
+    stage2_matching: "3c reports both the exact-match share (0 features: no exact match, so share 0) and the share of the
+         5 M4 features of the 9 uncertain pairs; the name matching was fixed in 3.5c (scripts/analysis_35c.py), before any SHAP"

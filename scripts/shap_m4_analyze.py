@@ -45,14 +45,21 @@ def sha256(path: Path) -> str:
 
 # ------------------------------------------------------------------ pure functions (tested)
 
-def global_importance(sv: np.ndarray) -> np.ndarray:
-    """sv [n, F, C] -> [F]: mean over possessions of the sum over class outputs of |SHAP|."""
-    return np.abs(sv).sum(axis=2).mean(axis=0)
+def _outputs(sv: np.ndarray, k=None) -> np.ndarray:
+    """All outputs (k None), one output (int) or a list of outputs (amendment 1: the 4 tactic outputs)."""
+    if k is None:
+        return sv
+    return sv[:, :, [k]] if isinstance(k, (int, np.integer)) else sv[:, :, list(k)]
+
+
+def global_importance(sv: np.ndarray, k=None) -> np.ndarray:
+    """sv [n, F, C] -> [F]: mean over possessions of the sum over class outputs (all, or subset k) of |SHAP|."""
+    return np.abs(_outputs(sv, k)).sum(axis=2).mean(axis=0)
 
 
 def group_share(sv: np.ndarray, idx, k=None) -> float:
-    """Share of total |SHAP| (over possessions and outputs, or output k only) carried by features idx."""
-    a = np.abs(sv if k is None else sv[:, :, k:k + 1])
+    """Share of total |SHAP| (over possessions and outputs, or output(s) k only) carried by features idx."""
+    a = np.abs(_outputs(sv, k))
     tot = a.sum()
     return float(a[:, list(idx), :].sum() / tot) if len(idx) else 0.0
 
@@ -132,7 +139,9 @@ def locked_preds(p, seed):
 
 def part_3a(p, names, shap, pathdep, circ, unc):
     seeds = p["model"]["seeds"]
+    t4 = [p["model"]["classes"].index(c) for c in p["model"]["tactic_classes"]]   # amendment 1
     imp = {(s, sd): global_importance(shap[(s, sd)]["sv"]) for s in ("a", "b") for sd in seeds}
+    imp4 = {(s, sd): global_importance(shap[(s, sd)]["sv"], t4) for s in ("a", "b") for sd in seeds}
     imp_pd = {sd: global_importance(pathdep[("a", sd)]["sv"]) for sd in seeds}
     gains = {sd: gain_shares(p, names, sd) for sd in seeds}
     t = pd.DataFrame({"feature": names, "group": ["circular14" if n in circ else "noncircular7" for n in names],
@@ -141,6 +150,9 @@ def part_3a(p, names, shap, pathdep, circ, unc):
         m = np.stack([imp[(s, sd)] for sd in seeds])
         t[f"shap_{s}_mean"], t[f"shap_{s}_min"], t[f"shap_{s}_max"] = m.mean(0), m.min(0), m.max(0)
         t[f"rank_{s}"] = pd.Series(-m.mean(0)).rank(method="min").astype(int).to_numpy()
+        m4 = np.stack([imp4[(s, sd)] for sd in seeds])
+        t[f"shap4_{s}_mean"], t[f"shap4_{s}_min"], t[f"shap4_{s}_max"] = m4.mean(0), m4.min(0), m4.max(0)
+        t[f"rank4_{s}"] = pd.Series(-m4.mean(0)).rank(method="min").astype(int).to_numpy()
     for kind in ("gain", "total_gain"):
         g = np.stack([gains[sd][kind] for sd in seeds])
         t[f"{kind}_share_mean"], t[f"{kind}_share_min"], t[f"{kind}_share_max"] = g.mean(0), g.min(0), g.max(0)
@@ -161,6 +173,9 @@ def part_3a(p, names, shap, pathdep, circ, unc):
                     "spearman": spearmanr(imp[("a", sd)], imp_pd[sd]).statistic})
         rho.append({"comparison": "set_a_vs_set_b", "set": "a-b", "seed": str(sd),
                     "spearman": spearmanr(imp[("a", sd)], imp[("b", sd)]).statistic})
+        for s in ("a", "b"):
+            rho.append({"comparison": "all5_vs_tactic4", "set": s, "seed": str(sd),
+                        "spearman": spearmanr(imp[(s, sd)], imp4[(s, sd)]).statistic})
     return t, pd.DataFrame(rho)
 
 
@@ -189,7 +204,8 @@ def part_3c(p, names, shap, circ, unc, exact):
               "stage2_uncertain_pairs": [i for i, n in enumerate(names) if n in unc]}
     rows = []
     for s in ("a", "b"):
-        for out_name, k in [("all", None)] + [(c, i) for i, c in enumerate(classes)]:
+        t4 = [classes.index(c) for c in p["model"]["tactic_classes"]]   # amendment 1
+        for out_name, k in [("all", None), ("tactic4", t4)] + [(c, i) for i, c in enumerate(classes)]:
             for g, idx in groups.items():
                 v = np.array([group_share(shap[(s, sd)]["sv"], idx, k) for sd in seeds])
                 rows.append({"set": s, "output": out_name, "group": g, "n_features": len(idx),
