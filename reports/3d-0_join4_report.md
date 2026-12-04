@@ -61,7 +61,7 @@ Chỉ áp cho run chưa nối ở lần 2. Run đã nối ở lần 2 được c
 | **Dùng được cho phân tích hiệu quả** | **11072** |
 
 - Kết quả của 1071 run mới nối: FG2 trượt 438, FG2 trúng 218, mất bóng 162, FG3 trượt 159, FG3 trúng 75; phần còn lại là lỗi khi ném, nhảy tranh bóng và lỗi khác.
-- Tỉ lệ loại theo trận: thấp nhất 3,38%, trung vị 7,54%, cao nhất 28,73%. 50/60 trận có tỉ lệ nối ≥ 90%.
+- Tỉ lệ loại theo trận: thấp nhất 3,38%, cao nhất 28,73%. 50/60 trận có tỉ lệ nối ≥ 90%.
 
 ## Cổng chất lượng
 
