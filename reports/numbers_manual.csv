@@ -186,3 +186,5 @@ paper/tables/table_controls_constants.md,"0,2016",reports/3.5b-B0/controls.json,
 paper/tables/table_controls_constants.md,"0,0031",reports/3.5b-B0/controls.json,key=modes.C5.shuffled_label_control.sd_ddof1,1
 paper/tables/table_controls_constants.md,5,configs/possession.yaml,key=possession.target_fps,1
 paper/tables/table_controls_constants.md,150,configs/possession.yaml,key=possession.max_T,1
+paper/tables/table_3d0_join4_selection.md,"8,04",reports/3d0/run4/selection_numeric.csv,row=20;col=kept,1
+paper/tables/table_3d0_join4_selection.md,"16,00",reports/3d0/run4/selection_numeric.csv,row=22;col=kept,1
