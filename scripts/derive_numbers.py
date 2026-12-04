@@ -5,7 +5,7 @@ shares by group). Each value lists its formula and inputs. Reads no hand label a
 
 Inputs: committed tables under reports/, plus (for the 3d-1 weak shares and the index counts) the locked
 gitignored inputs outputs/3d/tactic_oof.parquet (sha256 checked), outputs/3d0/join_run2/runs_joined.csv (sha256
-checked) and data/real/events_v1/possessions_index.csv.
+checked), outputs/3d0/run4/runs_joined_v4.csv (sha256 checked) and data/real/events_v1/possessions_index.csv.
 
 Usage (from smartcoach-model/, a few seconds):
   python scripts/derive_numbers.py            # writes reports/derived_numbers.json
@@ -113,6 +113,21 @@ def derive() -> dict:
         for lab in T4 + ["ambiguous"]:
             out[f"d3d1_weak_{lab}_{g}_pct"] = item(100 * (s["weak_label"] == lab).mean(),
                                                    f"100 * share of weak_label == {lab} in group {g}", ins)
+
+    # 3d-0 join 4 (run4): same weak-label shares, kept vs dropped (same grouping as join_pbp_3d0_v4 / selection_check)
+    j4_p = ROOT / "outputs" / "3d0" / "run4" / "runs_joined_v4.csv"
+    if sha256(j4_p) != expected(ROOT / "reports" / "3d0" / "run4" / "output_sha256.txt", "runs_joined_v4.csv"):
+        raise SystemExit("runs_joined_v4.csv sha256 mismatch")
+    j4 = pd.read_csv(j4_p, dtype={"possession_id": str}, usecols=["possession_id", "drop_reason", "efficiency_eligible"])
+    m4j = j4[j4["drop_reason"].isna()].merge(oof, on="possession_id", how="left", validate="1:1")
+    m4j["group"] = m4j["efficiency_eligible"].astype(bool).map({True: "kept", False: "dropped"})
+    ins4 = ["outputs/3d/tactic_oof.parquet", "outputs/3d0/run4/runs_joined_v4.csv"]
+    for g in ("kept", "dropped"):
+        s = m4j[m4j["group"] == g]
+        out[f"d3d0j4_n_{g}"] = item(len(s), f"count of usable runs in group {g}", ins4)
+        for lab in T4 + ["ambiguous"]:
+            out[f"d3d0j4_weak_{lab}_{g}_pct"] = item(100 * (s["weak_label"] == lab).mean(),
+                                                     f"100 * share of weak_label == {lab} in group {g}", ins4)
 
     # index: drop reasons
     idx_rel = "data/real/events_v1/possessions_index.csv"

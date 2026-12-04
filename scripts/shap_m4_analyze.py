@@ -251,9 +251,7 @@ def part_3d(p, names, shap):
 
 # ------------------------------------------------------------------ figures
 
-def _footer(fig, text, width=120):
-    import textwrap
-    fig.text(0.01, 0.005, "\n".join(textwrap.wrap(text, width)), fontsize=6.5, color=TEXT2, ha="left", va="bottom")
+FIG_DPI = 300   # paper figures: English labels, no figure title, no source line (provenance: figures_sha256.txt)
 
 
 def _cmap():
@@ -261,30 +259,27 @@ def _cmap():
     return LinearSegmentedColormap.from_list("div", DIVERGING)
 
 
-def fig_importance(t, path, foot):
+def fig_importance(t, path):
     import matplotlib.pyplot as plt
-    fig, ax = plt.subplots(figsize=(7.2, 6.4), dpi=200)
+    fig, ax = plt.subplots(figsize=(7.2, 6.4))
     y = np.arange(len(t))[::-1]
     for g, col in GROUP_COLORS.items():
         m = t["group"] == g
         ax.barh(y[m], t.loc[m, "shap_a_mean"], height=0.62, color=col, edgecolor="white", linewidth=2,
-                hatch=None if g == "circular14" else "//", label=f"{g} (test weak)")
+                hatch=None if g == "circular14" else "//", label=f"{g} (weak-label test)")
     err = np.vstack([t["shap_a_mean"] - t["shap_a_min"], t["shap_a_max"] - t["shap_a_mean"]])
     ax.errorbar(t["shap_a_mean"], y, xerr=err, fmt="none", ecolor="#191919", elinewidth=0.8, capsize=2)
     ax.scatter(t["shap_b_mean"], y, marker="D", s=22, facecolor="white", edgecolor="#191919", linewidth=1,
-               zorder=3, label="E-main (trung bình 3 seed)")
+               zorder=3, label="E-main (mean of 3 seeds)")
     ax.set_yticks(y, [f"{f}{' *' if u else ''}" for f, u in zip(t["feature"], t["stage2_uncertain_pair"])], fontsize=7)
-    ax.set_xlabel("mean |SHAP| (log-odds, cộng 5 đầu ra), trung bình 3 seed, thanh = min–max seed", fontsize=8)
+    ax.set_xlabel("mean |SHAP| (log-odds, sum over 5 outputs), mean of 3 seeds; whiskers = seed min–max", fontsize=8)
     ax.grid(axis="x", color="#e6e6e6", linewidth=0.6)
     ax.set_axisbelow(True)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
     ax.legend(fontsize=7, frameon=False, loc="lower right")
-    ax.set_title("M4 xgboost all21: độ quan trọng SHAP toàn cục (KHÁM PHÁ)\n* = đặc trưng M4 trong cặp không chắc với luật gợi ý Stage 2",
-                 fontsize=9)
-    fig.tight_layout(rect=(0, 0.05, 1, 1))
-    _footer(fig, foot, width=95)
-    fig.savefig(path, bbox_inches="tight", pad_inches=0.12)
+    fig.tight_layout()
+    fig.savefig(path, dpi=FIG_DPI, bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)
 
 
@@ -303,12 +298,12 @@ def _swarm_y(v, width=0.4, bins=60):
     return off
 
 
-def fig_beeswarm(names_ordered, names, sv, X, classes, path, foot):
+def fig_beeswarm(names_ordered, names, sv, X, classes, path):
     import matplotlib.pyplot as plt
     from matplotlib.cm import ScalarMappable
     from matplotlib.colors import Normalize
     tactic = [c for c in classes if c in CLASS_COLORS]
-    fig, axes = plt.subplots(2, 2, figsize=(11, 11), dpi=200, sharey=True)
+    fig, axes = plt.subplots(2, 2, figsize=(11, 11), sharey=True)
     col = {n: i for i, n in enumerate(names)}
     cm = _cmap()
     for ax, c in zip(axes.ravel(), tactic):
@@ -325,24 +320,22 @@ def fig_beeswarm(names_ordered, names, sv, X, classes, path, foot):
         ax.grid(axis="x", color="#eeeeee", linewidth=0.5)
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
-        ax.set_xlabel("SHAP (log-odds của lớp)", fontsize=7.5)
+        ax.set_xlabel("SHAP (class log-odds)", fontsize=7.5)
         ax.tick_params(labelsize=7)
     axes[0, 0].set_yticks(range(len(names_ordered))[::-1], names_ordered, fontsize=6.5)
     axes[1, 0].set_yticks(range(len(names_ordered))[::-1], names_ordered, fontsize=6.5)
     sm = ScalarMappable(norm=Normalize(0, 1), cmap=cm)
     cb = fig.colorbar(sm, ax=axes, fraction=0.02, pad=0.01)
-    cb.set_label("giá trị đặc trưng (phân vị, thấp → cao)", fontsize=7.5)
+    cb.set_label("feature value (percentile, low → high)", fontsize=7.5)
     cb.ax.tick_params(labelsize=7)
-    fig.suptitle("M4 xgboost all21, seed 42, test nhãn weak (n=1763): SHAP theo lớp chiến thuật (KHÁM PHÁ)", fontsize=10)
-    fig.subplots_adjust(left=0.2, right=0.88, top=0.94, bottom=0.06, hspace=0.18, wspace=0.06)
-    _footer(fig, foot)
-    fig.savefig(path, bbox_inches="tight", pad_inches=0.12)
+    fig.subplots_adjust(left=0.2, right=0.88, top=0.97, bottom=0.05, hspace=0.18, wspace=0.06)
+    fig.savefig(path, dpi=FIG_DPI, bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)
 
 
-def fig_dependence(top3, names, sv, X, classes, path, foot):
+def fig_dependence(top3, names, sv, X, classes, path):
     import matplotlib.pyplot as plt
-    fig, axes = plt.subplots(1, 3, figsize=(12, 4), dpi=200, sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4), sharey=True)
     for ax, f in zip(axes, top3):
         j = names.index(f)
         for c, colr in CLASS_COLORS.items():
@@ -354,18 +347,16 @@ def fig_dependence(top3, names, sv, X, classes, path, foot):
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
         ax.tick_params(labelsize=7)
-    axes[0].set_ylabel("SHAP (log-odds của lớp)", fontsize=8)
+    axes[0].set_ylabel("SHAP (class log-odds)", fontsize=8)
     leg = axes[-1].legend(fontsize=7, frameon=False, markerscale=3, loc="best")
     for h in leg.legend_handles:
         h.set_alpha(1)
-    fig.suptitle("Dependence: 3 đặc trưng đứng đầu (mean |SHAP|), seed 42, test nhãn weak (KHÁM PHÁ)", fontsize=9.5)
-    fig.tight_layout(rect=(0, 0.04, 1, 0.95))
-    _footer(fig, foot)
-    fig.savefig(path, bbox_inches="tight", pad_inches=0.12)
+    fig.tight_layout()
+    fig.savefig(path, dpi=FIG_DPI, bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)
 
 
-def fig_waterfall(e, X, names, classes, pid, label, pred, path, foot):
+def fig_waterfall(e, X, names, classes, pid, pred, path):
     import matplotlib.pyplot as plt
     import shap
     i = int(np.where(e["ids"] == pid)[0][0])
@@ -374,13 +365,8 @@ def fig_waterfall(e, X, names, classes, pid, label, pred, path, foot):
     shap.plots.waterfall(ex, max_display=10, show=False)
     fig = plt.gcf()
     fig.set_size_inches(7.5, 5.2)
-    fig.set_dpi(200)
-    ok = "đúng" if pred == label else "sai"
-    fig.suptitle(f"{pid}: M4 s42 dự đoán {pred}, nhãn người {label} ({ok})\n"
-                 f"đầu ra = log-odds lớp {pred} (KHÁM PHÁ)", fontsize=8.5)
-    fig.tight_layout(rect=(0, 0.07, 1, 0.93))
-    _footer(fig, foot, width=95)
-    fig.savefig(path, bbox_inches="tight", pad_inches=0.12)
+    fig.tight_layout()
+    fig.savefig(path, dpi=FIG_DPI, bbox_inches="tight", pad_inches=0.12)
     plt.close(fig)
 
 
@@ -446,23 +432,18 @@ def cmd_analyze(args) -> int:
 
     # figures
     FIG_DIR.mkdir(parents=True, exist_ok=True)
-    cc = info["git"]["commit"][:7]
-    src = f"{args.run}/shap_a_s{{s}}.parquet (compute @ {cc}) · scripts/shap_m4_analyze.py @ {commit[:7]} · KHÁM PHÁ: nhãn weak, không nhân quả"
     classes = p["model"]["classes"]
-    fig_importance(t3a, FIG_DIR / "shap_importance_global.png", src.format(s="{42,43,44}") + " · ◇ = shap_b_s*.parquet")
+    fig_importance(t3a, FIG_DIR / "shap_importance_global.png")
     Xa = feats["a"][names].to_numpy()
     fig_beeswarm(t3a["feature"].tolist(), names, shap[("a", 42)]["sv"], Xa, classes,
-                 FIG_DIR / "shap_beeswarm_global.png", src.format(s=42))
+                 FIG_DIR / "shap_beeswarm_global.png")
     top3 = t3a["feature"].tolist()[:3]
-    fig_dependence(top3, names, shap[("a", 42)]["sv"], Xa, classes, FIG_DIR / "shap_dependence_top3.png", src.format(s=42))
+    fig_dependence(top3, names, shap[("a", 42)]["sv"], Xa, classes, FIG_DIR / "shap_dependence_top3.png")
     wf = p["analyses"]["figures"]["waterfall"]
     pred42 = locked_preds(p, 42)
     Xb = feats["b"][names].to_numpy()
     for tag, pid in wf["possessions"].items():
-        fig_waterfall(shap[("b", 42)], Xb, names, classes, pid, labels.loc[pid, "final_label"], pred42.loc[pid],
-                      FIG_DIR / f"shap_waterfall_{tag}.png",
-                      f"{args.run}/shap_b_s42.parquet (compute @ {cc}) · outputs/3.5b/preds/M4_xgboost_all21_s42.parquet · "
-                      f"hình gốc outputs/3.5b/figures/ · @ {commit[:7]} · KHÁM PHÁ")
+        fig_waterfall(shap[("b", 42)], Xb, names, classes, pid, pred42.loc[pid], FIG_DIR / f"shap_waterfall_{tag}.png")
     figs = sorted(FIG_DIR.glob("shap_*.png"))
     (REPORT_DIR / "figures_sha256.txt").write_text("".join(f"{sha256(f)} *{f.relative_to(ROOT).as_posix()}\n" for f in figs),
                                                    encoding="utf-8")

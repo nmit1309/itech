@@ -1,0 +1,49 @@
+{
+ "banner": "WEAK-LABEL ONLY: macro-F1 on the weak-label test split (B0 retrain), not tactic recognition accuracy",
+ "source": "runs/weak_baselines_35b_B0/results.jsonl",
+ "source_sha256": "e5d9d8213716d958a3466825197d852dd68223fc9a862fe0170f7339f920f941",
+ "run_git_commit": "c26daedc5e425ff90bf27629a4a7c288bab1cf3b",
+ "script": "scripts/export_b0_controls.py",
+ "modes": {
+  "C4": {
+   "chance": {
+    "chance": 0.24885673907521472,
+    "uniform": 0.20250085798310982,
+    "stratified": 0.24885673907521472,
+    "majority": 0.16723433242506813
+   },
+   "chance_rule": "max of uniform / stratified (class prior) / majority, mean over n_draws random predictions (configs/weak_baseline.yaml chance)",
+   "shuffled_label_control": {
+    "model": "xgboost",
+    "features": "all21+shuffled_labels",
+    "per_seed": {
+     "42": 0.1965783809623572,
+     "43": 0.22860052071594755,
+     "44": 0.20419681399880701
+    },
+    "mean": 0.20979190522570393,
+    "sd_ddof1": 0.01672821398050587
+   }
+  },
+  "C5": {
+   "chance": {
+    "chance": 0.199703291967544,
+    "uniform": 0.16338498029138898,
+    "stratified": 0.199703291967544,
+    "majority": 0.12334248724990193
+   },
+   "chance_rule": "max of uniform / stratified (class prior) / majority, mean over n_draws random predictions (configs/weak_baseline.yaml chance)",
+   "shuffled_label_control": {
+    "model": "xgboost",
+    "features": "all21+shuffled_labels",
+    "per_seed": {
+     "42": 0.20268505235287818,
+     "43": 0.20403256331728264,
+     "44": 0.1980370837551965
+    },
+    "mean": 0.20158489980845243,
+    "sd_ddof1": 0.0031455040153531857
+   }
+  }
+ }
+}

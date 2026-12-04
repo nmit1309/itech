@@ -240,6 +240,102 @@
       "outputs/3d0/join_run2/runs_joined.csv"
     ]
   },
+  "d3d0j4_n_kept": {
+    "value": 11072.0,
+    "formula": "count of usable runs in group kept",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/run4/runs_joined_v4.csv"
+    ]
+  },
+  "d3d0j4_weak_pick_and_roll_kept_pct": {
+    "value": 29.506864161849713,
+    "formula": "100 * share of weak_label == pick_and_roll in group kept",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/run4/runs_joined_v4.csv"
+    ]
+  },
+  "d3d0j4_weak_isolation_kept_pct": {
+    "value": 2.6553468208092483,
+    "formula": "100 * share of weak_label == isolation in group kept",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/run4/runs_joined_v4.csv"
+    ]
+  },
+  "d3d0j4_weak_motion_offense_kept_pct": {
+    "value": 19.815751445086704,
+    "formula": "100 * share of weak_label == motion_offense in group kept",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/run4/runs_joined_v4.csv"
+    ]
+  },
+  "d3d0j4_weak_fast_break_kept_pct": {
+    "value": 4.235910404624278,
+    "formula": "100 * share of weak_label == fast_break in group kept",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/run4/runs_joined_v4.csv"
+    ]
+  },
+  "d3d0j4_weak_ambiguous_kept_pct": {
+    "value": 43.786127167630056,
+    "formula": "100 * share of weak_label == ambiguous in group kept",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/run4/runs_joined_v4.csv"
+    ]
+  },
+  "d3d0j4_n_dropped": {
+    "value": 1017.0,
+    "formula": "count of usable runs in group dropped",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/run4/runs_joined_v4.csv"
+    ]
+  },
+  "d3d0j4_weak_pick_and_roll_dropped_pct": {
+    "value": 20.747295968534907,
+    "formula": "100 * share of weak_label == pick_and_roll in group dropped",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/run4/runs_joined_v4.csv"
+    ]
+  },
+  "d3d0j4_weak_isolation_dropped_pct": {
+    "value": 5.11307767944936,
+    "formula": "100 * share of weak_label == isolation in group dropped",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/run4/runs_joined_v4.csv"
+    ]
+  },
+  "d3d0j4_weak_motion_offense_dropped_pct": {
+    "value": 12.586037364798427,
+    "formula": "100 * share of weak_label == motion_offense in group dropped",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/run4/runs_joined_v4.csv"
+    ]
+  },
+  "d3d0j4_weak_fast_break_dropped_pct": {
+    "value": 3.44149459193707,
+    "formula": "100 * share of weak_label == fast_break in group dropped",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/run4/runs_joined_v4.csv"
+    ]
+  },
+  "d3d0j4_weak_ambiguous_dropped_pct": {
+    "value": 58.11209439528023,
+    "formula": "100 * share of weak_label == ambiguous in group dropped",
+    "inputs": [
+      "outputs/3d/tactic_oof.parquet",
+      "outputs/3d0/run4/runs_joined_v4.csv"
+    ]
+  },
   "index_drop_usable": {
     "value": 12089.0,
     "formula": "count of drop_reason == usable",
