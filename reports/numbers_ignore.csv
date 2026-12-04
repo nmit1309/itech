@@ -59,3 +59,7 @@ reports/shap_report.md,9,"số cặp UNCERTAIN_PAIRS trong scripts/analysis_35c.
 reports/shap_report.md,"621,1","thời gian chạy compute (outputs/shap/run2/info.json, gitignore), không phải kết quả"
 reports/shap_report.md,10,"thời gian chạy analyze (khoảng 10 s), không phải kết quả"
 reports/shap_report.md,0,"số đặc trưng khớp chính xác tên với Stage 2 (stage2_exact_matches rỗng trong reports/shap/summary.json)"
+reports/3d-0_join4_report.md,1,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
+reports/3d-0_join4_report.md,2,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
+reports/3d-0_join4_report.md,3,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
+reports/3d-0_join4_report.md,4,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
