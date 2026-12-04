@@ -1,0 +1,370 @@
+{
+  "git": {
+    "commit": "d7a1a35e57eca5b9163a4e3798af76d11523ef8d",
+    "dirty": false,
+    "state": "d7a1a35e57eca5b9163a4e3798af76d11523ef8d"
+  },
+  "exploratory": true,
+  "step": "join 4, step 1: diagnosis only (no join)",
+  "run2_sha_checked": true,
+  "valid3_sha_checked": true,
+  "usable": 12089,
+  "run2_ending": 10163,
+  "unjoined": 1926,
+  "unjoined_by_match": {
+    "unmatched": 1032,
+    "ambiguous_match": 894
+  },
+  "classes": {
+    "A0_one_chance_team_conflict": {
+      "n": 3,
+      "in_E": 2,
+      "boundary": 1,
+      "near_timeout_sub": 2,
+      "proxy_shot": 0,
+      "share_of_usable": 0.00024815948382827364,
+      "share_of_unjoined": 0.001557632398753894
+    },
+    "A1_one_closing_chance": {
+      "n": 504,
+      "in_E": 294,
+      "boundary": 2,
+      "near_timeout_sub": 377,
+      "proxy_shot": 421,
+      "share_of_usable": 0.04169079328314997,
+      "share_of_unjoined": 0.2616822429906542
+    },
+    "A2_closing_same_team": {
+      "n": 288,
+      "in_E": 163,
+      "boundary": 3,
+      "near_timeout_sub": 73,
+      "proxy_shot": 276,
+      "share_of_usable": 0.02382331044751427,
+      "share_of_unjoined": 0.14953271028037382
+    },
+    "A3_closing_two_teams": {
+      "n": 99,
+      "in_E": 55,
+      "boundary": 3,
+      "near_timeout_sub": 48,
+      "proxy_shot": 69,
+      "share_of_usable": 0.00818926296633303,
+      "share_of_unjoined": 0.0514018691588785
+    },
+    "U0_candidate_outside_chance": {
+      "n": 1,
+      "in_E": 1,
+      "boundary": 1,
+      "near_timeout_sub": 0,
+      "proxy_shot": 1,
+      "share_of_usable": 8.271982794275788e-05,
+      "share_of_unjoined": 0.0005192107995846313
+    },
+    "U1_systematic_offset": {
+      "n": 177,
+      "in_E": 91,
+      "boundary": 1,
+      "near_timeout_sub": 11,
+      "proxy_shot": 168,
+      "share_of_usable": 0.014641409545868145,
+      "share_of_unjoined": 0.09190031152647975
+    },
+    "U2_just_outside_window": {
+      "n": 356,
+      "in_E": 205,
+      "boundary": 2,
+      "near_timeout_sub": 34,
+      "proxy_shot": 299,
+      "share_of_usable": 0.029448258747621806,
+      "share_of_unjoined": 0.18483904465212878
+    },
+    "U3_dead_ball_only_sub_reb": {
+      "n": 31,
+      "in_E": 15,
+      "boundary": 0,
+      "near_timeout_sub": 23,
+      "proxy_shot": 14,
+      "share_of_usable": 0.0025643146662254943,
+      "share_of_unjoined": 0.016095534787123573
+    },
+    "U4_shot_in_tracking_no_pbp_fga": {
+      "n": 17,
+      "in_E": 9,
+      "boundary": 0,
+      "near_timeout_sub": 2,
+      "proxy_shot": 17,
+      "share_of_usable": 0.0014062370750268839,
+      "share_of_unjoined": 0.008826583592938734
+    },
+    "U5_no_pbp_event_other": {
+      "n": 450,
+      "in_E": 217,
+      "boundary": 8,
+      "near_timeout_sub": 48,
+      "proxy_shot": 192,
+      "share_of_usable": 0.03722392257424104,
+      "share_of_unjoined": 0.2336448598130841
+    }
+  },
+  "examples": {
+    "A0_one_chance_team_conflict": "0021500005_0206;0021500263_0257;0021500497_0166",
+    "A1_one_closing_chance": "0021500001_0022;0021500001_0047;0021500001_0078",
+    "A2_closing_same_team": "0021500001_0142;0021500001_0171;0021500001_0173",
+    "A3_closing_two_teams": "0021500001_0233;0021500001_0235;0021500001_0236",
+    "U0_candidate_outside_chance": "0021500010_0062",
+    "U1_systematic_offset": "0021500002_0122;0021500002_0152;0021500002_0157",
+    "U2_just_outside_window": "0021500001_0104;0021500001_0124;0021500001_0189",
+    "U3_dead_ball_only_sub_reb": "0021500001_0102;0021500002_0024;0021500005_0176",
+    "U4_shot_in_tracking_no_pbp_fga": "0021500001_0109;0021500002_0100;0021500007_0053",
+    "U5_no_pbp_event_other": "0021500001_0014;0021500001_0098;0021500001_0103"
+  },
+  "flags_all_unjoined": {
+    "boundary": 21,
+    "near_timeout_sub": 618
+  },
+  "offset": {
+    "per_game_median_q": {
+      "0.0": -1.43,
+      "0.25": -1.11,
+      "0.5": -0.89,
+      "0.75": -0.718,
+      "1.0": -0.37
+    },
+    "per_game_iqr_q": {
+      "0.0": 0.54,
+      "0.25": 1.008,
+      "0.5": 1.113,
+      "0.75": 1.392,
+      "1.0": 1.928
+    },
+    "per_period_median_q": {
+      "0.0": -1.815,
+      "0.05": -1.439,
+      "0.25": -1.13,
+      "0.5": -0.88,
+      "0.75": -0.69,
+      "0.95": -0.49,
+      "1.0": -0.07
+    },
+    "within_game_range_of_period_medians_q": {
+      "0.0": 0.09,
+      "0.5": 0.325,
+      "0.9": 0.731,
+      "1.0": 1.595
+    },
+    "games_with_period_median_outside_v2_centre_pm_0p7": 10,
+    "spearman_game_median_vs_share": {
+      "unjoined": -0.296,
+      "unmatched": -0.373,
+      "ambiguous": 0.093
+    },
+    "spearman_game_iqr_vs_share": {
+      "unjoined": 0.578,
+      "unmatched": 0.714,
+      "ambiguous": -0.066
+    },
+    "recentred_resolves_ambiguous": 35,
+    "recentred_resolves_unmatched": 177
+  },
+  "unmatched_nearest_candidate_bands": {
+    "(-1000000000.0, -10.0]": 23,
+    "(-10.0, -5.0]": 190,
+    "(-5.0, -4.0]": 115,
+    "(-4.0, -2.8]": 434,
+    "(-2.8, 1.4]": 0,
+    "(1.4, 2.6]": 78,
+    "(2.6, 5.0]": 89,
+    "(5.0, 10.0]": 87,
+    "(10.0, 1000000000.0]": 16
+  },
+  "unmatched_nearest_candidate_q": {
+    "0.05": -8.663,
+    "0.25": -4.44,
+    "0.5": -3.245,
+    "0.75": 1.583,
+    "0.95": 7.894
+  },
+  "unmatched_proxy_vs_fga_in_span": {
+    "false": {
+      "false": 136,
+      "true": 22
+    },
+    "true": {
+      "false": 205,
+      "true": 669
+    }
+  },
+  "ambiguous_picks_vs_eventid_answer": {
+    "pick_earliest_closing": {
+      "n_answered": 446,
+      "agree": 400,
+      "share": 0.8969,
+      "by_cls": {
+        "A0_one_chance_team_conflict": [
+          3,
+          3
+        ],
+        "A1_one_closing_chance": [
+          211,
+          223
+        ],
+        "A2_closing_same_team": [
+          133,
+          161
+        ],
+        "A3_closing_two_teams": [
+          53,
+          59
+        ]
+      }
+    },
+    "pick_first_chance": {
+      "n_answered": 446,
+      "agree": 400,
+      "share": 0.8969,
+      "by_cls": {
+        "A0_one_chance_team_conflict": [
+          3,
+          3
+        ],
+        "A1_one_closing_chance": [
+          211,
+          223
+        ],
+        "A2_closing_same_team": [
+          133,
+          161
+        ],
+        "A3_closing_two_teams": [
+          53,
+          59
+        ]
+      }
+    },
+    "pick_nearest_offset": {
+      "n_answered": 446,
+      "agree": 299,
+      "share": 0.6704,
+      "by_cls": {
+        "A0_one_chance_team_conflict": [
+          3,
+          3
+        ],
+        "A1_one_closing_chance": [
+          168,
+          223
+        ],
+        "A2_closing_same_team": [
+          97,
+          161
+        ],
+        "A3_closing_two_teams": [
+          31,
+          59
+        ]
+      }
+    }
+  },
+  "ambiguous_answer_is_first_chance_by_n_chances": {
+    "1": [
+      3,
+      3
+    ],
+    "2": [
+      374,
+      412
+    ],
+    "3": [
+      22,
+      30
+    ],
+    "4": [
+      1,
+      1
+    ]
+  },
+  "ambiguous_proxy_shot_vs_pick_is_fga_or_shooting": {
+    "False": {
+      "False": 99,
+      "True": 62
+    },
+    "True": {
+      "False": 29,
+      "True": 704
+    }
+  },
+  "join3_errors_by_class": [
+    {
+      "cls": "A0_one_chance_team_conflict",
+      "n": 2,
+      "resolved": 1,
+      "correct": 1,
+      "wrong_later": 0,
+      "wrong_earlier": 0
+    },
+    {
+      "cls": "A1_one_closing_chance",
+      "n": 162,
+      "resolved": 39,
+      "correct": 3,
+      "wrong_later": 36,
+      "wrong_earlier": 0
+    },
+    {
+      "cls": "A2_closing_same_team",
+      "n": 108,
+      "resolved": 58,
+      "correct": 15,
+      "wrong_later": 39,
+      "wrong_earlier": 4
+    },
+    {
+      "cls": "A3_closing_two_teams",
+      "n": 39,
+      "resolved": 25,
+      "correct": 3,
+      "wrong_later": 22,
+      "wrong_earlier": 0
+    }
+  ],
+  "join3_totals": {
+    "n": 311,
+    "resolved": 123,
+    "correct": 22,
+    "wrong_later": 97,
+    "wrong_earlier": 4
+  },
+  "ceiling": {
+    "need_ending_for_92pct": 11122,
+    "need_ending_for_90pct": 10881,
+    "run2_ending": 10163,
+    "fixable": {
+      "ambiguous_A1_A3": 891,
+      "U1_systematic_offset": 177,
+      "U2_just_outside": 356
+    },
+    "not_fixable": {
+      "U5_no_pbp_event_other": 450,
+      "U3_dead_ball_only_sub_reb": 31,
+      "U4_shot_in_tracking_no_pbp_fga": 17,
+      "A0_one_chance_team_conflict": 3,
+      "U0_candidate_outside_chance": 1
+    },
+    "ceiling_coverage": 0.9584746463727355,
+    "ceiling_coverage_ambiguous_only": 0.9143849780792456,
+    "tail_background": {
+      "far_band_s": [
+        -9,
+        -5
+      ],
+      "chance_hits": 352,
+      "rate_per_s_per_run": 0.0853,
+      "expected_unrelated_in_tail": 211.2
+    },
+    "eventid_agreement_earliest_closing": 0.8969,
+    "ceiling_adjusted": 0.9334054016047646
+  },
+  "g2_note": "G2 60/60 (all scoring events present and correctly summed); a missing ending event can only be non-scoring.",
+  "seconds": 24.6
+}
