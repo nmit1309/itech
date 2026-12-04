@@ -1,8 +1,8 @@
 {
  "banner": "KHÁM PHÁ: SHAP của M4 (xgboost all21) — giải thích cách model bắt chước nhãn weak, không phải chiến thuật thật, không nhân quả",
- "analyze_commit": "4d6a98e910a280a79c6e461ddc93436f8e8d5b0b",
+ "analyze_commit": "9393a040ba44a6536181eee41437a2253b1a1313",
  "compute_commit": "2cdfbe865a2fc923643a56e97d71fe7d9911b1a1",
- "created": "2026-12-04T15:21:56",
+ "created": "2026-12-04T16:45:21",
  "shap_version": "0.51.0",
  "run": "outputs/shap/run2",
  "n_set_a": 1763,
