@@ -135,7 +135,7 @@ limitations_3d2-0115,paper/limitations_3d2.md,60,60.0,,1.0,0,reports/3d2/summary
 3d-2_report-0132,reports/3d-2_report.md,0,0.0,,1.0,0,reports/3d2/summary.json,key=shot_clock_missing,53db412,scripts/context_usage_3d2.py,manual
 3d-2_report-0133,reports/3d-2_report.md,0%,0.0,%,100.0,0,reports/3d2/summary.json,key=shot_clock_missing,53db412,scripts/context_usage_3d2.py,manual
 3d-2_report-0134,reports/3d-2_report.md,21,21.0,,1.0,0,reports/3d2/supplement/supplement.json,key=feature_loop.n_features,169e9d9,scripts/context_usage_3d2_supp.py,manual
-3d-2_report-0135,reports/3d-2_report.md,"0,93",0.93,,1.0,2,CLAUDE.md,"md_token=0,93",f0f2863,,manual
+3d-2_report-0135,reports/3d-2_report.md,"0,93",0.93,,1.0,2,CLAUDE.md,"md_token=0,93",a9e8a58,,manual
 3d-2_report-0136,reports/3d-2_report.md,11602,11602.0,,1.0,0,reports/3d2/summary.json,key=tier_b_gate.b1.unchanged,53db412,scripts/context_usage_3d2.py,auto_row
 3d-2_report-0137,reports/3d-2_report.md,10001,10001.0,,1.0,0,reports/3d2/summary.json,key=tier_b_gate.b2.n,53db412,scripts/context_usage_3d2.py,auto_row
 3d-2_report-0138,reports/3d-2_report.md,9685,9685.0,,1.0,0,reports/3d2/summary.json,key=tier_b_gate.b2.same_cell,53db412,scripts/context_usage_3d2.py,auto_row
@@ -1241,7 +1241,7 @@ freeze_report-1224,reports/freeze_report.md,1234,1234.0,,1.0,0,reports/check_num
 freeze_report-1225,reports/freeze_report.md,49,49.0,,1.0,0,reports/check_numbers_result.json,key=ignore_rows,05b8714,scripts/check_numbers.py --json,manual
 freeze_report-1226,reports/freeze_report.md,35,35.0,,1.0,0,reports/repro_check/fast_check_987cb91.txt,md_token=35,59c085a,scripts/reproduce.sh fast (bản clone mới),manual
 freeze_report-1227,reports/freeze_report.md,90,90.0,,1.0,0,reports/repro_check/fast_check_987cb91.txt,md_token=90,59c085a,scripts/reproduce.sh fast (bản clone mới),manual
-freeze_report-1228,reports/freeze_report.md,602,602.0,,1.0,0,CLAUDE.md,md_token=602,f0f2863,,manual
+freeze_report-1228,reports/freeze_report.md,602,602.0,,1.0,0,CLAUDE.md,md_token=602,a9e8a58,,manual
 freeze_report-1229,reports/freeze_report.md,36,36.0,,1.0,0,reports/blind_pack/overlap.json,key=sheets.review_v2.rows,987cb91,scripts/kappa_blind.py overlap,manual
 freeze_report-1230,reports/freeze_report.md,60,60.0,,1.0,0,reports/blind_pack/overlap.json,key=n_blind,987cb91,scripts/kappa_blind.py overlap,manual
 freeze_report-1231,reports/freeze_report.md,57,57.0,,1.0,0,reports/blind_pack/overlap.json,key=blind_in_e_main,987cb91,scripts/kappa_blind.py overlap,manual
