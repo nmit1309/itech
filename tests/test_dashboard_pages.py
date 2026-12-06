@@ -74,6 +74,7 @@ def bundle_dir(tmp_path_factory):
 def _run(bundle_dir, page, monkeypatch, **widgets):
     from streamlit.testing.v1 import AppTest
     monkeypatch.setenv("SMARTCOACH_BUNDLE", str(bundle_dir))
+    monkeypatch.setenv("SMARTCOACH_LLM_CACHE_DIR", str(bundle_dir / "llm_cache_empty"))   # no cached LLM text
     at = AppTest.from_file(str(ROOT / PAGES[page]), default_timeout=120).run()
     for key, value in widgets.items():
         at.selectbox(key=key).set_value(value).run()
@@ -149,6 +150,7 @@ def test_possession(bundle_dir, monkeypatch, which):
         scope = "Demo"
     from streamlit.testing.v1 import AppTest
     monkeypatch.setenv("SMARTCOACH_BUNDLE", str(bundle_dir))
+    monkeypatch.setenv("SMARTCOACH_LLM_CACHE_DIR", str(bundle_dir / "llm_cache_empty"))   # no cached LLM text
     at = AppTest.from_file(str(ROOT / PAGES["poss"]), default_timeout=120).run()
     at.radio(key="scope").set_value(scope).run()
     for k, v in widgets.items():

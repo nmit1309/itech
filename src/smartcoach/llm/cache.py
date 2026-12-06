@@ -1,0 +1,37 @@
+"""Cache theo hash (sha256 của facts sắp xếp khóa + prompt_version + model) và sổ chi phí cộng dồn.
+
+Mỗi mục: outputs/llm/cache/<key>.json (văn bản, nguồn LLM/mẫu, kết quả validator, các lần gọi, usage, chi phí).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Dict, Optional
+
+
+def read(cache_dir: Path, key: str) -> Optional[Dict]:
+    p = Path(cache_dir) / f"{key}.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def write(cache_dir: Path, key: str, entry: Dict) -> Path:
+    d = Path(cache_dir)
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / f"{key}.json"
+    p.write_text(json.dumps(entry, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+    return p
+
+
+def spent_usd(ledger: Path) -> float:
+    p = Path(ledger)
+    if not p.exists():
+        return 0.0
+    return sum(json.loads(line)["cost_usd"] for line in p.read_text(encoding="utf-8").splitlines() if line.strip())
+
+
+def record(ledger: Path, row: Dict) -> None:
+    p = Path(ledger)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")

@@ -24,4 +24,4 @@ if b is not None:
     with st.expander(text.LIMITATIONS_TITLE, expanded=True):
         st.markdown("\n".join(f"- {x}" for x in text.LIMITATIONS))
 
-    ui.llm_box("overview", "overview")
+    ui.llm_box(b, "overview", "overview")

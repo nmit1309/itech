@@ -1,0 +1,24 @@
+# Lớp LLM của dashboard (Giai đoạn 4B, KHÁM PHÁ). Đọc bởi src/smartcoach/llm/.
+# Nhiệt độ không đặt được: claude-opus-5-5 từ chối temperature/top_p (400). Tái lập dựa trên cache theo hash
+# (sha256 của facts sắp xếp khóa + prompt_version + model); sinh lại có thể ra câu khác.
+# Opus 5.5 không tắt được thinking: độ sâu chỉnh bằng effort.
+# Dữ liệu gửi ra ngoài: chỉ facts (số tổng hợp, tên đặc trưng, tên lớp, id possession; human_label chỉ cho
+# E-main trừ gói mù). Không gửi tracking, không tên cầu thủ. Dữ liệu SportVU/NBA.com chỉ dùng phi thương mại;
+# chỉ số tổng hợp được gửi qua API theo điều khoản thương mại của Anthropic.
+# Khóa API: biến môi trường ANTHROPIC_API_KEY hoặc .streamlit/secrets.toml (gitignore). Không commit khóa.
+
+model: claude-opus-5-5
+effort: low
+max_tokens: 4000
+prompt_version: v1
+# cache và sổ chi phí (gitignore, không nằm trong outputs/dashboard_bundle để build lại bundle không xóa cache)
+cache_dir: outputs/llm/cache
+ledger: outputs/llm/cost_ledger.jsonl
+# true: chỉ đọc cache, ẩn nút [Sinh], không tạo client
+cache_only: true
+# trần chi phí cho toàn bộ 4B (USD); sổ chi phí cộng dồn mọi lần gọi thật
+cost_cap_usd: 5.0
+# giá niêm yết claude-opus-5-5, USD cho mỗi triệu token
+price_input_per_mtok: 4.0
+price_output_per_mtok: 20.0
+max_words: 120

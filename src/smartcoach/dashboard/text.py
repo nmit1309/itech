@@ -104,3 +104,9 @@ MODEL_SHAP = "SHAP toàn cục (khám phá, không nhân quả)"
 
 LLM_TITLE = "Giải thích bằng lời"
 LLM_NOT_READY = "Chưa có giải thích bằng lời cho mục này."
+LLM_SOURCE = "Nguồn: {source}"
+LLM_NOTE = ("Văn bản sinh từ facts của bundle và đã qua bộ kiểm tra (số, từ cấm, độ dài, tên lớp). Tái lập dựa trên "
+            "cache theo hash; sinh lại có thể ra câu khác. Khám phá, không khẳng định chiến thuật thật.")
+LLM_TEMPLATE_NOTE = "Câu mẫu tất định: chưa có văn bản LLM trong cache cho mục này."
+LLM_BUTTON = "Sinh"
+LLM_ERROR = "Gọi LLM không thành công ({err}); hiện câu mẫu."

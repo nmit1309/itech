@@ -32,4 +32,4 @@ if b is not None:
             "CI Holm": [f"[{fmt(lo, 2)}; {fmt(hi, 2)}]" for lo, hi in zip(rows["holm_ci_lo_pp"], rows["holm_ci_hi_pp"])],
             "kết luận": rows["status_text"],
         }), hide_index=True, width="stretch")
-        ui.llm_box("context_cell", cid)
+        ui.llm_box(b, "context_cell", cid)

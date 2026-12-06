@@ -82,4 +82,4 @@ if b is not None:
         }), hide_index=True, width="stretch")
 
     if wf is not None:
-        ui.llm_box("possession", pid)
+        ui.llm_box(b, "possession", pid)

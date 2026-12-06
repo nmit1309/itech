@@ -70,3 +70,4 @@ outputs/dashboard_bundle
 .streamlit/secrets.toml
 # 4B-3: ảnh chụp màn hình dashboard (trang Possession có thể hiện nhãn người), chỉ local
 outputs/dashboard_screens
+outputs/llm
