@@ -26,6 +26,12 @@ def test_stage4_private_paths_are_ignored(rel):
     assert r.returncode == 0, f"{rel} must be gitignored (human labels / API key)"
 
 
+def test_bundle_dir_ignored_before_it_exists():
+    # prepare_output_dir checks the directory BEFORE creating it; a 'dir/' pattern would not match then
+    from smartcoach.training.weak_baselines import is_git_ignored
+    assert is_git_ignored(ROOT / "outputs" / "dashboard_bundle")
+
+
 def test_streamlit_config_other_than_secrets_not_ignored():
     # only the secrets file is private; a shared .streamlit/config.toml may be committed
     r = subprocess.run(["git", "check-ignore", "-q", "--no-index", ".streamlit/config.toml"], cwd=ROOT)
