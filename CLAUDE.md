@@ -131,6 +131,7 @@ pytest -q
 | 3d-2 | Tactic usage by tracking context (DESCRIPTIVE, no PPP; D18, D19): prereg `configs/3d2_prereg.yaml` (`0f0a8e9`), run from `c141c6c` | ✅ Complete, chờ duyệt (`reports/3d-2_report.md`). Tầng B (tỉ số) KHÔNG qua cổng (B1 95,97%, B2 96,84%); m = 8; 2 kết luận ở C1 (< 2 phút vs > 6 phút: isolation +4,85, motion_offense −7,68 điểm %). Chưa làm dashboard |
 | SHAP (v1.2) | SHAP của M4 xgboost all21 trên test weak (1763) và E-main (217), KHÁM PHÁ, không nhân quả: plan `configs/shap_plan.yaml` (`bd76b9d`, Sửa đổi 1 `4d6a98e`: độ nhạy 4 đầu ra chiến thuật) | ✅ Complete, chờ duyệt (`reports/shap_report.md`). Compute (người chạy, > 10 phút): `python scripts/shap_m4.py compute --out outputs/shap/<run>`; analyze (khoảng 10 s, cây sạch): `python scripts/shap_m4.py analyze --run outputs/shap/run2`. circular14 mang 77,04% \|SHAP\| (chia đều 66,67%); D36, D37 |
 | 3.6/4 | Streamlit dashboard nhận diện chiến thuật (CHỈ HIỂN THỊ, KHÁM PHÁ): bảng possession theo trận, xác suất p5/p4, quỹ đạo, phân bố ép chọn theo trận/đội với ngưỡng độ tin cậy. Không có kết quả possession, không gọi advisor/explainer/predictor | ✅ Complete, chờ duyệt (`reports/4_report.md`) |
+| 4B | Dashboard multipage + lớp LLM (KHÁM PHÁ, chỉ đọc artifact đóng băng), nhánh `stage4-dashboard`: plan `docs/stage4_plan.md` | 🔄 Đang làm (mốc 4B-1 → 4B-6) |
 
 ## TODO(STAGE2) Items
 Find with `grep -rn "TODO(STAGE2)" configs src scripts tests`. As of 3.4d there are 10, all in `configs/` (none in code):
@@ -275,6 +276,30 @@ Chi tiết: `reports/4_report.md`.
 - Chạy: `streamlit run app/streamlit_app.py`. Logic ở `src/smartcoach/dashboard/` (app chỉ gọi); test `tests/test_dashboard.py` (dữ liệu giả, AppTest).
 - Nạp `outputs/3d/tactic_oof.parquet` chỉ khi sha256 khớp `reports/3d1/output_sha256.txt`; metadata chỉ 5 cột whitelist (`METADATA_COLUMNS`) của `data/real/possessions_index.csv`.
 - CẤM trên dashboard: điểm/PPP/kết quả possession, xếp hạng chiến thuật theo chất lượng, từ ngữ khuyến nghị, gọi `advisor/`. Test "cấm" quét mã nguồn và text hiển thị.
+
+## Giai đoạn 4 (4B: dashboard + lớp LLM, nhánh `stage4-dashboard`)
+Kế hoạch: `docs/stage4_plan.md`; tổng hợp kết quả: `docs/tong_hop_ket_qua_results.md` (mục R11 đã cũ, không dùng; trạng thái lấy từ git và pytest). Sai lệch: D41 (thay "gợi ý chiến thuật" bằng "Tra cứu bối cảnh (mô tả)").
+
+**Nguyên tắc Giai đoạn 4** (chép nguyên văn từ prompt 4B, mục 1):
+
+1. **Chỉ đọc artifact đã đóng băng.**
+   - Không huấn luyện lại, không chỉnh model, không tính SHAP mới.
+   - Không gọi `predict` ở bất kỳ đâu, kể cả trên E-main hay gói mù 60.
+2. **Mọi số hiển thị trên giao diện hoặc đưa cho LLM phải tra được về sổ số liệu** (qua `configs/dashboard_numbers.yaml`) hoặc về một artifact có sha256 trong manifest. Không gõ số tay.
+3. **Ngôn ngữ:**
+   - luôn viết "được model phân loại là …";
+   - không dùng các từ trong danh sách cấm (mục 4c);
+   - không đưa tỉ lệ tuyệt đối của chiến thuật như tần suất thật;
+   - không có tầng đề xuất chiến thuật.
+4. **Gói mù 60:** không có id nào của gói mù trong bundle, trong tập demo hay trong bất kỳ thứ gì gửi qua API.
+5. **Nhãn người:** chỉ hiện cho E-main trừ gói mù (160 pha), chỉ chạy local. Bundle nằm trong gitignore và không công khai.
+6. **Job ước lượng chạy > 10 phút:** đưa lệnh cho tôi chạy, không tự chạy.
+7. **Quyết định đi được hai hướng và ảnh hưởng tới kết quả hay nội dung hiển thị:** dừng và hỏi, không tự chọn.
+
+("mục 4c" là mục validator của prompt 4B: danh sách từ cấm nằm ở `src/smartcoach/llm/validator.py` khi viết xong.)
+- Số hiển thị: `configs/dashboard_numbers.yaml` (strict trong `configs/numbers_scope.yaml`, nguồn tay ở `reports/numbers_manual.csv`). Từ điển đặc trưng: `configs/feature_dictionary_vi.yaml`.
+- Gitignore: `outputs/dashboard_bundle/` (chứa nhãn người, cache LLM), `.streamlit/secrets.toml` (khóa API). Không bao giờ commit khóa.
+- Mỗi mốc 4B: pytest đạt, `python scripts/check_numbers.py` exit 0, commit, push `origin/stage4-dashboard` (không `--force`), không merge vào `smartcoach-model`.
 
 ## Rủi ro đã biết
 - **Thứ tự thực thể trong synthetic**: synthetic có quy ước thực thể 0=ball-handler, 1=screener; model thật không được dựa vào thứ tự này. lstm/cnnlstm/xgboost/logreg nhận đặc trưng bất biến nên chênh lệch gốc-xáo bằng 0 **do cấu trúc**; con số 0 đó không nói lên chất lượng model. Model dummy cố ý giữ nguyên làm mốc: test macro-F1 93,4% xuống 61,2% khi xáo (SYNTHETIC - không dùng cho báo cáo).

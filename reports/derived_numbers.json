@@ -104,6 +104,13 @@
       "reports/3.5b/metrics/metrics.csv"
     ]
   },
+  "weak_test_gap_m4_minus_m5_mean3": {
+    "value": 0.1928549854024756,
+    "formula": "mean over seeds of weak_test_macro_f1, M4_xgboost_all21 minus M5_xgboost_noncircular7",
+    "inputs": [
+      "reports/3.5c/run1/1c_points.csv"
+    ]
+  },
   "d3d2_C1_n_i_x": {
     "value": 1218.0,
     "formula": "n_i[0] of C1",

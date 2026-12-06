@@ -86,6 +86,20 @@ def derive() -> dict:
               / m4.iloc[0]["precision_pick_and_roll"]),
         "predicted pick_and_roll on E-main, seed 42 = recall * support / precision", [msrc])
 
+    # Stage 4 (R5, dashboard): all21 - noncircular7 on the weak test, mean of 3 seeds each (3.5c points table;
+    # same weak-test reads as 3.5b B0, no new read)
+    psrc = "reports/3.5c/run1/1c_points.csv"
+    pts = pd.read_csv(ROOT / psrc)
+    wt = {}
+    for mname in ("M4_xgboost_all21", "M5_xgboost_noncircular7"):
+        s = pts[pts["model"] == mname]
+        if len(s) != 3:
+            raise SystemExit(f"expected 3 seeds of {mname} in {psrc}, got {len(s)}")
+        wt[mname] = s["weak_test_macro_f1"].mean()
+    out["weak_test_gap_m4_minus_m5_mean3"] = item(
+        wt["M4_xgboost_all21"] - wt["M5_xgboost_noncircular7"],
+        "mean over seeds of weak_test_macro_f1, M4_xgboost_all21 minus M5_xgboost_noncircular7", [psrc])
+
     # 3d-2 comparisons: n pairs stored as tuples
     src = "reports/3d2/comparisons.csv"
     c = pd.read_csv(ROOT / src)
