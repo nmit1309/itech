@@ -51,6 +51,7 @@ if b is not None:
     st.dataframe(cm, width="stretch")
     st.caption(text.MODEL_CONF_NOTE)
     st.image(str(model_page_file(b, "paper/figures/confusion_best.png")))
+    st.caption(text.fill(text.MODEL_CONF_FIG, g))
 
     st.subheader(text.MODEL_SHAP)
     st.caption(text.SHAP_NOTE)

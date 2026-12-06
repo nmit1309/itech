@@ -128,6 +128,8 @@ MODEL_WEAK_CLASS = "Lớp yếu nhất: isolation"
 MODEL_CONF = "Ma trận nhầm lẫn của M4 trên E-main trừ gói mù (ép chọn bốn lớp)"
 MODEL_CONF_NOTE = ("Ma trận chỉ để minh họa. Hiệu chỉnh tỉ lệ bằng ma trận này cho CI rất rộng, không xác định "
                    "được, nên không dùng.")
+MODEL_CONF_FIG = ("Hình của bài báo: E-main đủ {r4_emain_n} pha (chưa trừ gói mù), có thêm cột ambiguous; "
+                  "bảng phía trên là phần đã trừ gói mù.")
 MODEL_SHAP = "SHAP toàn cục (khám phá, không nhân quả)"
 
 LLM_TITLE = "Giải thích bằng lời"
