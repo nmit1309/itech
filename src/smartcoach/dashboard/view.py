@@ -1,0 +1,166 @@
+"""Phía hiển thị của dashboard 4B: nạp bundle (kiểm sha256 theo manifest), tra số qua get_number, định dạng số kiểu Việt.
+
+Mọi số hiển thị đi qua một trong hai đường:
+- get_number(key): số của sổ số liệu (configs/dashboard_numbers.yaml -> numbers.json của bundle);
+- fmt(value, decimals): giá trị đọc từ một artifact có sha256 trong manifest (bundle, hoặc file tracked của trang Mô hình).
+Không import code model; không gọi predict.
+"""
+
+from __future__ import annotations
+
+import json
+import pickle
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
+import pandas as pd
+import yaml
+
+from smartcoach.dashboard.bundle import BUNDLE_DIR, BundleError, BundlePaths, load_manifest
+from smartcoach.dashboard.data import CLASSES5, TACTICS4, sha256_of
+from smartcoach.labeling.weak import holder_track
+
+ROOT = Path(__file__).resolve().parents[3]
+
+CLASS_VI = {
+    "pick_and_roll": "pick-and-roll",
+    "isolation": "isolation",
+    "motion_offense": "motion offense",
+    "fast_break": "fast break",
+    "ambiguous": "ambiguous (không xác định)",
+}
+
+
+def fmt(value: float, decimals: int = 2, sign: bool = False, pct: bool = False) -> str:
+    """Vietnamese number: decimal comma, U+2212 minus, optional explicit '+' and '%'."""
+    if value is None or (isinstance(value, float) and np.isnan(value)):
+        return "—"
+    s = f"{abs(value):.{decimals}f}".replace(".", ",")
+    if round(value, decimals) < 0:
+        s = "−" + s
+    elif sign and round(value, decimals) > 0:
+        s = "+" + s
+    return s + ("%" if pct else "")
+
+
+def fmt_clock(seconds: float) -> str:
+    """Game clock as m:ss (no tenths)."""
+    if seconds is None or np.isnan(seconds):
+        return ""
+    s = int(seconds)
+    return f"{s // 60}:{s % 60:02d}"
+
+
+@dataclass
+class Bundle:
+    dir: Path
+    manifest: Dict
+    numbers: Dict[str, Dict]
+    possessions: pd.DataFrame
+    shap: pd.DataFrame
+    demo: pd.DataFrame
+    context: pd.DataFrame
+    features: Dict[str, Dict]
+
+    def get_number(self, key: str) -> str:
+        """Printed value of a registry number (KeyError for an unknown key: never type a number by hand)."""
+        return self.numbers[key]["printed"]
+
+    @property
+    def direction_normalized(self) -> bool:
+        return bool(self.manifest.get("attack_direction", {}).get("normalized"))
+
+
+def bundle_dir() -> Path:
+    import os
+    return Path(os.environ.get("SMARTCOACH_BUNDLE", str(BUNDLE_DIR)))
+
+
+@lru_cache(maxsize=4)
+def _load(path: str) -> Bundle:
+    d = Path(path)
+    man = load_manifest(d, verify=True)
+    numbers = json.loads((d / "numbers.json").read_text(encoding="utf-8"))
+    fdict = yaml.safe_load((ROOT / "configs" / "feature_dictionary_vi.yaml").read_text(encoding="utf-8"))["features"]
+    want = man["inputs_sha256"].get("configs/feature_dictionary_vi.yaml")
+    if want and sha256_of(ROOT / "configs" / "feature_dictionary_vi.yaml") != want:
+        raise BundleError("configs/feature_dictionary_vi.yaml changed after the bundle was built; rebuild the bundle")
+    return Bundle(dir=d, manifest=man, numbers=numbers,
+                  possessions=pd.read_parquet(d / "possessions.parquet"),
+                  shap=pd.read_parquet(d / "shap_detail.parquet").set_index("possession_id"),
+                  demo=pd.read_parquet(d / "demo_detail.parquet").set_index("possession_id"),
+                  context=pd.read_parquet(d / "context.parquet"), features=fdict)
+
+
+def load_bundle() -> Bundle:
+    return _load(str(bundle_dir()))
+
+
+def model_page_file(b: Bundle, rel: str) -> Path:
+    """A tracked file of the Mô hình page, only if its sha256 matches the manifest."""
+    want = b.manifest.get("model_page_artifacts_sha256", {}).get(rel)
+    p = ROOT / rel
+    if want is None or not p.exists() or sha256_of(p) != want:
+        raise BundleError(f"{rel}: not declared in the bundle manifest or changed (sha256)")
+    return p
+
+
+# ---------------------------------------------------------------- possession
+def prediction(row: pd.Series) -> Dict:
+    """Prediction shown for a possession: M4 B0 when it has SHAP, else OOF; always with its source."""
+    if row["pred_source"] == "M4 B0":
+        probs = {c: float(row[f"m4b0_p5_{c}"]) for c in CLASSES5}
+        pred5, pred4 = row["m4b0_pred5"], row["m4b0_pred4"]
+        source = "M4 B0 (checkpoint 3.5b, trung bình ba seed)"
+    else:
+        probs = {c: float(row[f"oof_p5_{c}"]) for c in CLASSES5}
+        pred5, pred4 = row["oof_pred5"], row["oof_pred4"]
+        source = "OOF (cross-fitting 3d-1, trung bình ba seed)"
+    return {"probs": probs, "pred5": pred5, "pred4": pred4, "source": source, "source_key": row["pred_source"]}
+
+
+@lru_cache(maxsize=1)
+def _pkl_index(path: str, want_sha: str) -> Dict[str, np.ndarray]:
+    p = Path(path)
+    if sha256_of(p) != want_sha:
+        raise BundleError("possessions pkl differs from the bundle manifest (sha256)")
+    with open(p, "rb") as fh:
+        return {x.possession_id: np.asarray(x.trajectory, dtype=np.float32) for x in pickle.load(fh)}
+
+
+def trajectory(b: Bundle, pid: str) -> Tuple[np.ndarray, np.ndarray]:
+    """[T, 11, 2] and holder track: demo possessions from the bundle, others from the pkl (sha256 checked)."""
+    if pid in b.demo.index:
+        t = np.load(b.dir / "traj" / f"{pid}.npy", allow_pickle=False)
+        return t, np.asarray(b.demo.loc[pid, "holder_track"], dtype=np.int64)
+    paths = BundlePaths()
+    t = _pkl_index(str(paths.p(paths.pkl)), b.manifest["inputs_sha256"][paths.pkl])[pid]
+    cfg = yaml.safe_load(paths.p(paths.labeling_cfg).read_text(encoding="utf-8"))
+    return t, holder_track(t.astype(np.float64), cfg)
+
+
+def waterfall_items(b: Bundle, pid: str, top: int = 8) -> Optional[Dict]:
+    """Top features by |SHAP| for the predicted class, plus the sum of the rest; None without SHAP."""
+    if pid not in b.shap.index:
+        return None
+    r = b.shap.loc[pid]
+    feats = list(b.features)
+    vals = pd.Series({f: float(r[f"shap_{f}"]) for f in feats})
+    order = vals.abs().sort_values(ascending=False).index
+    head = [{"feature": f, "vi_name": b.features[f]["vi_name"], "shap": vals[f],
+             "value": float(r[f"feat_{f}"]), "unit": b.features[f]["unit"], "decimals": b.features[f]["decimals"],
+             "group": b.features[f]["group"]} for f in order[:top]]
+    return {"class": r["shap_class"], "expected_value": float(r["expected_value"]), "items": head,
+            "rest": float(vals[order[top:]].sum()), "n_rest": len(feats) - top}
+
+
+def class_caveat(pred: str, get_number) -> Optional[str]:
+    if pred == "pick_and_roll":
+        return (f"Precision lớp pick-and-roll của M4 trên nhãn người thấp ({get_number('pnr_precision_m4_emain')}): "
+                "nhiều pha motion offense bị phân loại thành pick-and-roll.")
+    if pred == "isolation":
+        return "Isolation là lớp yếu nhất trên nhãn người."
+    return None

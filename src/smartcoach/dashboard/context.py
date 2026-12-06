@@ -68,11 +68,12 @@ def comparison_status(row: pd.Series) -> Tuple[str, List[str]]:
 
 def status_text(status: str, failed: List[str]) -> str:
     if status == STATUS_PASSED:
-        return "Đạt quy tắc kết luận đã đăng ký"
+        return "Đạt quy tắc kết luận"
     if status == STATUS_CI_ONLY:
+        if failed == ["sign_iii"]:
+            return "CI không chứa 0 nhưng không đạt quy tắc kết luận (kiểm tra dấu với nhãn weak thất bại)"
         what = ", ".join(f"dấu theo {SIGN_VI[f]}" if f in SIGN_VI else f for f in failed)
-        weak = " với nhãn weak" if failed == ["sign_iii"] else ""
-        return f"CI không chứa 0 nhưng không đạt quy tắc kết luận (kiểm tra dấu{weak} thất bại: {what})"
+        return f"CI không chứa 0 nhưng không đạt quy tắc kết luận (kiểm tra thất bại: {what})"
     return "Không đủ bằng chứng"
 
 

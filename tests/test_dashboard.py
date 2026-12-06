@@ -32,6 +32,9 @@ APP = ROOT / "app" / "streamlit_app.py"
 DASHBOARD_SOURCES = [APP, *sorted((ROOT / "src/smartcoach/dashboard").glob("*.py"))]
 FORBIDDEN = ["points", "ppp", "đề xuất", "tối ưu", "recommend", "nên dùng", "hiệu quả", "điểm",
              "advisor", "explainer"]
+# 4B: "điểm" is allowed only as the unit "điểm %" (differences of the registered 3d-2 comparisons); "1c_points"
+# is a file name of reports/3.5c (tests/test_dashboard_pages.py holds the extended list for the 4B pages)
+_ALLOWED_RE = re.compile(r"điểm\s*%|1c_points")
 
 
 def make_oof(n_games=3, per_game=8, seed=0) -> pd.DataFrame:
@@ -201,7 +204,7 @@ def _norm(s: str) -> str:
 
 def test_forbidden_strings_not_in_dashboard_source():
     for path in DASHBOARD_SOURCES:
-        src = _norm(path.read_text(encoding="utf-8"))
+        src = _ALLOWED_RE.sub(" ", _norm(path.read_text(encoding="utf-8")))
         hits = [w for w in FORBIDDEN if w in src]
         assert not hits, f"{path.name}: {hits}"
 

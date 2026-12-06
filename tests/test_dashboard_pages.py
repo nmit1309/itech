@@ -1,0 +1,253 @@
+"""Giai đoạn 4B-3: các trang Streamlit (AppTest) trên bundle dựng tạm từ artifact thật.
+
+- mọi số trên text đã render nằm trong numbers.json (sổ số liệu), trong một artifact có khai báo (bundle / file
+  tracked có sha256 trong manifest), hoặc là hằng thiết kế có lý do (STRUCTURE);
+- trang Bối cảnh đánh dấu "đạt" đúng 2 phép;
+- từ cấm (v0 + danh sách 4c) không có trong text đã render và mã nguồn của các trang mới.
+Bỏ qua khi máy không có input khóa (gitignore).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from smartcoach import numbers as nb
+from smartcoach.dashboard import bundle as bd
+from smartcoach.dashboard import context as ctx
+from smartcoach.dashboard import text
+from smartcoach.dashboard.view import fmt
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGES = {"home": "app/Home.py", "poss": "app/pages/1_Possession.py", "ctx": "app/pages/2_Boi_canh.py",
+         "model": "app/pages/3_Mo_hinh.py"}
+REAL = all(bd.BundlePaths().p(r).exists() for r in (bd.BundlePaths.pkl, bd.BundlePaths.oof, bd.BundlePaths.joined))
+pytestmark = pytest.mark.skipif(not REAL, reason="locked inputs not on this machine")
+
+# Design constants that may print as numbers, each with its reason (like reports/numbers_ignore.csv).
+STRUCTURE = {
+    "1": "hiệp 1 / hạng 1 (ô của prereg 3d-2, thứ hạng)",
+    "2": "ô 'còn dưới 2 phút', 'còn 2–6 phút' (prereg 3d-2)",
+    "3": "hiệp 3 (prereg 3d-2)",
+    "4": "hiệp 4 (prereg 3d-2)",
+    "5": "hạng 5 (bảng top 5 SHAP theo lớp)",
+    "6": "ô 'còn trên 6 phút', 'còn 2–6 phút' (prereg 3d-2)",
+    "13": "số đặc trưng ngoài top 8 của waterfall (21 − 8)",
+}
+# v0 list + list 4c of prompt 4B; 'điểm' only as the unit 'điểm %'
+FORBIDDEN = ["points", "ppp", "đề xuất", "tối ưu", "recommend", "nên dùng", "nên chạy", "hiệu quả", "advisor",
+             "explainer", "gây ra", "dẫn đến", "dự báo chiến thuật", "khuyến nghị", "đáng tin cậy cao",
+             "tần suất thật"]
+FORBIDDEN_RE = [re.compile(r"điểm(?!\s*%)"), re.compile(r"đội\s+(dùng|sử dụng|chạy)")]
+
+
+def _norm(s: str) -> str:
+    return unicodedata.normalize("NFC", s).lower()
+
+
+def _strip_accents(s: str) -> str:
+    s = unicodedata.normalize("NFD", s.replace("đ", "d").replace("Đ", "D"))
+    return "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+
+
+def forbidden_hits(s: str):
+    s = _norm(s)
+    plain = _strip_accents(s)
+    hits = [w for w in FORBIDDEN if w in s or _strip_accents(w) in plain]
+    hits += [r.pattern for r in FORBIDDEN_RE if r.search(s)]
+    return hits
+
+
+@pytest.fixture(scope="module")
+def bundle_dir(tmp_path_factory):
+    d = tmp_path_factory.mktemp("bundle")
+    bd.build_bundle(d, {"commit": "test", "dirty": False, "state": "test"})
+    return d
+
+
+def _run(bundle_dir, page, monkeypatch, **widgets):
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setenv("SMARTCOACH_BUNDLE", str(bundle_dir))
+    at = AppTest.from_file(str(ROOT / PAGES[page]), default_timeout=120).run()
+    for key, value in widgets.items():
+        at.selectbox(key=key).set_value(value).run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert not at.error, [e.value for e in at.error]
+    return at
+
+
+def _shown(at) -> str:
+    parts = []
+    for kind in ("title", "header", "subheader", "caption", "markdown", "warning", "info", "error"):
+        parts += [str(e.value) for e in getattr(at, kind)]
+    for e in at.dataframe:
+        v = e.value
+        shown_index = [str(i) for i in v.index] if v.index.dtype == object else []   # hide_index tables: no index
+        parts += [str(c) for c in v.columns] + shown_index + v.astype(str).agg(" ".join, axis=1).tolist()
+    return "\n".join(parts)
+
+
+def _formatted(values) -> set:
+    """Every way the pages print an artifact value: fmt with 0-3 decimals (signed or not), integers."""
+    out = set()
+    for v in values:
+        if v is None or isinstance(v, (bool, np.bool_)) or (isinstance(v, float) and np.isnan(v)):
+            continue
+        if isinstance(v, (int, float, np.integer, np.floating)):
+            for d in range(4):
+                out |= {fmt(float(v), d), fmt(float(v), d, sign=True), fmt(float(v) * 100, d, pct=True)}
+            if float(v).is_integer():
+                out.add(str(int(v)))
+        elif isinstance(v, str) and re.fullmatch(r"\d+", v):
+            out.add(v)
+    return {t.printed for s in out for t in nb.extract_tokens(s)}
+
+
+def _numeric_cells(df: pd.DataFrame):
+    return [x for c in df.columns for x in df[c].tolist() if not isinstance(x, (list, np.ndarray))]
+
+
+def _registry(bundle_dir) -> set:
+    nums = json.loads((bundle_dir / "numbers.json").read_text(encoding="utf-8"))
+    return {v["printed"] for v in nums.values()}
+
+
+def _unexplained(shown: str, allowed: set):
+    return sorted({t.printed for t in nb.extract_tokens(shown)} - allowed - set(STRUCTURE))
+
+
+# ---------------------------------------------------------------- pages
+def test_home(bundle_dir, monkeypatch):
+    at = _run(bundle_dir, "home", monkeypatch)
+    nums = json.loads((bundle_dir / "numbers.json").read_text(encoding="utf-8"))
+    assert at.warning[0].value == text.banner(lambda k: nums[k]["printed"])
+    shown = _shown(at)
+    for key in ("r3_m4_macro_f1", "r3_m4_minus_m3", "r4_m3_ambiguous_n", "r5_gap_human", "r6_spearman_all",
+                "c1_isolation_diff_pp", "c1_motion_diff_pp"):
+        assert nums[key]["printed"] in shown, key
+    assert _unexplained(shown, _registry(bundle_dir)) == []
+    assert all(x in shown for x in text.LIMITATIONS)
+    assert not forbidden_hits(shown)
+
+
+@pytest.mark.parametrize("which", ["D1", "D3", "nonshap"])
+def test_possession(bundle_dir, monkeypatch, which):
+    P = pd.read_parquet(bundle_dir / "possessions.parquet")
+    if which == "nonshap":
+        row = P[~P["has_shap"] & (P["interp_ratio"] > 0)].iloc[0]
+        widgets = {"game": row["game_id"], "possession": row["possession_id"]}
+        scope = "Tất cả"
+    else:
+        row = P[P["demo_group"] == which].iloc[0]
+        widgets = {"game": row["game_id"], "possession": row["possession_id"]}
+        scope = "Demo"
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setenv("SMARTCOACH_BUNDLE", str(bundle_dir))
+    at = AppTest.from_file(str(ROOT / PAGES["poss"]), default_timeout=120).run()
+    at.radio(key="scope").set_value(scope).run()
+    for k, v in widgets.items():
+        at.selectbox(key=k).set_value(v).run()
+    assert not at.exception and not at.error
+    shown = _shown(at)
+    assert "Được model phân loại là" in shown and "Nguồn dự đoán:" in shown
+    assert ("M4 B0" in shown) == bool(row["has_shap"]) and ("OOF" in shown) == (not row["has_shap"])
+    if row["has_shap"]:
+        assert text.SHAP_NOTE in shown
+    else:
+        assert text.SHAP_NONE in shown
+    if isinstance(row["human_label"], str):
+        assert "Nhãn người" in shown
+    else:
+        assert "Nhãn người" not in shown
+    assert (text.POSS_DIRECTION in shown) == bool(json.loads(
+        (bundle_dir / "manifest.json").read_text(encoding="utf-8"))["attack_direction"]["normalized"])
+    sd = pd.read_parquet(bundle_dir / "shap_detail.parquet")
+    allowed = _registry(bundle_dir) | _formatted(_numeric_cells(P[P["possession_id"] == row["possession_id"]]))
+    allowed |= _formatted(_numeric_cells(sd[sd["possession_id"] == row["possession_id"]]))
+    allowed.add(row["game_id"])
+    assert _unexplained(shown, allowed) == []
+    assert not forbidden_hits(shown)
+
+
+@pytest.mark.parametrize("dim,cell", [(d, c) for d, cells in ctx.DIMENSIONS.items() for c in cells])
+def test_context_page(bundle_dir, monkeypatch, dim, cell):
+    at = _run(bundle_dir, "ctx", monkeypatch, dim=dim)
+    at.selectbox(key="cell").set_value(cell).run()
+    assert not at.exception and not at.error
+    shown = _shown(at)
+    hit = ctx.comparison_for_cell(dim, cell)
+    if hit is None:
+        assert text.CTX_NO_COMPARISON in shown
+        assert not at.dataframe
+    else:
+        df = at.dataframe[0].value
+        n_pass = int((df["kết luận"] == "Đạt quy tắc kết luận").sum())
+        assert n_pass == (2 if hit[0] == "C1" else 0)
+        if hit[0] == "C2":
+            fb = df[df["lớp được model phân loại"] == "fast break"]["kết luận"].iloc[0]
+            assert fb == "CI không chứa 0 nhưng không đạt quy tắc kết luận (kiểm tra dấu với nhãn weak thất bại)"
+            assert (df["kết luận"] == "Không đủ bằng chứng").sum() == 3
+    c = pd.read_parquet(bundle_dir / "context.parquet")
+    assert _unexplained(shown, _registry(bundle_dir) | _formatted(_numeric_cells(c))) == []
+    assert "tỉ lệ" not in " ".join(at.dataframe[0].value.columns) if at.dataframe else True
+    assert not forbidden_hits(shown)
+
+
+def test_context_page_passes_exactly_two_overall(bundle_dir, monkeypatch):
+    seen = {}
+    for dim, cell in (("time_left", "lt2"), ("quarter", "q1")):
+        at = _run(bundle_dir, "ctx", monkeypatch, dim=dim)
+        at.selectbox(key="cell").set_value(cell).run()
+        df = at.dataframe[0].value
+        for t, s in zip(df["lớp được model phân loại"], df["kết luận"]):
+            seen[(ctx.comparison_for_cell(dim, cell)[0], t)] = s
+    assert sorted(k for k, s in seen.items() if s == "Đạt quy tắc kết luận") == [("C1", "isolation"),
+                                                                                 ("C1", "motion offense")]
+
+
+def test_model_page(bundle_dir, monkeypatch):
+    at = _run(bundle_dir, "model", monkeypatch)
+    shown = _shown(at)
+    man = json.loads((bundle_dir / "manifest.json").read_text(encoding="utf-8"))
+    vals = []
+    for rel in man["model_page_artifacts_sha256"]:
+        if rel.endswith(".csv"):
+            vals += _numeric_cells(pd.read_csv(ROOT / rel))
+        elif rel.endswith(".json"):
+            vals += [v for _, v in nb.flatten(json.loads((ROOT / rel).read_text(encoding="utf-8")))]
+    assert _unexplained(shown, _registry(bundle_dir) | _formatted(vals)) == []
+    assert "Giải thích bằng lời" not in shown       # no LLM cell on this page
+    assert not forbidden_hits(shown)
+
+
+def test_model_page_refuses_changed_artifact(bundle_dir, tmp_path):
+    from smartcoach.dashboard import view
+    b = view._load(str(bundle_dir))
+    b.manifest["model_page_artifacts_sha256"]["reports/3.5c/run1/1c_points.csv"] = "0" * 64
+    try:
+        with pytest.raises(bd.BundleError):
+            view.model_page_file(b, "reports/3.5c/run1/1c_points.csv")
+    finally:
+        view._load.cache_clear()
+
+
+# ---------------------------------------------------------------- sources
+def test_new_page_sources_have_no_forbidden_words_and_no_typed_numbers():
+    files = [ROOT / p for p in PAGES.values()] + [ROOT / "src/smartcoach/dashboard" / f
+                                                  for f in ("view.py", "ui.py", "context.py", "bundle.py")]
+    for f in files:
+        src = f.read_text(encoding="utf-8").replace("1c_points", "")   # a file name, not wording
+        assert not forbidden_hits(src), f.name
+    # strings of the 4B part of text.py: no number token (numbers go through {key} or fmt)
+    src = (ROOT / "src/smartcoach/dashboard/text.py").read_text(encoding="utf-8")
+    part = src.split("Giai đoạn 4B (multipage)", 1)[1]
+    strings = re.findall(r'"((?:[^"\\]|\\.)*)"', part)
+    typed = [x for x in strings if nb.extract_tokens(re.sub(r"\{[a-z0-9_]+\}", " ", x))]
+    assert not typed, typed
+    assert not forbidden_hits(part)

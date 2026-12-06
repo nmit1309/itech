@@ -45,6 +45,18 @@ INDEX_COLUMNS = ["possession_id", "game_id", "quarter", "game_clock_start", "T",
 OUTPUT_FILES = ["possessions.parquet", "shap_detail.parquet", "demo_detail.parquet", "context.parquet", "numbers.json"]
 DEMO_PLAN = {"D1": 10, "D2": 16, "D3": 14}
 FIGURE_RE = re.compile(r"^\d{2}_(\d{10}_\d{4})\.png$")
+# Tracked artifacts read directly by the "Mô hình" page; their sha256 goes into the manifest and the page checks it.
+MODEL_PAGE_ARTIFACTS = [
+    "reports/3.5b/metrics/summary.csv",
+    "reports/3.5c/run1/1c_points.csv",
+    "reports/3.5c/run1/info.json",
+    "reports/shap/3b_per_class.csv",
+    "reports/3d2/summary.json",
+    "paper/figures/confusion_best.png",
+    "paper/figures/shap_importance_global.png",
+    "paper/figures/shap_beeswarm_global.png",
+    "docs/limitations.md",
+]
 
 
 class BundleError(RuntimeError):
@@ -424,6 +436,7 @@ def build_bundle(out: Path, snap: Dict[str, Any], paths: Optional[BundlePaths] =
             inputs[rel] = sha256_of(paths.p(rel))
     for f in sorted(paths.p(paths.figures_dir).glob("*.png")):
         inputs[f"{paths.figures_dir}/{f.name}"] = sha256_of(f)
+    model_page = {rel: sha256_of(paths.p(rel)) for rel in MODEL_PAGE_ARTIFACTS}
 
     outputs = {name: sha256_of(out / name) for name in OUTPUT_FILES}
     outputs.update({f"traj/{f.name}": sha256_of(f) for f in sorted(traj_dir.glob("*.npy"))})
@@ -433,6 +446,7 @@ def build_bundle(out: Path, snap: Dict[str, Any], paths: Optional[BundlePaths] =
         "git": {"commit": snap.get("commit"), "dirty": snap.get("dirty"), "state": snap.get("state")},
         "inputs_sha256": dict(sorted(inputs.items())),
         "outputs_sha256": dict(sorted(outputs.items())),
+        "model_page_artifacts_sha256": model_page,
         "counts": {
             "oof_rows": int(n_before), "blind_dropped": int(n_blind_dropped), "possessions": int(len(poss)),
             "has_shap": int(poss["has_shap"].sum()), "shap_set_a": int((poss["shap_set"] == "a").sum()),
