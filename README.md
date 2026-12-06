@@ -133,11 +133,12 @@ After completing subsequent phases, you'll be able to:
 4. Run inference on possessions
 5. Launch Streamlit interface for visualization
 
-## Dashboard nhận diện chiến thuật (Giai đoạn 4, chỉ hiển thị, khám phá)
+## Dashboard (Giai đoạn 4B, khám phá, chỉ đọc artifact đóng băng)
 ```bash
-streamlit run app/streamlit_app.py
+python scripts/build_dashboard_bundle.py   # dựng outputs/dashboard_bundle/ (gitignore, có nhãn người: chỉ chạy local)
+streamlit run app/Home.py
 ```
-Đọc `outputs/3d/tactic_oof.parquet` (sha256 phải khớp `reports/3d1/output_sha256.txt`), 5 cột metadata của `data/real/possessions_index.csv` và tensor quỹ đạo của `data/real/possessions_unlabeled.pkl`. Chỉ hiển thị chiến thuật model nhận diện kèm xác suất. Chi tiết: `reports/4_report.md`.
+Bốn trang: Tổng quan, Possession, Tra cứu bối cảnh (mô tả), Mô hình. Bản v0 một trang (`app/streamlit_app.py`, `reports/4_report.md`) đã bỏ. Kế hoạch: `docs/stage4_plan.md`.
 
 ## Huấn luyện (Phase 3.2)
 Chạy trong thư mục `smartcoach-model`, đã activate venv. Hiện chỉ có model `dummy` để kiểm thử framework; mọi kết quả trên synthetic đều là "SYNTHETIC - không dùng cho báo cáo".

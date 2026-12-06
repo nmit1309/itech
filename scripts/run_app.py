@@ -11,7 +11,7 @@ def main():
     """Run the Streamlit application."""
     print("Streamlit app runner placeholder")
     print("This script will be implemented in Phase 3.6")
-    print("Would run: streamlit run app/streamlit_app.py")
+    print("Would run: streamlit run app/Home.py")
 
     # For now, just show help
     if len(sys.argv) > 1 and sys.argv[1] == "--help":

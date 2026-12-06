@@ -240,7 +240,8 @@ def test_model_page_refuses_changed_artifact(bundle_dir, tmp_path):
 # ---------------------------------------------------------------- sources
 def test_new_page_sources_have_no_forbidden_words_and_no_typed_numbers():
     files = [ROOT / p for p in PAGES.values()] + [ROOT / "src/smartcoach/dashboard" / f
-                                                  for f in ("view.py", "ui.py", "context.py", "bundle.py")]
+                                                  for f in ("__init__.py", "data.py", "plots.py", "text.py", "view.py", "ui.py",
+                                                            "context.py", "bundle.py")]
     for f in files:
         src = f.read_text(encoding="utf-8").replace("1c_points", "")   # a file name, not wording
         assert not forbidden_hits(src), f.name
