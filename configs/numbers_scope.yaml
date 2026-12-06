@@ -86,6 +86,13 @@ docs:
     sources: [reports/shap/summary.json, reports/shap/3a_global.csv, reports/shap/3a_spearman.csv,
               reports/shap/3b_per_class.csv, reports/shap/3c_shares.csv, reports/shap/3d_groups.csv,
               reports/shap/3d_top.csv, reports/3.5b/metrics/paired.csv]
+  # Giai đoạn 4B: ánh xạ tên ngữ nghĩa -> số hiển thị trên dashboard / đưa cho LLM; mọi dòng có nguồn tay
+  # (reports/numbers_manual.csv), chỉ nguồn đúng phase (3.5b / 3.5c / shap / 3d2 / derived), không review_v2
+  configs/dashboard_numbers.yaml:
+    scope: strict
+    sources: [reports/3.5b/metrics/summary.csv, reports/3.5b/metrics/paired.csv, reports/3.5b/metrics/metrics.csv,
+              reports/3.5c/run1/1a_summary.csv, reports/3.5c/run1/1a_paired.csv, reports/3.5c/run1/info.json,
+              reports/shap/3c_shares.csv, reports/3d2/comparisons.csv, reports/derived_numbers.json]
   reports/3.5b-0_report.md: {scope: inventory}
   reports/3.5b-B0_report.md: {scope: inventory}
   reports/3.5b_report.md: {scope: inventory}

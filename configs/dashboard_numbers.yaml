@@ -1,0 +1,142 @@
+# Giai đoạn 4B (dashboard): tên ngữ nghĩa -> khóa sổ số liệu (reports/numbers_registry.csv). Mọi số hiển thị trên dashboard hoặc
+# đưa cho LLM đi qua file này (get_number(key)); không gõ số tay trong code giao diện.
+#
+# File này nằm trong phạm vi strict của configs/numbers_scope.yaml: mỗi giá trị printed là một dòng sổ có
+# doc = configs/dashboard_numbers.yaml, nguồn khai báo tay ở reports/numbers_manual.csv, và registry_id trỏ về dòng đó.
+# Quy tắc nguồn (prompt 4B, mục 4B-1): chỉ dùng nguồn đúng phase.
+#   R3, R4, R6: reports/3.5b/metrics/* hoặc reports/3.5c/run1/*;
+#   R5: reports/3.5b/metrics/paired.csv, reports/derived_numbers.json (dẫn xuất từ reports/3.5c/run1/1c_points.csv),
+#       reports/shap/3c_shares.csv cho phần SHAP;
+#   thẻ bối cảnh: reports/3d2/comparisons.csv;
+#   precision PnR: reports/derived_numbers.json (dẫn xuất từ reports/3.5b/metrics/metrics.csv).
+# Không dùng nguồn reports/review_v2/*.
+# Không viết chữ số rời trong chú thích hay nhãn của file này: mọi token số ở đây phải có dòng sổ.
+
+numbers:
+  # R3. Kết quả chính trên nhãn người (E-main)
+  r3_m4_macro_f1:
+    printed: "0,491"
+    label: macro-F1 của M4 trên E-main, trung bình ba seed
+    registry_id: dashboard_numbers-1702
+  r3_m4_macro_f1_sd:
+    printed: "0,014"
+    label: độ lệch chuẩn qua ba seed của macro-F1 M4 trên E-main
+    registry_id: dashboard_numbers-1703
+  r3_m4_minus_m3:
+    printed: "+0,159"
+    label: M4 trừ M3 (luật weak), macro-F1 trên E-main
+    registry_id: dashboard_numbers-1704
+  r3_m4_minus_m3_ci_lo:
+    printed: "0,070"
+    label: cận dưới CI bootstrap theo trận của M4 trừ M3
+    registry_id: dashboard_numbers-1705
+  r3_m4_minus_m3_ci_hi:
+    printed: "0,239"
+    label: cận trên CI bootstrap theo trận của M4 trừ M3
+    registry_id: dashboard_numbers-1706
+
+  # R4. Lợi thế của model nằm ở đâu (khám phá)
+  r4_m3_ambiguous_n:
+    printed: "98"
+    label: số pha E-main mà M3 trả ambiguous
+    registry_id: dashboard_numbers-1707
+  r4_emain_n:
+    printed: "217"
+    label: số pha E-main
+    registry_id: dashboard_numbers-1708
+  r4_decided_n:
+    printed: "119"
+    label: số pha E-main mà luật weak có quyết định
+    registry_id: dashboard_numbers-1709
+  r4_m4_minus_m3_decided:
+    printed: "+0,028"
+    label: M4 trừ M3 trên các pha luật có quyết định
+    registry_id: dashboard_numbers-1710
+  r4_m4_minus_m3_decided_ci_lo:
+    printed: "−0,042"
+    label: cận dưới CI của M4 trừ M3 trên các pha luật có quyết định
+    registry_id: dashboard_numbers-1711
+  r4_m4_minus_m3_decided_ci_hi:
+    printed: "0,104"
+    label: cận trên CI của M4 trừ M3 trên các pha luật có quyết định
+    registry_id: dashboard_numbers-1712
+  r4_m4_forced4_macro_f1:
+    printed: "0,530"
+    label: macro-F1 của M4 khi ép chọn một trong bốn lớp chiến thuật, E-main
+    registry_id: dashboard_numbers-1713
+
+  # R5. Circularity
+  r5_gap_weak_test:
+    printed: "0,193"
+    label: all21 trừ noncircular7 (M4 trừ M5) trên test weak, trung bình ba seed
+    registry_id: dashboard_numbers-1714
+  r5_gap_human:
+    printed: "+0,126"
+    label: all21 trừ noncircular7 (M4 trừ M5) trên nhãn người E-main
+    registry_id: dashboard_numbers-1715
+  r5_gap_human_ci_lo:
+    printed: "0,043"
+    label: cận dưới CI của M4 trừ M5 trên E-main
+    registry_id: dashboard_numbers-1716
+  r5_gap_human_ci_hi:
+    printed: "0,212"
+    label: cận trên CI của M4 trừ M5 trên E-main
+    registry_id: dashboard_numbers-1717
+  r5_shap_circular14_share:
+    printed: "77,0%"
+    label: tỉ phần trị tuyệt đối SHAP của nhóm circular14 trên test weak, năm đầu ra, trung bình ba seed
+    registry_id: dashboard_numbers-1718
+  r5_shap_equal_split_share:
+    printed: "66,7%"
+    label: tỉ phần của nhóm circular14 nếu các đặc trưng chia đều
+    registry_id: dashboard_numbers-1719
+
+  # R6. Test weak xếp hạng model sai
+  r6_spearman_all:
+    printed: "0,58"
+    label: Spearman giữa hạng trên test weak và hạng trên E-main, mọi điểm model x seed
+    registry_id: dashboard_numbers-1720
+  r6_spearman_without_m1:
+    printed: "0,34"
+    label: Spearman như trên khi bỏ M1
+    registry_id: dashboard_numbers-1721
+  r6_spearman_without_m1_ci_lo:
+    printed: "−0,28"
+    label: cận dưới CI của Spearman khi bỏ M1
+    registry_id: dashboard_numbers-1722
+  r6_spearman_without_m1_ci_hi:
+    printed: "0,67"
+    label: cận trên CI của Spearman khi bỏ M1
+    registry_id: dashboard_numbers-1723
+
+  # Thẻ bối cảnh (3d-2, phép C1: hiệp còn dưới hai phút so với còn trên sáu phút), điểm %, CI Holm
+  c1_isolation_diff_pp:
+    printed: "+4,85"
+    label: hiệu tỉ lệ possession được model phân loại là isolation, C1, điểm phần trăm
+    registry_id: dashboard_numbers-1724
+  c1_isolation_ci_lo:
+    printed: "2,30"
+    label: cận dưới CI Holm, C1 isolation
+    registry_id: dashboard_numbers-1725
+  c1_isolation_ci_hi:
+    printed: "7,38"
+    label: cận trên CI Holm, C1 isolation
+    registry_id: dashboard_numbers-1726
+  c1_motion_diff_pp:
+    printed: "−7,68"
+    label: hiệu tỉ lệ possession được model phân loại là motion offense, C1, điểm phần trăm
+    registry_id: dashboard_numbers-1727
+  c1_motion_ci_lo:
+    printed: "−11,26"
+    label: cận dưới CI Holm, C1 motion offense
+    registry_id: dashboard_numbers-1728
+  c1_motion_ci_hi:
+    printed: "−4,16"
+    label: cận trên CI Holm, C1 motion offense
+    registry_id: dashboard_numbers-1729
+
+  # Cảnh báo lớp trên trang Possession
+  pnr_precision_m4_emain:
+    printed: "0,383"
+    label: precision lớp pick-and-roll của M4 trên E-main, trung bình ba seed
+    registry_id: dashboard_numbers-1730

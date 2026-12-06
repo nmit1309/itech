@@ -1,0 +1,135 @@
+# Từ điển 21 đặc trưng của M4 (xgboost all21) cho dashboard và facts LLM (Giai đoạn 4, chỉ hiển thị).
+# Định nghĩa theo src/smartcoach/features/handcrafted.py: quỹ đạo 5 fps, đơn vị feet; "người gần bóng" là cầu thủ
+# tấn công gần bóng nhất ở từng frame (proxy cho người cầm bóng, không phải nhãn thật).
+# group: circular14 = 14 đặc trưng trùng hoặc tương quan mạnh với đầu vào luật weak (CLAUDE.md, mục 3.4c);
+#        noncircular7 = 7 đặc trưng còn lại.
+# decimals: số chữ số thập phân khi hiển thị giá trị đặc trưng.
+# Thứ tự khóa = thứ tự cột của SHAP parquet (outputs/shap/run2/shap_*.parquet); test kiểm tra điều này.
+
+features:
+  ball_speed_mean:
+    vi_name: Tốc độ bóng trung bình
+    unit: ft/s
+    description: Tốc độ trung bình của bóng trong suốt pha bóng.
+    group: circular14
+    decimals: 1
+  ball_speed_max:
+    vi_name: Tốc độ bóng lớn nhất
+    unit: ft/s
+    description: Tốc độ lớn nhất của bóng giữa hai frame liên tiếp, thường là lúc chuyền hoặc ném.
+    group: circular14
+    decimals: 1
+  ball_speed_std:
+    vi_name: Độ dao động tốc độ bóng
+    unit: ft/s
+    description: Độ lệch chuẩn của tốc độ bóng; cao khi bóng lúc nhanh lúc chậm.
+    group: circular14
+    decimals: 1
+  ball_path_length:
+    vi_name: Quãng đường bóng đi
+    unit: ft
+    description: Tổng quãng đường bóng di chuyển trong pha bóng; tăng theo độ dài pha.
+    group: circular14
+    decimals: 0
+  nearest_player_speed_mean:
+    vi_name: Tốc độ trung bình của người gần bóng
+    unit: ft/s
+    description: Tốc độ trung bình của cầu thủ tấn công đang gần bóng nhất.
+    group: circular14
+    decimals: 1
+  nearest_player_speed_max:
+    vi_name: Tốc độ lớn nhất của người gần bóng
+    unit: ft/s
+    description: Tốc độ lớn nhất của cầu thủ tấn công đang gần bóng nhất.
+    group: noncircular7
+    decimals: 1
+  nearest_player_speed_std:
+    vi_name: Độ dao động tốc độ người gần bóng
+    unit: ft/s
+    description: Độ lệch chuẩn tốc độ của cầu thủ tấn công đang gần bóng nhất.
+    group: noncircular7
+    decimals: 1
+  offense_min_pair_distance_mean:
+    vi_name: Khoảng cách gần nhất giữa hai cầu thủ tấn công (trung bình)
+    unit: ft
+    description: Ở mỗi thời điểm lấy khoảng cách của cặp cầu thủ tấn công đứng gần nhau nhất, rồi lấy trung bình.
+    group: circular14
+    decimals: 1
+  offense_min_pair_distance_min:
+    vi_name: Khoảng cách gần nhất giữa hai cầu thủ tấn công (nhỏ nhất)
+    unit: ft
+    description: Lúc hai cầu thủ tấn công đứng sát nhau nhất trong pha, thường gặp khi có màn chắn.
+    group: circular14
+    decimals: 1
+  offense_min_pair_distance_std:
+    vi_name: Độ dao động khoảng cách cặp tấn công gần nhất
+    unit: ft
+    description: Độ lệch chuẩn của khoảng cách cặp cầu thủ tấn công gần nhau nhất.
+    group: circular14
+    decimals: 1
+  nearest_defender_distance_mean:
+    vi_name: Khoảng cách tới hậu vệ gần nhất (trung bình)
+    unit: ft
+    description: Khoảng cách trung bình từ người gần bóng tới cầu thủ phòng thủ gần nhất.
+    group: circular14
+    decimals: 1
+  nearest_defender_distance_min:
+    vi_name: Khoảng cách tới hậu vệ gần nhất (nhỏ nhất)
+    unit: ft
+    description: Lúc cầu thủ phòng thủ áp sát người gần bóng nhất trong pha.
+    group: circular14
+    decimals: 1
+  nearest_defender_distance_std:
+    vi_name: Độ dao động khoảng cách tới hậu vệ
+    unit: ft
+    description: Độ lệch chuẩn khoảng cách từ người gần bóng tới cầu thủ phòng thủ gần nhất.
+    group: noncircular7
+    decimals: 1
+  offense_hull_area_mean:
+    vi_name: Diện tích đội hình tấn công (trung bình)
+    unit: ft²
+    description: Diện tích vùng bao quanh 5 cầu thủ tấn công, lấy trung bình theo thời gian.
+    group: circular14
+    decimals: 0
+  offense_hull_area_max:
+    vi_name: Diện tích đội hình tấn công (lớn nhất)
+    unit: ft²
+    description: Diện tích lớn nhất của vùng bao quanh 5 cầu thủ tấn công trong pha.
+    group: noncircular7
+    decimals: 0
+  offense_hull_area_std:
+    vi_name: Độ dao động diện tích đội hình tấn công
+    unit: ft²
+    description: Độ lệch chuẩn diện tích vùng bao quanh 5 cầu thủ tấn công.
+    group: noncircular7
+    decimals: 0
+  offense_spread_mean:
+    vi_name: Độ dàn trải đội hình tấn công (trung bình)
+    unit: ft
+    description: Khoảng cách trung bình từ cầu thủ tấn công tới tâm đội hình, lấy trung bình theo thời gian.
+    group: circular14
+    decimals: 1
+  offense_spread_max:
+    vi_name: Độ dàn trải đội hình tấn công (lớn nhất)
+    unit: ft
+    description: Mức dàn trải lớn nhất của đội hình tấn công trong pha.
+    group: noncircular7
+    decimals: 1
+  offense_spread_std:
+    vi_name: Độ dao động dàn trải đội hình
+    unit: ft
+    description: Độ lệch chuẩn mức dàn trải của đội hình tấn công.
+    group: noncircular7
+    decimals: 1
+  ball_longitudinal_displacement:
+    vi_name: Quãng dịch chuyển dọc sân của bóng
+    unit: ft
+    description: Khoảng cách theo chiều dọc sân giữa vị trí bóng đầu pha và cuối pha.
+    group: circular14
+    decimals: 0
+  nearest_player_switches:
+    vi_name: Số lần đổi người gần bóng
+    unit: lần
+    description: Số lần cầu thủ tấn công gần bóng nhất thay đổi, gần với số lần chuyền hoặc đổi người cầm bóng.
+    group: circular14
+    decimals: 0

@@ -64,3 +64,7 @@ repro/
 
 # SHAP (khám phá, configs/shap_plan.yaml): raw SHAP values only here; aggregates copied to reports/shap/
 outputs/shap/
+
+# Giai đoạn 4 (4B): bundle dashboard chứa nhãn người (160 pha) và cache LLM, không công khai; khóa API không bao giờ commit
+outputs/dashboard_bundle/
+.streamlit/secrets.toml
