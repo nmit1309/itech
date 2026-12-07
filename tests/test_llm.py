@@ -493,3 +493,96 @@ def test_build_llm_cache_refuses_without_committed_prereg(tmp_path, monkeypatch)
     monkeypatch.setattr(bl.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 1})())
     monkeypatch.setattr(client, "make_llm", lambda c, k: pytest.fail("called without prereg"))
     assert bl.main([]) == 2
+
+
+# ---------------------------------------------------------------- UI: which note goes under the LLM box
+AI_NOTE, FALLBACK_NOTE = "Văn bản do AI viết", "Câu mẫu tự động: AI không trả lời được"
+
+
+def test_llm_captions_follow_the_text_source_not_the_cache_flag():
+    from smartcoach.dashboard import text as t
+    from smartcoach.dashboard.ui import llm_captions
+    ai = llm_captions({"source": "LLM", "shown_source": "cache", "attempts": [{}]})
+    assert ai[0] == t.LLM_AI_NOTE and t.LLM_NOTE in ai and t.LLM_FALLBACK_NOTE not in ai
+    # a cached template (two validator failures, or a refusal) is not AI text
+    for out in ({"source": "mẫu", "shown_source": "cache", "attempts": [{}, {}], "refused": False},
+                {"source": "mẫu", "shown_source": "LLM", "attempts": [{}], "refused": True}):
+        c = llm_captions(out)
+        assert t.LLM_FALLBACK_NOTE in c and t.LLM_AI_NOTE not in c and t.LLM_NOTE not in c
+    # no cache yet, AI never asked
+    c = llm_captions({"source": "mẫu", "shown_source": "mẫu", "attempts": [], "refused": False})
+    assert t.LLM_TEMPLATE_NOTE in c and t.LLM_FALLBACK_NOTE not in c and t.LLM_AI_NOTE not in c
+
+
+@pytest.mark.skipif(not REAL, reason="locked inputs not on this machine")
+@pytest.mark.parametrize("case", ["ai", "fallback"])
+def test_llm_box_note_for_ai_text_and_for_template(tmp_path, monkeypatch, case):
+    """The box on Home, served from a seeded cache (cache_only, no client): AI text gets the AI note; a template
+    stored after the AI failed gets the fallback note and never the AI note."""
+    from streamlit.testing.v1 import AppTest
+
+    import smartcoach.llm.config as llm_config
+    from smartcoach.dashboard.view import _load, load_bundle
+
+    d = tmp_path / "bundle"
+    d.mkdir()
+    bd.build_bundle(d, {"commit": "test", "dirty": False, "state": "test"})
+    monkeypatch.setenv("SMARTCOACH_BUNDLE", str(d))
+    real = llm_config.load_config
+    patched = lambda **kw: real(cache_dir=str(tmp_path / "c"), ledger=str(tmp_path / "l.jsonl"), cache_only=True)
+    monkeypatch.setattr(llm_config, "load_config", patched)
+    monkeypatch.setattr(client, "make_llm", lambda *a, **k: pytest.fail("client created"))
+    c = patched()
+    f = build_facts(load_bundle(), "overview", "overview")
+    body = "Văn bản giả của AI cho mục tổng quan." if case == "ai" else template(f)
+    cache.write(c.cache_dir, cache_key(f, c.prompt_version, c.provider, c.model),
+                {"text": body, "source": "LLM" if case == "ai" else "mẫu", "attempts": [{}, {}],
+                 "refused": False, "validator": {"ok": True, "errors": []}})
+    _load.cache_clear()
+    at = AppTest.from_file(str(ROOT / "app/Home.py"), default_timeout=120).run()
+    assert not at.exception
+    caps = [str(x.value) for x in at.caption]
+    assert any(body == str(m.value) for m in at.markdown)
+    assert any("Nguồn: cache" in x for x in caps)
+    if case == "ai":
+        assert any(AI_NOTE in x for x in caps) and not any(FALLBACK_NOTE in x for x in caps)
+    else:
+        assert any(FALLBACK_NOTE in x for x in caps) and not any(AI_NOTE in x for x in caps)
+    _load.cache_clear()
+
+
+# ---------------------------------------------------------------- 4B-4f: the trial run is not gated by the prereg
+def _load_script(name):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, ROOT / f"scripts/{name}.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_llm_trial_runs_without_prereg_and_counts_toward_the_daily_limit(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+    lt = _load_script("llm_trial")
+    src = (ROOT / "scripts/llm_trial.py").read_text(encoding="utf-8")
+    assert "prereg" not in src.lower() and "subprocess" not in src     # no prereg gate in the trial script
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: pytest.fail("trial asked git"))
+    ids = ["0021500002_0086", "0021500002_0087", "0021500002_0088"]
+    monkeypatch.setattr(lt, "ROOT", tmp_path)
+    monkeypatch.setattr(lt, "load_bundle", lambda: None)
+    monkeypatch.setattr(lt, "pick", lambda b, n: ids[:n])
+    monkeypatch.setattr(lt, "build_facts", lambda b, k, x: poss(possession_id=x))
+    monkeypatch.setattr(lt, "load_config", lambda **kw: load_config(**{**kw, "ledger": str(tmp_path / "ledger.jsonl"),
+                                                                         "daily_request_limit": 2}))
+    monkeypatch.setattr(lt, "api_key", lambda env: None)
+    fake = FakeLLM([GOOD, GOOD, GOOD])
+    monkeypatch.setattr(client, "make_llm", lambda c, k: fake)
+    monkeypatch.setattr(sys, "argv", ["llm_trial.py", "--n", "3"])
+    (tmp_path / "outputs/llm").mkdir(parents=True)
+    lt.main()
+    assert len(fake.calls) == 2                                          # third item stopped by the daily limit
+    rows = [json.loads(x) for x in (tmp_path / "ledger.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 2 and all(r["tag"] == "4B-4f" and r["provider"] == "gemini" for r in rows)
+    assert cache.calls_on(tmp_path / "ledger.jsonl", rows[0]["quota_day"], "gemini") == 2
+    rep = json.loads((tmp_path / "outputs/llm/trial_4b4f.json").read_text(encoding="utf-8"))
+    assert [i["possession_id"] for i in rep["items"]] == ids[:2]
