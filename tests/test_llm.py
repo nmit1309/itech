@@ -586,3 +586,14 @@ def test_llm_trial_runs_without_prereg_and_counts_toward_the_daily_limit(tmp_pat
     assert cache.calls_on(tmp_path / "ledger.jsonl", rows[0]["quota_day"], "gemini") == 2
     rep = json.loads((tmp_path / "outputs/llm/trial_4b4f.json").read_text(encoding="utf-8"))
     assert [i["possession_id"] for i in rep["items"]] == ids[:2]
+
+
+def test_list_gemini_models_flash_rule():
+    lg = _load_script("list_gemini_models")
+    gen = ["generateContent", "countTokens"]
+    ok = [n for n in ["models/gemini-3.8-flash", "models/gemini-3.10-flash", "models/gemini-3.5-flash-lite",
+                      "models/gemini-2.5-pro", "models/gemini-omni-flash-preview", "models/gemini-3.1-flash-image",
+                      "models/gemini-2.0-flash-exp", "models/gemma-4-31b-it"] if lg.eligible_flash(n, gen)]
+    assert ok == ["models/gemini-3.8-flash", "models/gemini-3.10-flash"]
+    assert not lg.eligible_flash("models/gemini-3.8-flash", ["embedContent"])
+    assert sorted(ok, key=lg.version, reverse=True)[0] == "models/gemini-3.10-flash"
