@@ -19,6 +19,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# stdout chuyển ra file trên Windows mặc định cp1252: in tiếng Việt sẽ lỗi
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, str(ROOT / "src"))
 
 from smartcoach.dashboard.view import load_bundle  # noqa: E402
