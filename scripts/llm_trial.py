@@ -4,7 +4,9 @@ Thứ tự D1: sha256(possession_id + "stage4-demo-v1") tăng dần (như khi ch
 của mỗi lớp, rồi bù bằng các pha kế tiếp nếu chưa đủ 5. Cache thử ghi vào outputs/llm/trial_cache (không phải cache
 demo: prompt v1 chưa đóng băng); mọi lần gọi được cộng vào sổ chi phí chung outputs/llm/cost_ledger.jsonl.
 
-Nhà cung cấp và model theo configs/llm.yaml (D43: Gemini, gói miễn phí). Facts gửi đi không có nhãn người.
+Nhà cung cấp và model theo configs/llm.yaml (D43, D44). Facts gửi đi không có nhãn người.
+Lỗi tạm thời: mỗi pha gọi lại tối đa max_retries_per_item lần; hai pha liên tiếp không có câu trả lời thì dừng cả
+lượt chạy. Mọi lượt gửi đi (kể cả lỗi) nằm trong sổ gọi và được đếm vào daily_request_limit.
 
 Chạy: python scripts/llm_trial.py [--n 5]   (cần GEMINI_API_KEY, hoặc ANTHROPIC_API_KEY khi provider: anthropic,
 trong biến môi trường hoặc .streamlit/secrets.toml)
@@ -30,6 +32,9 @@ from smartcoach.llm.config import api_key, load_config  # noqa: E402
 from smartcoach.llm.facts import build_facts, facts_json  # noqa: E402
 
 
+STOP_AFTER_NO_ANSWER = 2
+
+
 def pick(b, n):
     d1 = b.possessions[b.possessions["demo_group"] == "D1"].copy()
     d1["h"] = [hashlib.sha256((p + "stage4-demo-v1").encode()).hexdigest() for p in d1["possession_id"]]
@@ -53,14 +58,26 @@ def main():
     key = api_key(client.api_key_env(cfg))
     print(f"provider {cfg.provider}, model {cfg.model or '(trống)'}")
     before = cache.spent_usd(cfg.ledger)
-    report = []
+    sent_before = cache.rows(cfg.ledger)
+    report, no_answer, streak, stopped = [], [], 0, None
     for pid in pick(b, args.n):
         f = build_facts(b, "possession", pid)
         try:
             out = client.explain(f, cfg, make_llm=lambda: client.make_llm(cfg, key), tag="4B-4f")
         except (client.DailyLimitReached, client.BudgetExceeded) as e:
+            stopped = f"{type(e).__name__}: {e}"
             print(f"dừng: {e}. Chạy lại sau để tiếp tục từ trial_cache.")
             break
+        except client.NoAnswer as e:
+            no_answer.append({"possession_id": pid, "error": str(e)})
+            streak += 1
+            print(f"{pid}: không có câu trả lời ({e})")
+            if streak >= STOP_AFTER_NO_ANSWER:
+                stopped = f"{streak} pha liên tiếp không có câu trả lời"
+                print(f"dừng: {stopped}.")
+                break
+            continue
+        streak = 0
         report.append({"possession_id": pid, "facts": json.loads(facts_json(f)), **{k: out[k] for k in
                        ("text", "source", "shown_source", "validator", "attempts", "refused")}})
         print("=" * 100)
@@ -76,13 +93,17 @@ def main():
     print("=" * 100)
     print(f"chi phí lượt này: {spent - before:.4f} USD; cộng dồn 4B: {spent:.4f} / {cfg.cost_cap_usd} USD")
     out_path = ROOT / "outputs/llm/trial_4b4f.json"
-    print(f"từ chối: {sum(r['refused'] for r in report)}/{len(report)}")
+    sent = cache.rows(cfg.ledger)[len(sent_before):]
+    print(f"từ chối: {sum(r['refused'] for r in report)}/{len(report)}; không có câu trả lời: {len(no_answer)}; "
+          f"request đã gửi lượt này (kể cả lỗi): {len(sent)}")
     out_path.write_text(json.dumps({"provider": cfg.provider, "model": cfg.model, "effort": cfg.effort,
                                     "temperature": cfg.temperature, "thinking_level": cfg.thinking_level,
                                     "thinking_budget": cfg.thinking_budget, "prompt_version": cfg.prompt_version,
                                     "refused": sum(r["refused"] for r in report),
                                     "spent_this_run_usd": spent - before, "spent_total_usd": spent,
-                                    "items": report}, ensure_ascii=False, indent=1), encoding="utf-8")
+                                    "requests_sent": len(sent),
+                                    "failed_requests": [r for r in sent if r.get("error")],
+                                    "no_answer": no_answer, "stopped": stopped, "items": report}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"ghi {out_path.relative_to(ROOT)}")
 
 

@@ -11,7 +11,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG = ROOT / "configs" / "llm.yaml"
-PROVIDERS = ("gemini", "anthropic")
+PROVIDERS = ("gemini", "anthropic", "ollama")
 
 
 @dataclass(frozen=True)
@@ -34,9 +34,23 @@ class LLMConfig:
     thinking_level: Optional[str] = None
     thinking_budget: Optional[int] = None
     daily_request_limit: Optional[int] = None
-    max_429_retries: int = 5
+    # lỗi tạm thời (503, 429 không phải hạn mức ngày): số lần gọi lại tối đa cho một mục
+    max_retries_per_item: int = 1
     backoff_initial_s: float = 10.0
     backoff_max_s: float = 120.0
+    # ollama
+    model_digest: str = ""
+    base_url: str = "http://localhost:11434"
+    seed: Optional[int] = None
+    think: Optional[bool] = None
+    request_timeout_s: float = 300.0
+
+    @property
+    def model_id(self) -> str:
+        """Định danh model trong khóa cache: Ollama thêm digest (tên tag có thể trỏ sang bản khác)."""
+        if self.provider == "ollama":
+            return f"{self.model}@{self.model_digest}"
+        return self.model
 
     def cost(self, input_tokens: int, output_tokens: int) -> float:
         return (input_tokens * self.price_input_per_mtok + output_tokens * self.price_output_per_mtok) / 1e6
@@ -58,12 +72,14 @@ def load_config(path: Path = CONFIG, **override) -> LLMConfig:
         p = Path(flat[k])
         flat[k] = p if p.is_absolute() else ROOT / p
     flat["model"] = flat.get("model") or ""
+    flat["model_digest"] = flat.get("model_digest") or ""
     return LLMConfig(**{k: flat[k] for k in LLMConfig.__dataclass_fields__ if k in flat})
 
 
-def api_key(env: str) -> Optional[str]:
-    """Khóa cho script: None nếu biến môi trường đã có (SDK tự đọc), nếu không thì từ .streamlit/secrets.toml."""
-    if os.environ.get(env):
+def api_key(env: Optional[str]) -> Optional[str]:
+    """Khóa cho script: None nếu biến môi trường đã có (SDK tự đọc), nếu không thì từ .streamlit/secrets.toml.
+    env None (Ollama): không cần khóa."""
+    if env is None or os.environ.get(env):
         return None
     p = ROOT / ".streamlit" / "secrets.toml"
     if not p.exists():

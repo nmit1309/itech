@@ -33,8 +33,17 @@ def spent_usd(ledger: Path) -> float:
     return sum(json.loads(line)["cost_usd"] for line in p.read_text(encoding="utf-8").splitlines() if line.strip())
 
 
+def rows(ledger: Path) -> list:
+    """Mọi dòng của sổ gọi (mỗi dòng là một request đã gửi, thành công hay lỗi)."""
+    p = Path(ledger)
+    if not p.exists():
+        return []
+    return [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
 def calls_on(ledger: Path, day: str, provider: str) -> int:
-    """Real calls of one provider logged on one quota day (rows written before the provider field count as anthropic)."""
+    """Requests of one provider sent on one quota day, failed ones included (rows written before the provider field
+    count as anthropic)."""
     p = Path(ledger)
     if not p.exists():
         return 0

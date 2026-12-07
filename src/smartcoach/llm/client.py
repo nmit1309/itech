@@ -1,17 +1,23 @@
 """Gọi LLM: cache -> (chỉ cache: câu mẫu) -> LLM -> validator -> gọi lại một lần với lỗi -> câu mẫu.
 
-Hai nhà cung cấp, chọn bằng `provider` trong configs/llm.yaml: Gemini (gói miễn phí, mặc định từ D43) và
-Anthropic (giữ lại). Client thật chỉ được tạo khi thật sự gọi; với cache_only=true thì không bao giờ tạo.
-Mỗi lần gọi thật được ghi vào sổ gọi (token, chi phí; Gemini miễn phí ghi 0 USD); vượt trần cost_cap_usd hoặc
-vượt daily_request_limit trong ngày thì từ chối gọi.
+Ba nhà cung cấp, chọn bằng `provider` trong configs/llm.yaml: Gemini (gói miễn phí, mặc định từ D43), Anthropic
+(giữ lại) và Ollama (model local, http://localhost:11434, không cần khóa). Client thật chỉ được tạo khi thật sự gọi;
+với cache_only=true thì không bao giờ tạo.
+Mọi lượt gửi đi đều được ghi vào sổ gọi, kể cả lượt lỗi (503, 400, 429), vì Google tính cả lượt lỗi vào hạn mức
+ngày; lượt thành công ghi token và chi phí (gói miễn phí và Ollama ghi 0 USD). daily_request_limit đếm theo sổ này;
+vượt trần cost_cap_usd hoặc daily_request_limit thì từ chối gọi.
+Lỗi tạm thời (503 quá tải, 429 không phải hạn mức ngày): mỗi mục chỉ được gọi lại tối đa max_retries_per_item lần
+(tính chung cho cả hai lượt của validator); hết lượt thì NoAnswer. 429 hạn mức ngày: DailyLimitReached, không gọi lại.
 Từ chối của model (bộ lọc an toàn chặn, hoặc trả về rỗng): không gọi lại, dùng câu mẫu, đếm riêng (`refused`).
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
 import time
+import urllib.request
 from dataclasses import dataclass
 from typing import Callable, Dict, Optional, Protocol
 from zoneinfo import ZoneInfo
@@ -25,8 +31,8 @@ from smartcoach.llm.validator import validate
 
 SOURCE_CACHE, SOURCE_LLM, SOURCE_TEMPLATE = "cache", "LLM", "mẫu"
 REFUSAL = "refusal"
-# lần gọi kết thúc bình thường (Anthropic / Gemini)
-NORMAL_STOP = {"end_turn", "STOP"}
+# lần gọi kết thúc bình thường (Anthropic / Gemini / Ollama)
+NORMAL_STOP = {"end_turn", "STOP", "stop"}
 # hạn mức theo ngày của Google tính theo giờ Thái Bình Dương
 QUOTA_TZ = ZoneInfo("America/Los_Angeles")
 
@@ -41,6 +47,14 @@ class DailyLimitReached(RuntimeError):
 
 class ModelNotSet(RuntimeError):
     pass
+
+
+class ModelDigestMismatch(RuntimeError):
+    pass
+
+
+class NoAnswer(RuntimeError):
+    """Lỗi tạm thời (503 / 429 không phải hạn mức ngày) vẫn còn sau lần gọi lại cho phép: mục này không có câu trả lời."""
 
 
 @dataclass
@@ -133,12 +147,12 @@ def retry_delay(e: Exception) -> Optional[float]:
 class GeminiLLM:
     """Gemini API qua gói google-genai: temperature 0, mức thinking thấp nhất của model (configs/llm.yaml)."""
 
-    def __init__(self, cfg: LLMConfig, api_key: Optional[str] = None, sleep: Callable[[float], None] = time.sleep):
+    def __init__(self, cfg: LLMConfig, api_key: Optional[str] = None):
         if not cfg.model:
             raise ModelNotSet("configs/llm.yaml: gemini.model is empty (copy the model ID from AI Studio)")
         from google import genai   # imported only when a real call is wanted
 
-        self.cfg, self.sleep = cfg, sleep
+        self.cfg = cfg
         self.client = genai.Client(api_key=api_key) if api_key else genai.Client()
 
     def _config(self, system: str):
@@ -156,7 +170,8 @@ class GeminiLLM:
         return self.client.models.generate_content(model=self.cfg.model, contents=user, config=self._config(system))
 
     def generate(self, system: str, user: str) -> Reply:
-        r = call_with_backoff(lambda: self._call(system, user), self.cfg, self.sleep)
+        """Một request HTTP; gọi lại khi lỗi tạm thời do explain() lo (call_with_backoff)."""
+        r = self._call(system, user)
         cand = r.candidates[0] if r.candidates else None
         finish = _enum(cand.finish_reason) if cand is not None else None
         block = _enum(r.prompt_feedback.block_reason) if r.prompt_feedback is not None else None
@@ -170,24 +185,79 @@ class GeminiLLM:
                      model=r.model_version or self.cfg.model, refusal=gemini_refusal(block, finish, text))
 
 
-def call_with_backoff(fn: Callable, cfg: LLMConfig, sleep: Callable[[float], None] = time.sleep):
-    """Gọi fn; lỗi 429 hoặc 503 (quá tải) thì chờ (retryDelay của server, nếu không thì nhân đôi từ
-    backoff_initial_s, tối đa backoff_max_s) rồi gọi lại, tối đa max_429_retries lần.
-    429 do hết hạn mức ngày: dừng ngay (DailyLimitReached)."""
+# ---------------------------------------------------------------- Ollama (model local)
+class OllamaLLM:
+    """Ollama qua HTTP (/api/chat, stream false): temperature 0, seed cố định. Không cần khóa.
+    Khi tạo client: đọc /api/tags, model trong config phải có trên máy và digest phải khớp model_digest của config
+    (digest nằm trong khóa cache, nên đổi bản model là đổi cache)."""
+
+    def __init__(self, cfg: LLMConfig, api_key: Optional[str] = None, urlopen: Optional[Callable] = None):
+        if not cfg.model or not cfg.model_digest:
+            raise ModelNotSet("configs/llm.yaml: ollama.model and ollama.model_digest must both be set")
+        self.cfg = cfg
+        self.urlopen = urlopen or urllib.request.urlopen
+        self.check_digest()
+
+    def _request(self, path: str, payload: Optional[Dict] = None) -> Dict:
+        url = self.cfg.base_url.rstrip("/") + path
+        data = None if payload is None else json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"},
+                                     method="GET" if payload is None else "POST")
+        with self.urlopen(req, timeout=self.cfg.request_timeout_s) as r:
+            return json.loads(r.read().decode("utf-8"))
+
+    def check_digest(self) -> str:
+        tags = self._request("/api/tags").get("models", [])
+        found = [m for m in tags if self.cfg.model in (m.get("name"), m.get("model"))]
+        if not found:
+            raise ModelNotSet(f"ollama: model {self.cfg.model!r} not found locally")
+        digest, want = found[0].get("digest", ""), self.cfg.model_digest.lower().removeprefix("sha256:")
+        if len(want) < 12 or not digest.lower().startswith(want):
+            raise ModelDigestMismatch(f"ollama: {self.cfg.model} has digest {digest[:12]}, config says {want[:12]}")
+        return digest
+
+    def payload(self, system: str, user: str) -> Dict:
+        p = {"model": self.cfg.model, "stream": False,
+             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+             "options": {"temperature": self.cfg.temperature, "seed": self.cfg.seed, "num_predict": self.cfg.max_tokens}}
+        if self.cfg.think is not None:
+            p["think"] = self.cfg.think
+        return p
+
+    def generate(self, system: str, user: str) -> Reply:
+        r = self._request("/api/chat", self.payload(system, user))
+        msg = r.get("message") or {}
+        text = (msg.get("content") or "").strip()   # the separate "thinking" field is never shown
+        done = r.get("done_reason") or ("stop" if r.get("done") else "NONE")
+        return Reply(text=text, input_tokens=r.get("prompt_eval_count") or 0, output_tokens=r.get("eval_count") or 0,
+                     stop_reason=done, model=f"{r.get('model') or self.cfg.model}@{self.cfg.model_digest}",
+                     refusal=None if text else f"empty ({done})")
+
+
+# ---------------------------------------------------------------- gọi lại khi lỗi tạm thời
+def call_with_backoff(fn: Callable, cfg: LLMConfig, sleep: Callable[[float], None] = time.sleep,
+                      on_fail: Optional[Callable[[Exception], None]] = None, budget: Optional[list] = None):
+    """Gọi fn. Mỗi lần fn ném lỗi thì on_fail(e) (ghi sổ lượt gửi lỗi). Lỗi 429 hoặc 503: chờ (retryDelay của
+    server, nếu không thì backoff_initial_s nhân đôi, tối đa backoff_max_s) rồi gọi lại, nếu budget[0] (số lần gọi
+    lại còn lại của mục, dùng chung giữa các lượt) còn > 0; hết thì NoAnswer. 429 hạn mức ngày: DailyLimitReached
+    ngay. Lỗi khác: ném lại nguyên trạng."""
+    budget = budget if budget is not None else [cfg.max_retries_per_item]
     wait = cfg.backoff_initial_s
-    for i in range(cfg.max_429_retries + 1):
+    while True:
         try:
             return fn()
         except Exception as e:
+            if on_fail is not None:
+                on_fail(e)
             if not (is_rate_limit(e) or is_overloaded(e)):
                 raise
             if is_daily_quota(e):
                 raise DailyLimitReached(f"server daily quota exhausted: {str(e)[:300]}") from e
-            if i == cfg.max_429_retries:
-                raise
+            if budget[0] <= 0:
+                raise NoAnswer(f"{getattr(e, 'code', '?')} after the allowed retries: {str(e)[:200]}") from e
+            budget[0] -= 1
             delay = min(retry_delay(e) or wait, cfg.backoff_max_s)
-            print(f"{getattr(e, 'code', '?')} from server, waiting {delay:.0f} s (retry {i + 1}/{cfg.max_429_retries})",
-                  flush=True)
+            print(f"{getattr(e, 'code', '?')} from server, waiting {delay:.0f} s (retry left {budget[0]})", flush=True)
             sleep(delay)
             wait = min(wait * 2, cfg.backoff_max_s)
 
@@ -195,13 +265,16 @@ def call_with_backoff(fn: Callable, cfg: LLMConfig, sleep: Callable[[float], Non
 def make_llm(cfg: LLMConfig, api_key: Optional[str] = None) -> LLM:
     if cfg.provider == "gemini":
         return GeminiLLM(cfg, api_key)
+    if cfg.provider == "ollama":
+        return OllamaLLM(cfg)
     if cfg.provider == "anthropic":
         return AnthropicLLM(cfg, api_key)
     raise ValueError(cfg.provider)
 
 
-def api_key_env(cfg: LLMConfig) -> str:
-    return {"gemini": "GEMINI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}[cfg.provider]
+def api_key_env(cfg: LLMConfig) -> Optional[str]:
+    """Tên biến môi trường của khóa; None với Ollama (không cần khóa)."""
+    return {"gemini": "GEMINI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "ollama": None}[cfg.provider]
 
 
 # ---------------------------------------------------------------- explain
@@ -216,9 +289,10 @@ def _check_limits(cfg: LLMConfig, day: str) -> None:
 
 
 def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = None, tag: str = "",
-            now: Optional[Callable[[], dt.datetime]] = None) -> Dict:
-    """Văn bản cho một facts, kèm nguồn hiển thị (cache / LLM / mẫu). Không gọi make_llm khi có cache hoặc cache_only."""
-    key = cache_key(f, cfg.prompt_version, cfg.provider, cfg.model)
+            now: Optional[Callable[[], dt.datetime]] = None, sleep: Callable[[float], None] = time.sleep) -> Dict:
+    """Văn bản cho một facts, kèm nguồn hiển thị (cache / LLM / mẫu). Không gọi make_llm khi có cache hoặc cache_only.
+    Lỗi tạm thời còn sau max_retries_per_item lần gọi lại: NoAnswer (không ghi cache, mục chạy lại được)."""
+    key = cache_key(f, cfg.prompt_version, cfg.provider, cfg.model_id)
     hit = cache.read(cfg.cache_dir, key)
     if hit is not None:
         return {**hit, "shown_source": SOURCE_CACHE, "key": key}
@@ -232,10 +306,24 @@ def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = No
     _check_limits(cfg, quota_day(clock()))
     llm = make_llm()
     attempts, errors, previous, refused = [], None, None, None
+    retries = [cfg.max_retries_per_item]   # per item, shared by both validator attempts
+
+    def log_failed(e: Exception, attempt: int) -> None:
+        if isinstance(e, (DailyLimitReached, BudgetExceeded)):   # our own guard: nothing was sent
+            return
+        te = clock()
+        cache.record(cfg.ledger, {"key": key, "kind": f.kind, "attempt": attempt, "provider": cfg.provider,
+                                  "model": cfg.model_id, "tag": tag, "ts": te.isoformat(), "quota_day": quota_day(te),
+                                  "input_tokens": 0, "output_tokens": 0, "thinking_tokens": 0, "cost_usd": 0.0,
+                                  "stop_reason": None, "refusal": None, "http_status": getattr(e, "code", None),
+                                  "error": f"{type(e).__name__}: {str(e)[:160]}"})
+
     for i in range(2):
+        def send(msg=user_message(f, errors, previous)):
+            _check_limits(cfg, quota_day(clock()))   # before every request, retries included
+            return llm.generate(SYSTEM_V1, msg)
         t = clock()
-        _check_limits(cfg, quota_day(t))
-        reply = llm.generate(SYSTEM_V1, user_message(f, errors, previous))
+        reply = call_with_backoff(send, cfg, sleep, on_fail=lambda e, a=i + 1: log_failed(e, a), budget=retries)
         cost = cfg.cost(reply.input_tokens, reply.output_tokens)
         cache.record(cfg.ledger, {"key": key, "kind": f.kind, "attempt": i + 1, "provider": cfg.provider,
                                   "model": reply.model, "tag": tag, "ts": t.isoformat(), "quota_day": quota_day(t),
@@ -265,7 +353,7 @@ def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = No
     entry = {"text": text, "source": source, "validator": final.to_dict(), "attempts": attempts,
              "refused": bool(refused), "refusal": refused,
              "kind": f.kind, "facts": facts_json(f), "prompt_version": cfg.prompt_version, "provider": cfg.provider,
-             "model": cfg.model, "effort": cfg.effort, "temperature": cfg.temperature,
+             "model": cfg.model, "model_digest": cfg.model_digest, "seed": cfg.seed, "effort": cfg.effort, "temperature": cfg.temperature,
              "thinking_level": cfg.thinking_level, "thinking_budget": cfg.thinking_budget,
              "input_tokens": sum(a["input_tokens"] for a in attempts),
              "output_tokens": sum(a["output_tokens"] for a in attempts),

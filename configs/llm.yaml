@@ -1,5 +1,5 @@
 # Lớp LLM của dashboard (Giai đoạn 4B, KHÁM PHÁ). Đọc bởi src/smartcoach/llm/.
-# provider chọn một trong hai khối dưới; các khóa của khối được chọn được trải phẳng vào LLMConfig.
+# provider chọn một trong ba khối dưới (gemini, anthropic, ollama); các khóa của khối được chọn được trải phẳng vào LLMConfig.
 # Đổi sang Gemini (gói miễn phí) ngày 07/12/2026, trước khi đóng băng prompt và commit prereg: D43.
 #
 # Dữ liệu gửi ra ngoài: chỉ facts (số tổng hợp, tên đặc trưng, tên lớp, id possession). Không gửi human_label,
@@ -42,10 +42,14 @@ gemini:
   # gói miễn phí: 0 USD; số token vẫn ghi vào sổ mỗi lần gọi
   price_input_per_mtok: 0.0
   price_output_per_mtok: 0.0
-  # số lần gọi thật tối đa mỗi ngày (ngày theo giờ Thái Bình Dương, như hạn mức của Google); đếm từ sổ gọi
+  # số request tối đa mỗi ngày (ngày theo giờ Thái Bình Dương, như hạn mức của Google); đếm từ sổ gọi, sổ ghi MỌI
+  # lượt gửi đi, kể cả lượt lỗi 503/400/429, vì Google tính cả lượt lỗi (07/12/2026: 429 báo limit 20, không lượt
+  # nào thành công)
   daily_request_limit: 20
-  # lỗi 429: chờ rồi gọi lại, thời gian chờ nhân đôi (hoặc theo retryDelay của server nếu có)
-  max_429_retries: 5
+  # lỗi tạm thời (503 quá tải, 429 không phải hạn mức ngày): mỗi mục gọi lại tối đa 1 lần, tính chung cho hai lượt
+  # của validator; hết lượt thì mục đó không có câu trả lời. Script dừng khi hai mục liên tiếp không có câu trả lời.
+  # 429 hạn mức ngày: dừng ngay. Thời gian chờ theo retryDelay của server nếu có.
+  max_retries_per_item: 1
   backoff_initial_s: 10
   backoff_max_s: 120
 
@@ -56,3 +60,23 @@ anthropic:
   max_tokens: 4000
   price_input_per_mtok: 4.0
   price_output_per_mtok: 20.0
+
+ollama:
+  # model local qua Ollama (http://localhost:11434), không cần khóa, không gửi gì ra ngoài máy. Chưa chọn model
+  # (07/12/2026). Điền cả tên (vd. "<tên>:<tag>") và digest (ollama list, hoặc /api/tags: trường digest, ít nhất 12
+  # ký tự đầu); client kiểm digest khi tạo, và tên@digest nằm trong khóa cache.
+  model: ""
+  model_digest: ""
+  base_url: http://localhost:11434
+  temperature: 0
+  seed: 42
+  # think: null thì không gửi trường think (mặc định của model); true/false cho model có thinking
+  think: null
+  max_tokens: 2000
+  request_timeout_s: 300
+  price_input_per_mtok: 0.0
+  price_output_per_mtok: 0.0
+  daily_request_limit: null
+  max_retries_per_item: 1
+  backoff_initial_s: 10
+  backoff_max_s: 120

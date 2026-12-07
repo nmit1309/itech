@@ -30,9 +30,9 @@ def card(title: str, template: str, get_number: Callable[[str], str]) -> None:
         st.markdown(text.fill(template, get_number))
 
 
-def _api_key(env: str) -> Optional[str]:
+def _api_key(env: Optional[str]) -> Optional[str]:
     import os
-    if os.environ.get(env):
+    if env is None or os.environ.get(env):   # None: Ollama, no key
         return None   # the SDK reads it
     try:
         return st.secrets.get(env)

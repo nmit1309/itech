@@ -363,51 +363,115 @@ class RateLimited(Exception):
         self.code = code
 
 
-def test_429_waits_with_backoff_then_succeeds(tmp_path):
-    c = cfg(tmp_path, backoff_initial_s=10, backoff_max_s=25, max_429_retries=5)
-    errs = [RateLimited(), RateLimited(), RateLimited("429 ... 'retryDelay': '7s' ...")]
-    waits = []
-
+def _raising(errs, result="ok"):
     def fn():
         if errs:
             raise errs.pop(0)
-        return "ok"
-    assert client.call_with_backoff(fn, c, sleep=waits.append) == "ok"
-    assert waits == [10, 20, 7]                         # doubling, then the server's retryDelay
+        return result
+    return fn
 
 
-def test_429_gives_up_after_max_retries_and_other_errors_pass_through(tmp_path):
-    c = cfg(tmp_path, max_429_retries=2, backoff_initial_s=1, backoff_max_s=1)
+def test_one_retry_per_item_on_429_or_503_then_no_answer(tmp_path):
+    c = cfg(tmp_path, backoff_initial_s=10, backoff_max_s=25, max_retries_per_item=1)
     waits = []
-    with pytest.raises(RateLimited):
-        client.call_with_backoff(lambda: (_ for _ in ()).throw(RateLimited()), c, sleep=waits.append)
-    assert len(waits) == 2
-    with pytest.raises(ValueError):
-        client.call_with_backoff(lambda: (_ for _ in ()).throw(ValueError("x")), c, sleep=waits.append)
-
-
-def test_503_overloaded_waits_then_succeeds_and_400_is_not_retried(tmp_path):
-    c = cfg(tmp_path, backoff_initial_s=10, backoff_max_s=25, max_429_retries=5)
-    errs = [RateLimited("503 UNAVAILABLE high demand", code=503), RateLimited("503 UNAVAILABLE", code=503)]
-    waits = []
-
-    def fn():
-        if errs:
-            raise errs.pop(0)
-        return "ok"
-    assert client.call_with_backoff(fn, c, sleep=waits.append) == "ok" and waits == [10, 20]
-    with pytest.raises(RateLimited):
-        client.call_with_backoff(lambda: (_ for _ in ()).throw(RateLimited("400 INVALID_ARGUMENT", code=400)), c,
+    assert client.call_with_backoff(_raising([RateLimited("429 ... 'retryDelay': '7s' ...")]), c,
+                                    sleep=waits.append) == "ok"
+    assert waits == [7]                                  # the server's retryDelay
+    waits.clear()
+    assert client.call_with_backoff(_raising([RateLimited("503 UNAVAILABLE", code=503)]), c, sleep=waits.append) == "ok"
+    assert waits == [10]
+    with pytest.raises(client.NoAnswer):                 # second transient error: no second retry
+        client.call_with_backoff(_raising([RateLimited("503", code=503), RateLimited("503", code=503)]), c,
                                  sleep=waits.append)
-    assert waits == [10, 20]
+    # the retry budget is shared by the calls of one item
+    budget, waits = [1], []
+    client.call_with_backoff(_raising([RateLimited("503", code=503)]), c, sleep=waits.append, budget=budget)
+    with pytest.raises(client.NoAnswer):
+        client.call_with_backoff(_raising([RateLimited("503", code=503)]), c, sleep=waits.append, budget=budget)
+    assert waits == [10]
+
+
+def test_400_and_other_errors_are_not_retried_but_reported(tmp_path):
+    c = cfg(tmp_path)
+    seen, waits = [], []
+    with pytest.raises(RateLimited):
+        client.call_with_backoff(_raising([RateLimited("400 INVALID_ARGUMENT", code=400)]), c, sleep=waits.append,
+                                 on_fail=seen.append)
+    with pytest.raises(ValueError):
+        client.call_with_backoff(_raising([ValueError("x")]), c, sleep=waits.append, on_fail=seen.append)
+    assert waits == [] and len(seen) == 2
 
 
 def test_429_on_daily_quota_stops_without_waiting(tmp_path):
     msg = "429 RESOURCE_EXHAUSTED quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier"
     waits = []
     with pytest.raises(client.DailyLimitReached):
-        client.call_with_backoff(lambda: (_ for _ in ()).throw(RateLimited(msg)), cfg(tmp_path), sleep=waits.append)
+        client.call_with_backoff(_raising([RateLimited(msg)]), cfg(tmp_path), sleep=waits.append)
     assert waits == []
+
+
+class Flaky(FakeLLM):
+    """Raises the given errors first (one per request), then answers."""
+    def __init__(self, errors, answers):
+        super().__init__(answers)
+        self.errors, self.requests = list(errors), 0
+
+    def generate(self, system, user):
+        self.requests += 1
+        if self.errors:
+            raise self.errors.pop(0)
+        return super().generate(system, user)
+
+
+def test_every_request_is_in_the_ledger_failed_ones_included(tmp_path):
+    c = cfg(tmp_path, max_retries_per_item=1)
+    fake = Flaky([RateLimited("503", code=503)], [GOOD])
+    out = client.explain(poss(), c, make_llm=lambda: fake, sleep=lambda s: None)
+    assert out["source"] == "LLM" and fake.requests == 2
+    rows = cache.rows(c.ledger)
+    assert len(rows) == 2 and rows[0]["http_status"] == 503 and rows[0]["error"] and rows[1].get("error") is None
+    assert cache.calls_on(c.ledger, rows[0]["quota_day"], "gemini") == 2
+    # a 400 is logged too, then raised (no retry, no cache entry)
+    fake = Flaky([RateLimited("400 INVALID_ARGUMENT", code=400)], [GOOD])
+    with pytest.raises(RateLimited):
+        client.explain(poss(possession_id="0021500002_0087"), c, make_llm=lambda: fake, sleep=lambda s: None)
+    assert fake.requests == 1 and cache.rows(c.ledger)[-1]["http_status"] == 400
+    # a daily-quota 429 is logged, then DailyLimitReached
+    fake = Flaky([RateLimited("429 RESOURCE_EXHAUSTED GenerateRequestsPerDayPerProjectPerModel-FreeTier")], [GOOD])
+    with pytest.raises(client.DailyLimitReached):
+        client.explain(poss(possession_id="0021500002_0088"), c, make_llm=lambda: fake, sleep=lambda s: None)
+    assert len(cache.rows(c.ledger)) == 4 and cache.rows(c.ledger)[-1]["http_status"] == 429
+    assert len(list((tmp_path / "cache").glob("*.json"))) == 1
+
+
+def test_failed_requests_count_toward_the_daily_limit(tmp_path):
+    import datetime as dt
+    c = cfg(tmp_path, daily_request_limit=2, max_retries_per_item=1)
+    day = dt.datetime(2026, 12, 7, 20, 0, tzinfo=dt.timezone.utc)
+    fake = Flaky([RateLimited("503", code=503), RateLimited("503", code=503)], [GOOD])
+    with pytest.raises(client.NoAnswer):
+        client.explain(poss(), c, make_llm=lambda: fake, now=lambda: day, sleep=lambda s: None)
+    with pytest.raises(client.DailyLimitReached):                      # 2 failed requests already used the day
+        client.explain(poss(), c, make_llm=lambda: fake, now=lambda: day, sleep=lambda s: None)
+    assert fake.requests == 2
+
+
+def test_retry_budget_is_per_item_across_validator_attempts(tmp_path):
+    c = cfg(tmp_path, max_retries_per_item=1)
+    # attempt 1: 503 then a bad answer; attempt 2: 503 again -> no retry left for this item
+    fake = Flaky([], ["xác suất 0,99"])
+    seq = [RateLimited("503", code=503), None, RateLimited("503", code=503)]
+
+    def generate(system, user):
+        fake.requests += 1
+        e = seq.pop(0) if seq else None
+        if e is not None:
+            raise e
+        return FakeLLM.generate(fake, system, user)
+    fake.generate = generate
+    with pytest.raises(client.NoAnswer):
+        client.explain(poss(), c, make_llm=lambda: fake, sleep=lambda s: None)
+    assert fake.requests == 3
 
 
 def test_daily_request_limit_from_config(tmp_path):
@@ -446,7 +510,7 @@ def _gemini_response(text=None, finish="STOP", block=None):
 ])
 def test_gemini_reply_parsing_and_refusals(tmp_path, resp, refusal):
     llm = object.__new__(client.GeminiLLM)
-    llm.cfg, llm.sleep = cfg(tmp_path, model="fake-flash"), lambda s: None
+    llm.cfg = cfg(tmp_path, model="fake-flash")
     llm._call = lambda system, user: _gemini_response(**resp)
     r = llm.generate("sys", "user")
     assert r.refusal == refusal
@@ -613,3 +677,159 @@ def test_list_gemini_models_flash_rule():
     assert ok == ["models/gemini-3.8-flash", "models/gemini-3.10-flash"]
     assert not lg.eligible_flash("models/gemini-3.8-flash", ["embedContent"])
     assert sorted(ok, key=lg.version, reverse=True)[0] == "models/gemini-3.10-flash"
+
+
+# ---------------------------------------------------------------- two items in a row without an answer: stop the run
+def test_llm_trial_stops_after_two_items_without_answer(tmp_path, monkeypatch):
+    import sys
+    lt = _load_script("llm_trial")
+    ids = ["0021500002_0086", "0021500002_0087", "0021500002_0088", "0021500002_0089"]
+    monkeypatch.setattr(lt, "ROOT", tmp_path)
+    monkeypatch.setattr(lt, "load_bundle", lambda: None)
+    monkeypatch.setattr(lt, "pick", lambda b, n: ids[:n])
+    monkeypatch.setattr(lt, "build_facts", lambda b, k, x: poss(possession_id=x))
+    monkeypatch.setattr(lt, "load_config", lambda **kw: load_config(**{**kw, "ledger": str(tmp_path / "ledger.jsonl")}))
+    monkeypatch.setattr(lt, "api_key", lambda env: None)
+    monkeypatch.setattr(client.time, "sleep", lambda s: None)
+    e503 = lambda: RateLimited("503 UNAVAILABLE", code=503)
+    # item 1 answers after one 503; items 2 and 3 get 503 twice each -> stop before item 4
+    fake = Flaky([e503(), None, e503(), e503(), e503(), e503()], [GOOD, GOOD])
+    seq = list(fake.errors)
+    fake.errors = []
+
+    def generate(system, user):
+        fake.requests += 1
+        e = seq.pop(0) if seq else None
+        if e is not None:
+            raise e
+        return FakeLLM.generate(fake, system, user)
+    fake.generate = generate
+    monkeypatch.setattr(client, "make_llm", lambda c, k: fake)
+    monkeypatch.setattr(sys, "argv", ["llm_trial.py", "--n", "4"])
+    (tmp_path / "outputs/llm").mkdir(parents=True)
+    lt.main()
+    rep = json.loads((tmp_path / "outputs/llm/trial_4b4f.json").read_text(encoding="utf-8"))
+    assert [i["possession_id"] for i in rep["items"]] == ids[:1]
+    assert [i["possession_id"] for i in rep["no_answer"]] == ids[1:3]
+    assert "liên tiếp" in rep["stopped"] and rep["requests_sent"] == 6 and len(rep["failed_requests"]) == 5
+
+
+def test_build_llm_cache_stops_after_two_items_without_answer(tmp_path, monkeypatch):
+    bl = _load_script("build_llm_cache")
+    ids = ["0021500002_0086", "0021500002_0087", "0021500002_0088"]
+    monkeypatch.setattr(bl, "load_bundle", lambda: None)
+    monkeypatch.setattr(bl, "items", lambda b: [("possession", i) for i in ids])
+    monkeypatch.setattr(bl, "build_facts", lambda b, k, x: poss(possession_id=x))
+    monkeypatch.setattr(bl, "load_config", lambda **kw: cfg(tmp_path, **kw))
+    monkeypatch.setattr(bl, "api_key", lambda env: None)
+    monkeypatch.setattr(bl.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0})())
+    monkeypatch.setattr(client.time, "sleep", lambda s: None)
+    fake = Flaky([RateLimited("503", code=503) for _ in range(6)], [GOOD])
+    monkeypatch.setattr(client, "make_llm", lambda c, k: fake)
+    assert bl.main([]) == 4
+    assert fake.requests == 4 and len(cache.rows(tmp_path / "ledger.jsonl")) == 4
+
+
+# ---------------------------------------------------------------- Ollama (mocked HTTP, no server needed)
+DIGEST = "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
+
+
+class FakeHTTP:
+    """Stands in for urllib.request.urlopen: answers /api/tags and /api/chat, records the requests."""
+    def __init__(self, chat=None, digest=DIGEST, error=None):
+        self.chat = chat or {"model": "m:7b", "message": {"role": "assistant", "content": GOOD, "thinking": "nghĩ"},
+                             "done": True, "done_reason": "stop", "prompt_eval_count": 800, "eval_count": 90}
+        self.digest, self.error, self.sent = digest, error, []
+
+    def __call__(self, req, timeout=None):
+        import io
+        body = json.loads(req.data.decode("utf-8")) if req.data else None
+        self.sent.append((req.full_url, req.get_method(), body))
+        if req.full_url.endswith("/api/tags"):
+            out = {"models": [{"name": "m:7b", "model": "m:7b", "digest": self.digest}]}
+        else:
+            if self.error:
+                raise self.error
+            out = self.chat
+
+        class R(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+        return R(json.dumps(out).encode("utf-8"))
+
+
+def ocfg(tmp_path, **kw):
+    base = dict(provider="ollama", model="m:7b", model_digest=DIGEST[:12])
+    return cfg(tmp_path, **{**base, **kw})
+
+
+def test_ollama_config_block_and_no_key():
+    o = load_config(provider="ollama")
+    assert o.temperature == 0 and o.seed is not None and o.base_url == "http://localhost:11434"
+    assert o.daily_request_limit is None and o.price_input_per_mtok == o.price_output_per_mtok == 0
+    assert client.api_key_env(o) is None
+    from smartcoach.llm.config import api_key
+    assert api_key(None) is None
+    assert o.model_id == f"{o.model}@{o.model_digest}"
+    assert load_config().model_id == load_config().model                 # gemini: unchanged cache key
+
+
+def test_ollama_needs_model_and_digest(tmp_path):
+    for kw in ({"model": ""}, {"model_digest": ""}):
+        with pytest.raises(client.ModelNotSet):
+            client.OllamaLLM(ocfg(tmp_path, **kw), urlopen=FakeHTTP())
+
+
+def test_ollama_digest_must_match_the_local_model(tmp_path):
+    client.OllamaLLM(ocfg(tmp_path), urlopen=FakeHTTP())
+    client.OllamaLLM(ocfg(tmp_path, model_digest="sha256:" + DIGEST), urlopen=FakeHTTP())
+    with pytest.raises(client.ModelDigestMismatch):
+        client.OllamaLLM(ocfg(tmp_path), urlopen=FakeHTTP(digest="ff" + DIGEST[2:]))
+    with pytest.raises(client.ModelDigestMismatch):                    # too short to identify a model
+        client.OllamaLLM(ocfg(tmp_path, model_digest=DIGEST[:6]), urlopen=FakeHTTP())
+    with pytest.raises(client.ModelNotSet):
+        client.OllamaLLM(ocfg(tmp_path, model="other:1b"), urlopen=FakeHTTP())
+
+
+def test_ollama_request_has_temperature_0_and_fixed_seed_and_parses_the_reply(tmp_path):
+    http = FakeHTTP()
+    llm = client.OllamaLLM(ocfg(tmp_path, seed=42), urlopen=http)
+    r = llm.generate("sys", "user")
+    url, method, body = http.sent[-1]
+    assert url == "http://localhost:11434/api/chat" and method == "POST"
+    assert body["options"]["temperature"] == 0 and body["options"]["seed"] == 42 and body["stream"] is False
+    assert body["messages"] == [{"role": "system", "content": "sys"}, {"role": "user", "content": "user"}]
+    assert "think" not in body                                           # think: null -> model default
+    assert r.text == GOOD and r.stop_reason == "stop" and r.refusal is None   # thinking field never shown
+    assert (r.input_tokens, r.output_tokens) == (800, 90) and r.model == f"m:7b@{DIGEST[:12]}"
+    llm.cfg = ocfg(tmp_path, think=False)
+    assert llm.payload("s", "u")["think"] is False
+    empty = client.OllamaLLM(ocfg(tmp_path), urlopen=FakeHTTP(chat={"message": {"content": " "}, "done": True,
+                                                                    "done_reason": "stop"}))
+    assert empty.generate("s", "u").refusal == "empty (stop)"
+
+
+def test_ollama_end_to_end_cache_key_has_the_digest_and_503_is_retried_once(tmp_path):
+    import urllib.error
+    c = ocfg(tmp_path)
+    http = FakeHTTP()
+    out = client.explain(poss(), c, make_llm=lambda: client.OllamaLLM(c, urlopen=http), sleep=lambda s: None)
+    assert out["source"] == "LLM" and out["model_digest"] == DIGEST[:12] and out["seed"] == c.seed
+    assert out["key"] == cache_key(poss(), c.prompt_version, "ollama", f"m:7b@{DIGEST[:12]}")
+    other = ocfg(tmp_path, model_digest="ff" + DIGEST[2:12])
+    assert cache_key(poss(), c.prompt_version, "ollama", other.model_id) != out["key"]
+    # HTTP 503 from the local server: one retry, then NoAnswer; both requests are in the ledger
+    err = urllib.error.HTTPError("http://localhost:11434/api/chat", 503, "busy", {}, None)
+    http = FakeHTTP(error=err)
+    with pytest.raises(client.NoAnswer):
+        client.explain(poss(possession_id="0021500002_0087"), c, make_llm=lambda: client.OllamaLLM(c, urlopen=http),
+                       sleep=lambda s: None)
+    assert [r["http_status"] for r in cache.rows(c.ledger)[-2:]] == [503, 503]
+
+
+def test_make_llm_builds_ollama_without_a_key(tmp_path, monkeypatch):
+    monkeypatch.setattr(client.urllib.request, "urlopen", FakeHTTP())
+    assert isinstance(client.make_llm(ocfg(tmp_path), None), client.OllamaLLM)

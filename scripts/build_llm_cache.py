@@ -2,7 +2,8 @@
 
 Chạy tiếp được: mỗi mục được ghi vào cache ngay khi xong (ghi tạm rồi đổi tên), mục đã có cache thì bỏ qua và không
 gọi API. Bị ngắt (Ctrl+C, lỗi mạng, hết lượt trong ngày, chạm trần chi phí) thì chạy lại đúng lệnh này vào hôm sau.
-Giới hạn: daily_request_limit, max_429_retries, cost_cap_usd trong configs/llm.yaml.
+Giới hạn: daily_request_limit (đếm mọi lượt gửi đi, kể cả lỗi), max_retries_per_item, cost_cap_usd trong
+configs/llm.yaml. Hai mục liên tiếp không có câu trả lời (lỗi tạm thời còn sau lần gọi lại): dừng cả lượt chạy.
 
 Thứ tự của plan (docs/stage4_plan.md mục 4): prompt v1 và model đóng băng, configs/llm_eval_prereg.yaml đã commit,
 rồi mới chạy script này. Script từ chối chạy khi file prereg chưa được git theo dõi.
@@ -30,6 +31,7 @@ from smartcoach.llm.config import api_key, load_config  # noqa: E402
 from smartcoach.llm.facts import build_facts, cache_key  # noqa: E402
 
 PREREG = "configs/llm_eval_prereg.yaml"
+STOP_AFTER_NO_ANSWER = 2
 
 
 def items(b):
@@ -45,7 +47,7 @@ def main(argv=None):
     b = load_bundle()
     todo = [(k, x, build_facts(b, k, x)) for k, x in items(b)]
     missing = [(k, x, f) for k, x, f in todo
-               if cache.read(cfg.cache_dir, cache_key(f, cfg.prompt_version, cfg.provider, cfg.model)) is None]
+               if cache.read(cfg.cache_dir, cache_key(f, cfg.prompt_version, cfg.provider, cfg.model_id)) is None]
     print(f"provider {cfg.provider}, model {cfg.model or '(trống)'}: {len(todo)} mục, "
           f"đã có cache {len(todo) - len(missing)}, còn {len(missing)}")
     if args.dry_run or not missing:
@@ -55,10 +57,20 @@ def main(argv=None):
         print(f"từ chối: {PREREG} chưa được commit (plan: prereg trước khi sinh cache)")
         return 2
     key = api_key(client.api_key_env(cfg))
-    done = refused = fallback = 0
+    done = refused = fallback = streak = no_answer = 0
     try:
         for kind, k, f in missing:
-            out = client.explain(f, cfg, make_llm=lambda: client.make_llm(cfg, key), tag="4B-5 cache")
+            try:
+                out = client.explain(f, cfg, make_llm=lambda: client.make_llm(cfg, key), tag="4B-5 cache")
+            except client.NoAnswer as e:
+                no_answer += 1
+                streak += 1
+                print(f"{kind} {k}: không có câu trả lời ({e})", flush=True)
+                if streak >= STOP_AFTER_NO_ANSWER:
+                    print(f"dừng: {streak} mục liên tiếp không có câu trả lời. Chạy lại lệnh này sau.")
+                    return 4
+                continue
+            streak = 0
             done += 1
             refused += bool(out.get("refused"))
             fallback += out["source"] == client.SOURCE_TEMPLATE
@@ -71,7 +83,8 @@ def main(argv=None):
         print("bị ngắt; các mục đã xong nằm trong cache, chạy lại để tiếp tục.")
         return 130
     finally:
-        print(f"lượt này: {done} mục (câu mẫu {fallback}, trong đó từ chối {refused}); "
+        print(f"lượt này: {done} mục (câu mẫu {fallback}, trong đó từ chối {refused}), không có câu trả lời "
+              f"{no_answer}; "
               f"sổ gọi: {cache.spent_usd(cfg.ledger):.4f} USD")
     return 0
 
