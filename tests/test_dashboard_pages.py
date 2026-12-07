@@ -64,6 +64,13 @@ def forbidden_hits(s: str):
     return hits
 
 
+@pytest.fixture(autouse=True)
+def ollama_not_running(monkeypatch):
+    """The sidebar status line must not depend on whether Ollama runs on the test machine (D45)."""
+    from smartcoach.llm import local
+    monkeypatch.setattr(local, "status", lambda c, **k: local.Status(False))
+
+
 @pytest.fixture(scope="module")
 def bundle_dir(tmp_path_factory):
     d = tmp_path_factory.mktemp("bundle")

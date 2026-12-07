@@ -8,7 +8,8 @@ configs/llm.yaml. Hai mục liên tiếp không có câu trả lời (lỗi tạ
 Thứ tự của plan (docs/stage4_plan.md mục 4): prompt v1 và model đóng băng, configs/llm_eval_prereg.yaml đã commit,
 rồi mới chạy script này. Script từ chối chạy khi file prereg chưa được git theo dõi.
 
-Chạy: python scripts/build_llm_cache.py [--dry-run]   (cần GEMINI_API_KEY trong biến môi trường hoặc
+Chạy: python scripts/build_llm_cache.py [--dry-run]   (provider: ollama: Ollama đang chạy trên máy, model và
+model_digest đã chốt trong configs/llm.yaml (D45); Gemini/Anthropic cần khóa trong biến môi trường hoặc
 .streamlit/secrets.toml; ghi vào cache_dir của configs/llm.yaml, gitignore)
 """
 
@@ -48,7 +49,7 @@ def main(argv=None):
     todo = [(k, x, build_facts(b, k, x)) for k, x in items(b)]
     missing = [(k, x, f) for k, x, f in todo
                if cache.read(cfg.cache_dir, cache_key(f, cfg.prompt_version, cfg.provider, cfg.model_id)) is None]
-    print(f"provider {cfg.provider}, model {cfg.model or '(trống)'}: {len(todo)} mục, "
+    print(f"provider {cfg.provider}, model {cfg.model_id if cfg.model else '(trống)'}: {len(todo)} mục, "
           f"đã có cache {len(todo) - len(missing)}, còn {len(missing)}")
     if args.dry_run or not missing:
         return 0

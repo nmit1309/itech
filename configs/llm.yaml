@@ -1,8 +1,10 @@
 # Lớp LLM của dashboard (Giai đoạn 4B, KHÁM PHÁ). Đọc bởi src/smartcoach/llm/.
 # provider chọn một trong ba khối dưới (gemini, anthropic, ollama); các khóa của khối được chọn được trải phẳng vào LLMConfig.
-# Đổi sang Gemini (gói miễn phí) ngày 07/12/2026, trước khi đóng băng prompt và commit prereg: D43.
+# Đổi sang Gemini (gói miễn phí) ngày 07/12/2026: D43. Bỏ Gemini, đổi sang Ollama ngày 08/12/2026: D45 (503 liên tục ở
+# gemini-3.8-flash và gemini-3.7-flash, lượt lỗi cũng tính vào hạn mức 20 lượt/ngày, sau 2 ngày chưa có câu trả lời nào).
+# Với Ollama: dữ liệu không rời khỏi máy, không có hạn mức, model mở với digest cố định nên tái lập được.
 #
-# Dữ liệu gửi ra ngoài: chỉ facts (số tổng hợp, tên đặc trưng, tên lớp, id possession). Không gửi human_label,
+# Với Gemini/Anthropic, dữ liệu gửi ra ngoài: chỉ facts (số tổng hợp, tên đặc trưng, tên lớp, id possession). Không gửi human_label,
 # không gửi tracking, không tên cầu thủ, không id của gói mù. Gói miễn phí của Gemini cho phép Google dùng dữ liệu
 # gửi lên để cải thiện sản phẩm và cho người xem lại, nên chỉ gửi số tổng hợp. Dữ liệu SportVU/NBA.com chỉ dùng
 # phi thương mại.
@@ -10,7 +12,9 @@
 # Không commit khóa.
 # Tái lập dựa trên cache theo hash (sha256 của facts sắp xếp khóa + prompt_version + provider + model).
 
-provider: gemini
+# Đổi sang Ollama (model mở chạy trên máy) ngày 08/12/2026, vẫn trước khi đóng băng prompt và commit prereg: D45.
+# Khối gemini và anthropic giữ nguyên để dùng lại.
+provider: ollama
 prompt_version: v1
 max_words: 120
 # cache và sổ gọi (gitignore, không nằm trong outputs/dashboard_bundle để build lại bundle không xóa cache)
@@ -62,21 +66,33 @@ anthropic:
   price_output_per_mtok: 20.0
 
 ollama:
-  # model local qua Ollama (http://localhost:11434), không cần khóa, không gửi gì ra ngoài máy. Chưa chọn model
-  # (07/12/2026). Điền cả tên (vd. "<tên>:<tag>") và digest (ollama list, hoặc /api/tags: trường digest, ít nhất 12
-  # ký tự đầu); client kiểm digest khi tạo, và tên@digest nằm trong khóa cache.
+  # model local qua Ollama (http://localhost:11434), không cần khóa, không gửi gì ra ngoài máy (D45, 08/12/2026).
+  # Tên và digest lấy từ `ollama list` / GET /api/tags (trường digest, ít nhất 12 ký tự đầu); client kiểm digest khi
+  # tạo, và tên@digest nằm trong khóa cache.
+  # Chưa chọn model: model được chọn sau khi xem 5 câu trả lời của mỗi ứng viên (llm_trial.py --model <tag>), trước
+  # khi đóng băng prompt và commit prereg (D45). Khi chọn: chép tên và digest của ứng viên đó vào model/model_digest.
   model: ""
   model_digest: ""
+  candidates:
+    qwen3:8b: 500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41
+    qwen3:14b: bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8
   base_url: http://localhost:11434
   temperature: 0
   seed: 42
-  # think: null thì không gửi trường think (mặc định của model); true/false cho model có thinking
-  think: null
+  # chạy hoàn toàn bằng CPU. iGPU Intel Arc dùng backend Vulkan có lỗi đã được báo là sinh chữ rác với model từ 3B
+  # trở lên; CPU cũng cho kết quả ổn định hơn giữa các lần chạy.
+  num_gpu: 0
+  num_ctx: 4096
+  # tắt chế độ suy nghĩ (Qwen3: trường think của /api/chat); câu trả lời chứa thẻ <think> thì validator đánh trượt
+  think: false
   max_tokens: 2000
-  request_timeout_s: 300
+  timeout_s: 300
+  keep_alive: 30m
   price_input_per_mtok: 0.0
   price_output_per_mtok: 0.0
+  # không có hạn mức theo ngày trên máy
   daily_request_limit: null
+  # chỉ gọi lại khi timeout hoặc lỗi kết nối (không gọi lại khi HTTP 4xx/5xx); 1 lần mỗi mục
   max_retries_per_item: 1
   backoff_initial_s: 10
   backoff_max_s: 120

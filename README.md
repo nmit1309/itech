@@ -141,15 +141,25 @@ streamlit run app/Home.py
 Bốn trang: Tổng quan, Possession, Tra cứu bối cảnh (mô tả), Mô hình. Bản v0 một trang (`app/streamlit_app.py`, `reports/4_report.md`) đã bỏ. Kế hoạch: `docs/stage4_plan.md`.
 
 ### Lớp LLM (giải thích bằng lời)
-- Nhà cung cấp: **Gemini API, gói miễn phí** (`configs/llm.yaml`, `provider: gemini`; client Anthropic vẫn giữ, đổi bằng `provider: anthropic`). Gói `google-genai`. `temperature: 0`, mức thinking thấp nhất của model. Chi phí ghi 0 USD; số token của mỗi lần gọi vẫn ghi vào `outputs/llm/cost_ledger.jsonl`.
-- **Dữ liệu gửi đi:** gói miễn phí cho phép Google dùng dữ liệu gửi lên và cho người xem lại, nên chỉ gửi số tổng hợp (facts). Không gửi nhãn người, tracking, tên cầu thủ hay id của gói mù. Mỗi ô LLM có ô mở rộng "Xem dữ liệu đưa cho AI" hiện đúng facts đã gửi.
-- Khóa: `GEMINI_API_KEY` trong biến môi trường hoặc `.streamlit/secrets.toml` (gitignore, không commit).
-- Giới hạn gọi: lỗi 429 thì chờ rồi gọi lại (backoff); tối đa `daily_request_limit` lần gọi mỗi ngày. Bộ lọc an toàn chặn hoặc trả về rỗng thì tính là từ chối, đếm riêng, hiện câu mẫu.
+- **Chạy demo không cần mạng và không cần Ollama:** mặc định `cache_only: true`, dashboard chỉ đọc cache đã sinh sẵn (`outputs/llm/cache/`); mục chưa có cache hiện câu mẫu tất định.
+- Nhà cung cấp: **Ollama, model mở chạy trên máy** (`configs/llm.yaml`, `provider: ollama`, D45). Dữ liệu không rời khỏi máy, không có hạn mức, model có digest cố định nên tái lập được. `temperature: 0`, `seed: 42`, `num_gpu: 0` (chỉ CPU: iGPU Intel Arc qua Vulkan có lỗi sinh chữ rác), `num_ctx: 4096`, `think: false`. Khóa cache là `tên@digest`. Sổ gọi `outputs/llm/cost_ledger.jsonl` ghi token và thời gian (giây) mỗi lần gọi.
+- Client Gemini (D43) và Anthropic vẫn giữ, đổi bằng `provider: gemini` / `provider: anthropic` (khóa `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` trong biến môi trường hoặc `.streamlit/secrets.toml`, gitignore, không commit).
+- **Facts:** chỉ số tổng hợp, tên đặc trưng, tên lớp, id possession. Không có nhãn người, tracking, tên cầu thủ hay id của gói mù. Mỗi ô LLM có ô mở rộng "Xem dữ liệu đưa cho AI" hiện đúng facts.
+- Gọi lại: chỉ khi timeout hoặc lỗi kết nối, tối đa 1 lần mỗi mục. Câu rỗng tính là từ chối, đếm riêng, hiện câu mẫu. Câu có thẻ `<think>` không qua bộ kiểm tra.
+
+Cài Ollama (https://ollama.com/download), rồi tải model và kiểm tra digest:
 ```bash
-python scripts/llm_trial.py                 # 5 pha thử, cache riêng outputs/llm/trial_cache
-python scripts/build_llm_cache.py --dry-run # đếm mục đã có / còn thiếu
-python scripts/build_llm_cache.py           # sau khi commit configs/llm_eval_prereg.yaml; bị ngắt thì chạy lại để tiếp tục
+ollama pull qwen3:8b        # và/hoặc qwen3:14b; ứng viên ở ollama.candidates của configs/llm.yaml
+ollama list                 # cột ID = 12 ký tự đầu của digest
+curl http://localhost:11434/api/tags   # trường "digest" đầy đủ; phải khớp model_digest (hoặc candidates) trong configs/llm.yaml
 ```
+Ba lệnh chạy:
+```bash
+python scripts/llm_trial.py --n 5 --model qwen3:8b   # 5 pha thử, cache riêng outputs/llm/trial_cache, ghi outputs/llm/trial_4b4f_qwen3_8b.json
+python scripts/build_llm_cache.py --dry-run          # đếm mục đã có / còn thiếu
+python scripts/build_llm_cache.py                    # sau khi chốt model và commit configs/llm_eval_prereg.yaml; bị ngắt thì chạy lại để tiếp tục
+```
+Sinh trực tiếp trên dashboard: đặt `cache_only: false`; khi Ollama đang chạy, ô LLM có nút **Sinh lại trực tiếp** (thanh bên hiện "AI trên máy: sẵn sàng (model)"). Câu sinh trực tiếp qua bộ kiểm tra như thường, ghi vào `outputs/llm/live/`, không ghi đè cache đã chốt. Ollama không chạy thì nút ẩn.
 
 ## Huấn luyện (Phase 3.2)
 Chạy trong thư mục `smartcoach-model`, đã activate venv. Hiện chỉ có model `dummy` để kiểm thử framework; mọi kết quả trên synthetic đều là "SYNTHETIC - không dùng cho báo cáo".

@@ -243,7 +243,7 @@ Chỉ chọn trong 1980 possession có SHAP, loại toàn bộ id gói mù 60. T
 | Q1 | Tỉ lệ tuyệt đối ở trang Bối cảnh | (a) chỉ hiện hiệu, không có bản mờ |
 | Q2 | Nhãn người | (b) chỉ E-main trừ gói mù (160), chỉ local, bundle không công khai |
 | Q3 | Tập demo | 40 pha (D1 + D2 + D3), quy tắc sha256 |
-| Q4 | Model LLM | `claude-opus-5-5`, effort low; trần 5 USD cho 4B; đo sau 5 lần gọi, vượt trần thì dừng. **Đổi ngày 07/12/2026 (D43):** Gemini API gói miễn phí, model Flash (ID chép từ AI Studio), temperature 0, thinking thấp nhất; không gửi `human_label` |
+| Q4 | Model LLM | `claude-opus-5-5`, effort low; trần 5 USD cho 4B; đo sau 5 lần gọi, vượt trần thì dừng. **Đổi ngày 07/12/2026 (D43):** Gemini API gói miễn phí, model Flash (ID chép từ AI Studio), temperature 0, thinking thấp nhất; không gửi `human_label`. **Đổi ngày 08/12/2026 (D45):** bỏ Gemini (503 liên tục, lượt lỗi tính vào hạn mức 20 lượt/ngày, 2 ngày không có câu trả lời); dùng Ollama trên máy, model mở Qwen3 (ứng viên `qwen3:8b`, `qwen3:14b`, chọn sau khi xem 5 câu của mỗi model, trước khi đóng băng prompt và commit prereg), chỉ CPU, temperature 0, seed 42, think tắt; khóa cache `tên@digest`; demo mặc định `cache_only` |
 | Q5 | Đánh giá người chấm | Có, N = 30, khám phá |
 | Q6 | Ngôn ngữ | Chỉ tiếng Việt; bài báo dùng hình trong `paper/figures/` |
 | Q7 | Nhánh | `stage4-dashboard` từ `699261a`, push `origin/stage4-dashboard`; auto-push áp dụng cho nhánh này |

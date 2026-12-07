@@ -1,13 +1,14 @@
 """Gọi LLM: cache -> (chỉ cache: câu mẫu) -> LLM -> validator -> gọi lại một lần với lỗi -> câu mẫu.
 
-Ba nhà cung cấp, chọn bằng `provider` trong configs/llm.yaml: Gemini (gói miễn phí, mặc định từ D43), Anthropic
-(giữ lại) và Ollama (model local, http://localhost:11434, không cần khóa). Client thật chỉ được tạo khi thật sự gọi;
-với cache_only=true thì không bao giờ tạo.
+Ba nhà cung cấp, chọn bằng `provider` trong configs/llm.yaml: Ollama (model mở chạy trên máy, http://localhost:11434,
+không cần khóa, mặc định từ D45), Gemini (gói miễn phí, D43, giữ lại) và Anthropic (giữ lại). Client thật chỉ được tạo
+khi thật sự gọi; với cache_only=true thì không bao giờ tạo.
 Mọi lượt gửi đi đều được ghi vào sổ gọi, kể cả lượt lỗi (503, 400, 429), vì Google tính cả lượt lỗi vào hạn mức
-ngày; lượt thành công ghi token và chi phí (gói miễn phí và Ollama ghi 0 USD). daily_request_limit đếm theo sổ này;
-vượt trần cost_cap_usd hoặc daily_request_limit thì từ chối gọi.
-Lỗi tạm thời (503 quá tải, 429 không phải hạn mức ngày): mỗi mục chỉ được gọi lại tối đa max_retries_per_item lần
-(tính chung cho cả hai lượt của validator); hết lượt thì NoAnswer. 429 hạn mức ngày: DailyLimitReached, không gọi lại.
+ngày; lượt thành công ghi token, chi phí (gói miễn phí và Ollama ghi 0 USD) và thời gian chạy. daily_request_limit
+đếm theo sổ này (Ollama: không áp); vượt trần cost_cap_usd hoặc daily_request_limit thì từ chối gọi.
+Lỗi tạm thời: mỗi mục chỉ được gọi lại tối đa max_retries_per_item lần (tính chung cho cả hai lượt của validator);
+hết lượt thì NoAnswer. Với API là 503 quá tải và 429 không phải hạn mức ngày (429 hạn mức ngày: DailyLimitReached,
+không gọi lại); với Ollama chỉ là timeout và lỗi kết nối.
 Từ chối của model (bộ lọc an toàn chặn, hoặc trả về rỗng): không gọi lại, dùng câu mẫu, đếm riêng (`refused`).
 """
 
@@ -133,6 +134,24 @@ def is_overloaded(e: Exception) -> bool:
     return getattr(e, "code", None) == 503
 
 
+def is_timeout_or_connection(e: Exception) -> bool:
+    """Timeout hoặc lỗi kết nối (server local chưa chạy, bị ngắt). HTTPError (server đã trả lời 4xx/5xx) không tính."""
+    import socket
+    import urllib.error
+    if isinstance(e, urllib.error.HTTPError):
+        return False
+    if isinstance(e, urllib.error.URLError):
+        return True
+    return isinstance(e, (TimeoutError, socket.timeout, ConnectionError))
+
+
+def is_transient(e: Exception, cfg: LLMConfig) -> bool:
+    """Lỗi được gọi lại: Ollama chỉ timeout / lỗi kết nối; API (Gemini, Anthropic) 429 và 503."""
+    if cfg.provider == "ollama":
+        return is_timeout_or_connection(e)
+    return is_rate_limit(e) or is_overloaded(e)
+
+
 def is_daily_quota(e: Exception) -> bool:
     """429 do hết hạn mức ngày (quota id chứa PerDay): gọi lại trong ngày vô ích."""
     return is_rate_limit(e) and "perday" in str(e).replace("_", "").lower()
@@ -203,7 +222,7 @@ class OllamaLLM:
         data = None if payload is None else json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"},
                                      method="GET" if payload is None else "POST")
-        with self.urlopen(req, timeout=self.cfg.request_timeout_s) as r:
+        with self.urlopen(req, timeout=self.cfg.timeout_s) as r:
             return json.loads(r.read().decode("utf-8"))
 
     def check_digest(self) -> str:
@@ -217,11 +236,17 @@ class OllamaLLM:
         return digest
 
     def payload(self, system: str, user: str) -> Dict:
+        opts = {"temperature": self.cfg.temperature, "seed": self.cfg.seed, "num_predict": self.cfg.max_tokens}
+        if self.cfg.num_gpu is not None:
+            opts["num_gpu"] = self.cfg.num_gpu      # 0: CPU only (configs/llm.yaml)
+        if self.cfg.num_ctx is not None:
+            opts["num_ctx"] = self.cfg.num_ctx
         p = {"model": self.cfg.model, "stream": False,
-             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-             "options": {"temperature": self.cfg.temperature, "seed": self.cfg.seed, "num_predict": self.cfg.max_tokens}}
+             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "options": opts}
         if self.cfg.think is not None:
             p["think"] = self.cfg.think
+        if self.cfg.keep_alive is not None:
+            p["keep_alive"] = self.cfg.keep_alive
         return p
 
     def generate(self, system: str, user: str) -> Reply:
@@ -249,15 +274,16 @@ def call_with_backoff(fn: Callable, cfg: LLMConfig, sleep: Callable[[float], Non
         except Exception as e:
             if on_fail is not None:
                 on_fail(e)
-            if not (is_rate_limit(e) or is_overloaded(e)):
+            if not is_transient(e, cfg):
                 raise
             if is_daily_quota(e):
                 raise DailyLimitReached(f"server daily quota exhausted: {str(e)[:300]}") from e
+            what = getattr(e, "code", None) or type(e).__name__
             if budget[0] <= 0:
-                raise NoAnswer(f"{getattr(e, 'code', '?')} after the allowed retries: {str(e)[:200]}") from e
+                raise NoAnswer(f"{what} after the allowed retries: {str(e)[:200]}") from e
             budget[0] -= 1
             delay = min(retry_delay(e) or wait, cfg.backoff_max_s)
-            print(f"{getattr(e, 'code', '?')} from server, waiting {delay:.0f} s (retry left {budget[0]})", flush=True)
+            print(f"{what} from server, waiting {delay:.0f} s (retry left {budget[0]})", flush=True)
             sleep(delay)
             wait = min(wait * 2, cfg.backoff_max_s)
 
@@ -289,11 +315,14 @@ def _check_limits(cfg: LLMConfig, day: str) -> None:
 
 
 def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = None, tag: str = "",
-            now: Optional[Callable[[], dt.datetime]] = None, sleep: Callable[[float], None] = time.sleep) -> Dict:
+            now: Optional[Callable[[], dt.datetime]] = None, sleep: Callable[[float], None] = time.sleep,
+            read_cache: bool = True, timer: Callable[[], float] = time.perf_counter) -> Dict:
     """Văn bản cho một facts, kèm nguồn hiển thị (cache / LLM / mẫu). Không gọi make_llm khi có cache hoặc cache_only.
-    Lỗi tạm thời còn sau max_retries_per_item lần gọi lại: NoAnswer (không ghi cache, mục chạy lại được)."""
+    Lỗi tạm thời còn sau max_retries_per_item lần gọi lại: NoAnswer (không ghi cache, mục chạy lại được).
+    read_cache=False: luôn gọi LLM, kể cả khi cache_dir đã có mục này (sinh lại trực tiếp; cache_dir lúc đó là thư mục
+    live, không phải cache đã chốt). Sổ gọi ghi thời gian chạy (giây) của mỗi request."""
     key = cache_key(f, cfg.prompt_version, cfg.provider, cfg.model_id)
-    hit = cache.read(cfg.cache_dir, key)
+    hit = cache.read(cfg.cache_dir, key) if read_cache else None
     if hit is not None:
         return {**hit, "shown_source": SOURCE_CACHE, "key": key}
     if cfg.cache_only or make_llm is None:
@@ -308,6 +337,8 @@ def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = No
     attempts, errors, previous, refused = [], None, None, None
     retries = [cfg.max_retries_per_item]   # per item, shared by both validator attempts
 
+    started = [0.0]   # start time of the request in flight (timer seconds)
+
     def log_failed(e: Exception, attempt: int) -> None:
         if isinstance(e, (DailyLimitReached, BudgetExceeded)):   # our own guard: nothing was sent
             return
@@ -316,20 +347,23 @@ def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = No
                                   "model": cfg.model_id, "tag": tag, "ts": te.isoformat(), "quota_day": quota_day(te),
                                   "input_tokens": 0, "output_tokens": 0, "thinking_tokens": 0, "cost_usd": 0.0,
                                   "stop_reason": None, "refusal": None, "http_status": getattr(e, "code", None),
+                                  "duration_s": round(timer() - started[0], 3),
                                   "error": f"{type(e).__name__}: {str(e)[:160]}"})
 
     for i in range(2):
         def send(msg=user_message(f, errors, previous)):
             _check_limits(cfg, quota_day(clock()))   # before every request, retries included
+            started[0] = timer()
             return llm.generate(SYSTEM_V1, msg)
         t = clock()
         reply = call_with_backoff(send, cfg, sleep, on_fail=lambda e, a=i + 1: log_failed(e, a), budget=retries)
+        duration = round(timer() - started[0], 3)
         cost = cfg.cost(reply.input_tokens, reply.output_tokens)
         cache.record(cfg.ledger, {"key": key, "kind": f.kind, "attempt": i + 1, "provider": cfg.provider,
                                   "model": reply.model, "tag": tag, "ts": t.isoformat(), "quota_day": quota_day(t),
                                   "input_tokens": reply.input_tokens, "output_tokens": reply.output_tokens,
                                   "thinking_tokens": reply.thinking_tokens, "cost_usd": cost,
-                                  "stop_reason": reply.stop_reason, "refusal": reply.refusal})
+                                  "stop_reason": reply.stop_reason, "refusal": reply.refusal, "duration_s": duration})
         res = validate(reply.text, f, cfg.max_words)
         if reply.refusal:
             res.ok = False
@@ -339,7 +373,8 @@ def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = No
             res.errors.append(f"stop_reason {reply.stop_reason}")
         attempts.append({"text": reply.text, "validator": res.to_dict(), "input_tokens": reply.input_tokens,
                          "output_tokens": reply.output_tokens, "thinking_tokens": reply.thinking_tokens,
-                         "cost_usd": cost, "stop_reason": reply.stop_reason, "refusal": reply.refusal})
+                         "cost_usd": cost, "stop_reason": reply.stop_reason, "refusal": reply.refusal,
+                         "duration_s": duration, "retried": retries[0] < cfg.max_retries_per_item})
         if reply.refusal:   # no retry on a refusal: the template is shown, counted separately
             refused = reply.refusal
             break
@@ -358,6 +393,8 @@ def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = No
              "input_tokens": sum(a["input_tokens"] for a in attempts),
              "output_tokens": sum(a["output_tokens"] for a in attempts),
              "thinking_tokens": sum(a["thinking_tokens"] for a in attempts),
-             "cost_usd": sum(a["cost_usd"] for a in attempts), "cached": True}
+             "cost_usd": sum(a["cost_usd"] for a in attempts),
+             "duration_s": round(sum(a["duration_s"] for a in attempts), 3),
+             "retried": retries[0] < cfg.max_retries_per_item, "cached": True}
     cache.write(cfg.cache_dir, key, entry)
     return {**entry, "shown_source": source, "key": key}

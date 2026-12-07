@@ -194,7 +194,8 @@ class FakeLLM:
 
 
 def cfg(tmp_path, **kw):
-    kw = {"cache_only": False, **kw}
+    """API path (Gemini block) unless provider is given: 429/503 retries and the daily limit are tested on it."""
+    kw = {"cache_only": False, "provider": "gemini", **kw}
     return load_config(cache_dir=str(tmp_path / "cache"), ledger=str(tmp_path / "ledger.jsonl"), **kw)
 
 
@@ -280,12 +281,16 @@ def test_only_client_imports_an_llm_sdk():
 
 # ---------------------------------------------------------------- UI: [Sinh] hidden in cache_only mode
 @pytest.mark.skipif(not REAL, reason="locked inputs not on this machine")
-@pytest.mark.parametrize("cache_only", [True, False])
-def test_generate_button_only_without_cache_only(tmp_path, monkeypatch, cache_only):
+@pytest.mark.parametrize("provider, cache_only, running, buttons", [
+    ("gemini", True, False, 0), ("gemini", False, False, 1),                 # API: [Sinh] when no cache
+    ("ollama", True, True, 0), ("ollama", True, False, 0),                   # demo default: never a button
+    ("ollama", False, True, 1), ("ollama", False, False, 0)])                # live button only if Ollama runs
+def test_generate_button_only_without_cache_only(tmp_path, monkeypatch, provider, cache_only, running, buttons):
     from streamlit.testing.v1 import AppTest
 
     import smartcoach.llm.config as llm_config
     from smartcoach.dashboard.view import _load
+    from smartcoach.llm import local
 
     d = tmp_path / "bundle"
     d.mkdir()
@@ -293,12 +298,20 @@ def test_generate_button_only_without_cache_only(tmp_path, monkeypatch, cache_on
     real = llm_config.load_config
     monkeypatch.setattr(llm_config, "load_config", lambda **kw: real(cache_dir=str(tmp_path / "c"),
                                                                      ledger=str(tmp_path / "l.jsonl"),
-                                                                     cache_only=cache_only))
+                                                                     cache_only=cache_only, provider=provider,
+                                                                     model="m:7b", model_digest=DIGEST[:12]))
     monkeypatch.setattr(client, "make_llm", lambda *a, **k: pytest.fail("client created"))
+    monkeypatch.setattr(local, "status", lambda c, **k: local.Status(running, "m:7b" if running else ""))
     monkeypatch.setenv("SMARTCOACH_BUNDLE", str(d))
     at = AppTest.from_file(str(ROOT / "app/Home.py"), default_timeout=120).run()
-    assert not at.exception
-    assert len(at.button) == (0 if cache_only else 1)
+    assert not at.exception and not at.error
+    assert len(at.button) == buttons
+    if provider == "ollama":
+        side = [str(c.value) for c in at.sidebar.caption]
+        assert side == ["AI trên máy: sẵn sàng (m:7b)" if running else "AI trên máy: không chạy"]
+        if buttons:
+            assert at.button[0].label == "Sinh lại trực tiếp"
+            assert any(str(c.value) == "chạy trên máy" for c in at.caption)   # no ledger timing yet: no seconds
     assert any("Nguồn: mẫu" in str(c.value) for c in at.caption)
     # the facts given to the AI are shown under the box, without the human label
     shown = [e for e in at.expander if e.label == "Xem dữ liệu đưa cho AI"]
@@ -341,8 +354,9 @@ def test_payload_for_every_demo_item_has_no_blind_id(tmp_path_factory, tmp_path)
 
 
 # ---------------------------------------------------------------- D43: config and provider
-def test_config_gemini_by_default_temperature_0_anthropic_kept():
-    g = load_config()
+def test_config_gemini_block_kept_temperature_0_anthropic_kept():
+    assert load_config().provider == "ollama"                            # D45
+    g = load_config(provider="gemini")
     assert g.provider == "gemini" and g.temperature == 0 and g.price_input_per_mtok == g.price_output_per_mtok == 0
     assert g.daily_request_limit and g.daily_request_limit > 0
     assert (g.thinking_level is None) != (g.thinking_budget is None)    # exactly one way to set the lowest thinking
@@ -615,7 +629,7 @@ def test_llm_box_note_for_ai_text_and_for_template(tmp_path, monkeypatch, case):
     c = patched()
     f = build_facts(load_bundle(), "overview", "overview")
     body = "Văn bản giả của AI cho mục tổng quan." if case == "ai" else template(f)
-    cache.write(c.cache_dir, cache_key(f, c.prompt_version, c.provider, c.model),
+    cache.write(c.cache_dir, cache_key(f, c.prompt_version, c.provider, c.model_id),
                 {"text": body, "source": "LLM" if case == "ai" else "mẫu", "attempts": [{}, {}],
                  "refused": False, "validator": {"ok": True, "errors": []}})
     _load.cache_clear()
@@ -653,7 +667,8 @@ def test_llm_trial_runs_without_prereg_and_counts_toward_the_daily_limit(tmp_pat
     monkeypatch.setattr(lt, "pick", lambda b, n: ids[:n])
     monkeypatch.setattr(lt, "build_facts", lambda b, k, x: poss(possession_id=x))
     monkeypatch.setattr(lt, "load_config", lambda **kw: load_config(**{**kw, "ledger": str(tmp_path / "ledger.jsonl"),
-                                                                         "daily_request_limit": 2}))
+                                                                         "daily_request_limit": 2,
+                                                                         "provider": "gemini"}))
     monkeypatch.setattr(lt, "api_key", lambda env: None)
     fake = FakeLLM([GOOD, GOOD, GOOD])
     monkeypatch.setattr(client, "make_llm", lambda c, k: fake)
@@ -688,7 +703,8 @@ def test_llm_trial_stops_after_two_items_without_answer(tmp_path, monkeypatch):
     monkeypatch.setattr(lt, "load_bundle", lambda: None)
     monkeypatch.setattr(lt, "pick", lambda b, n: ids[:n])
     monkeypatch.setattr(lt, "build_facts", lambda b, k, x: poss(possession_id=x))
-    monkeypatch.setattr(lt, "load_config", lambda **kw: load_config(**{**kw, "ledger": str(tmp_path / "ledger.jsonl")}))
+    monkeypatch.setattr(lt, "load_config", lambda **kw: load_config(**{**kw, "ledger": str(tmp_path / "ledger.jsonl"),
+                                                                         "provider": "gemini"}))
     monkeypatch.setattr(lt, "api_key", lambda env: None)
     monkeypatch.setattr(client.time, "sleep", lambda s: None)
     e503 = lambda: RateLimited("503 UNAVAILABLE", code=503)
@@ -774,7 +790,11 @@ def test_ollama_config_block_and_no_key():
     from smartcoach.llm.config import api_key
     assert api_key(None) is None
     assert o.model_id == f"{o.model}@{o.model_digest}"
-    assert load_config().model_id == load_config().model                 # gemini: unchanged cache key
+    g = load_config(provider="gemini")
+    assert g.model_id == g.model                                         # gemini: unchanged cache key
+    assert o.num_gpu == 0 and o.num_ctx == 4096 and o.think is False and o.timeout_s == 300
+    assert o.keep_alive == "30m" and o.max_retries_per_item == 1
+    assert set(o.candidates) == {"qwen3:8b", "qwen3:14b"} and all(len(v) == 64 for v in o.candidates.values())
 
 
 def test_ollama_needs_model_and_digest(tmp_path):
@@ -796,7 +816,7 @@ def test_ollama_digest_must_match_the_local_model(tmp_path):
 
 def test_ollama_request_has_temperature_0_and_fixed_seed_and_parses_the_reply(tmp_path):
     http = FakeHTTP()
-    llm = client.OllamaLLM(ocfg(tmp_path, seed=42), urlopen=http)
+    llm = client.OllamaLLM(ocfg(tmp_path, seed=42, think=None), urlopen=http)
     r = llm.generate("sys", "user")
     url, method, body = http.sent[-1]
     assert url == "http://localhost:11434/api/chat" and method == "POST"
@@ -805,14 +825,15 @@ def test_ollama_request_has_temperature_0_and_fixed_seed_and_parses_the_reply(tm
     assert "think" not in body                                           # think: null -> model default
     assert r.text == GOOD and r.stop_reason == "stop" and r.refusal is None   # thinking field never shown
     assert (r.input_tokens, r.output_tokens) == (800, 90) and r.model == f"m:7b@{DIGEST[:12]}"
-    llm.cfg = ocfg(tmp_path, think=False)
-    assert llm.payload("s", "u")["think"] is False
+    p = client.OllamaLLM(ocfg(tmp_path), urlopen=http).payload("s", "u")   # config defaults (D45)
+    assert p["think"] is False and p["keep_alive"] == "30m"
+    assert p["options"]["num_gpu"] == 0 and p["options"]["num_ctx"] == 4096 and p["options"]["seed"] == 42
     empty = client.OllamaLLM(ocfg(tmp_path), urlopen=FakeHTTP(chat={"message": {"content": " "}, "done": True,
                                                                     "done_reason": "stop"}))
     assert empty.generate("s", "u").refusal == "empty (stop)"
 
 
-def test_ollama_end_to_end_cache_key_has_the_digest_and_503_is_retried_once(tmp_path):
+def test_ollama_end_to_end_cache_key_has_the_digest_and_only_timeouts_are_retried(tmp_path):
     import urllib.error
     c = ocfg(tmp_path)
     http = FakeHTTP()
@@ -821,15 +842,151 @@ def test_ollama_end_to_end_cache_key_has_the_digest_and_503_is_retried_once(tmp_
     assert out["key"] == cache_key(poss(), c.prompt_version, "ollama", f"m:7b@{DIGEST[:12]}")
     other = ocfg(tmp_path, model_digest="ff" + DIGEST[2:12])
     assert cache_key(poss(), c.prompt_version, "ollama", other.model_id) != out["key"]
-    # HTTP 503 from the local server: one retry, then NoAnswer; both requests are in the ledger
+    # HTTP 500/503 from the local server: the server answered, so no retry; the request is in the ledger
     err = urllib.error.HTTPError("http://localhost:11434/api/chat", 503, "busy", {}, None)
     http = FakeHTTP(error=err)
-    with pytest.raises(client.NoAnswer):
+    with pytest.raises(urllib.error.HTTPError):
         client.explain(poss(possession_id="0021500002_0087"), c, make_llm=lambda: client.OllamaLLM(c, urlopen=http),
                        sleep=lambda s: None)
-    assert [r["http_status"] for r in cache.rows(c.ledger)[-2:]] == [503, 503]
+    assert [r["http_status"] for r in cache.rows(c.ledger)[-1:]] == [503] and len(http.sent) == 2   # tags + 1 chat
+    # timeout and connection errors: one retry per item, then NoAnswer; both requests are in the ledger
+    for e in (TimeoutError("timed out"), urllib.error.URLError(ConnectionRefusedError(10061, "refused"))):
+        http = FakeHTTP(error=e)
+        n = len(cache.rows(c.ledger))
+        with pytest.raises(client.NoAnswer):
+            client.explain(poss(possession_id="0021500002_0088"), c,
+                           make_llm=lambda: client.OllamaLLM(c, urlopen=http), sleep=lambda s: None)
+        rows = cache.rows(c.ledger)[n:]
+        assert len(rows) == 2 and all(r["error"] and r["duration_s"] is not None for r in rows)
 
 
 def test_make_llm_builds_ollama_without_a_key(tmp_path, monkeypatch):
     monkeypatch.setattr(client.urllib.request, "urlopen", FakeHTTP())
     assert isinstance(client.make_llm(ocfg(tmp_path), None), client.OllamaLLM)
+
+
+# ---------------------------------------------------------------- D45: Ollama on this machine
+def test_validator_rejects_think_tags():
+    for bad in ("<think>nghĩ</think>" + GOOD, GOOD + " </think>", "<THINK >" + GOOD):
+        r = validate(bad, poss())
+        assert not r.ok and any("<think>" in e for e in r.errors), bad
+    assert validate(GOOD, poss()).ok
+
+
+def test_ollama_think_tag_in_the_answer_fails_the_validator(tmp_path):
+    c = ocfg(tmp_path)
+    chat = {"model": "m:7b", "message": {"content": "<think>x</think>" + GOOD}, "done": True, "done_reason": "stop",
+            "prompt_eval_count": 1, "eval_count": 1}
+    out = client.explain(poss(), c, make_llm=lambda: client.OllamaLLM(c, urlopen=FakeHTTP(chat=chat)))
+    assert out["source"] == "mẫu" and len(out["attempts"]) == 2
+    assert all(any("<think>" in e for e in a["validator"]["errors"]) for a in out["attempts"])
+
+
+def test_ollama_has_no_daily_limit_and_the_ledger_has_seconds(tmp_path):
+    c = ocfg(tmp_path)
+    assert c.daily_request_limit is None
+    ticks = iter([10.0, 12.5, 20.0, 21.0, 30.0, 34.0])
+    for i in range(3):
+        client.explain(poss(possession_id=f"0021500002_008{i}"), c,
+                       make_llm=lambda: client.OllamaLLM(c, urlopen=FakeHTTP()), timer=lambda: next(ticks))
+    rows = cache.rows(c.ledger)
+    assert [r["duration_s"] for r in rows] == [2.5, 1.0, 4.0] and all(r["provider"] == "ollama" for r in rows)
+    from smartcoach.llm import local
+    assert local.median_duration_s(c) == 2.5
+    assert local.median_duration_s(ocfg(tmp_path, model_digest="ff" + DIGEST[2:12])) is None   # other model
+
+
+def test_with_candidate_picks_name_and_digest():
+    from smartcoach.llm.config import with_candidate
+    o = load_config()
+    a = with_candidate(o, "qwen3:8b")
+    assert a.model == "qwen3:8b" and a.model_digest == o.candidates["qwen3:8b"]
+    assert a.model_id == f"qwen3:8b@{o.candidates['qwen3:8b']}"
+    with pytest.raises(ValueError):
+        with_candidate(o, "llama:70b")
+
+
+def test_local_status_ready_down_and_cached(tmp_path):
+    import urllib.error
+
+    from smartcoach.llm import local
+    local.clear()
+    c = ocfg(tmp_path)
+    assert local.status(c, urlopen=FakeHTTP()) == local.Status(True, "m:7b")
+    local.clear()
+    assert not local.status(c, urlopen=FakeHTTP(digest="ff" + DIGEST[2:])).ready       # another build of the model
+    local.clear()
+
+    def down(req, timeout=None):
+        assert timeout == 1.0 and req.full_url.endswith("/api/tags")
+        raise urllib.error.URLError(ConnectionRefusedError(10061, "refused"))
+    assert local.status(c, urlopen=down) == local.Status(False)
+    # kept 30 s: a second probe inside the window does not call the server
+    local.clear()
+    t = [100.0]
+    http = FakeHTTP()
+    local.status(c, urlopen=http, clock=lambda: t[0])
+    t[0] = 129.0
+    local.status(c, urlopen=http, clock=lambda: t[0])
+    assert len(http.sent) == 1
+    t[0] = 131.0
+    local.status(c, urlopen=http, clock=lambda: t[0])
+    assert len(http.sent) == 2
+    assert local.status(ocfg(tmp_path, model=""), urlopen=lambda *a, **k: pytest.fail("probed")) == local.Status(False)
+    local.clear()
+
+
+def test_live_generation_never_touches_the_locked_cache(tmp_path, monkeypatch):
+    from smartcoach.dashboard import text as t
+    from smartcoach.dashboard import ui
+    c = ocfg(tmp_path)
+    locked = client.explain(poss(), c, make_llm=lambda: FakeLLM([GOOD]))              # the locked cache entry
+    before = {p.name: p.read_bytes() for p in (tmp_path / "cache").glob("*")}
+    monkeypatch.setattr("smartcoach.llm.config.ROOT", tmp_path)
+    lc = ui.live_config(c)
+    assert lc.cache_dir == tmp_path / "outputs/llm/live" and not lc.cache_only
+    other = GOOD.replace("0,38", "0,37")
+    live = client.explain(poss(), lc, make_llm=lambda: FakeLLM([other]), read_cache=False)
+    assert live["source"] == "LLM" and live["text"] == other and live["key"] == locked["key"]
+    assert {p.name: p.read_bytes() for p in (tmp_path / "cache").glob("*")} == before
+    assert (tmp_path / "outputs/llm/live" / f"{locked['key']}.json").exists()
+    # read_cache=False: a second click calls the model again
+    again = client.explain(poss(), lc, make_llm=lambda: FakeLLM([GOOD]), read_cache=False)
+    assert again["text"] == GOOD
+    caps = ui.llm_captions({**live, "live": True})
+    assert t.LLM_SOURCE.format(source=t.SOURCE_LIVE) in caps and t.LLM_AI_NOTE in caps
+
+
+@pytest.mark.skipif(not REAL, reason="locked inputs not on this machine")
+def test_live_button_click_writes_live_dir_only(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    import smartcoach.llm.config as llm_config
+    from smartcoach.dashboard.view import _load
+    from smartcoach.llm import local
+
+    d = tmp_path / "bundle"
+    d.mkdir()
+    bd.build_bundle(d, {"commit": "test", "dirty": False, "state": "test"})
+    monkeypatch.setenv("SMARTCOACH_BUNDLE", str(d))
+    monkeypatch.setattr(llm_config, "ROOT", tmp_path)
+    real = llm_config.load_config
+    patched = lambda **kw: real(**{**kw, "cache_dir": str(tmp_path / "locked"), "ledger": str(tmp_path / "l.jsonl"),
+                                   "cache_only": False, "provider": "ollama", "model": "m:7b",
+                                   "model_digest": DIGEST[:12]})
+    monkeypatch.setattr(llm_config, "load_config", patched)
+    monkeypatch.setattr(local, "status", lambda c, **k: local.Status(True, "m:7b"))
+    _load.cache_clear()
+    from smartcoach.dashboard.view import load_bundle
+    f = build_facts(load_bundle(), "overview", "overview")
+    answer = template(f)                                                 # passes the validator on these facts
+    monkeypatch.setattr(client, "make_llm", lambda c, k: FakeLLM([answer]))
+    at = AppTest.from_file(str(ROOT / "app/Home.py"), default_timeout=120).run()
+    assert not any("Nguồn: AI (trực tiếp)" in str(c.value) for c in at.caption)
+    at.button[0].click().run()
+    assert not at.exception and not at.error
+    assert any(answer == str(m.value) for m in at.markdown)
+    assert any("Nguồn: AI (trực tiếp)" in str(c.value) for c in at.caption)
+    assert not at.button[0].disabled                                     # unlocked again after generating
+    assert not (tmp_path / "locked").exists() and len(list((tmp_path / "outputs/llm/live").glob("*.json"))) == 1
+    _load.cache_clear()

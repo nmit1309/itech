@@ -7,6 +7,7 @@
 3. Tối đa max_words từ.
 4. Tên lớp: mọi tên lớp xuất hiện phải có trong facts.
 5. Loại (i) phải chứa "model phân loại".
+6. Không có thẻ <think> hay </think> (chế độ suy nghĩ của model mở phải tắt, D45).
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ CLASS_NAMES = {
 
 _ID = re.compile(r"\b\d{10}_\d{4}\b|\b00\d{8}\b")
 _CLOCK = re.compile(r"\b\d{1,2}:\d{2}\b")
+_THINK = re.compile(r"</?\s*think\s*>", re.I)
 _EXEMPT = re.compile(r"(?:\b(?:seed|lớp)\s+([35])\b)|(?:\b([35])\s+(?:seed|lớp)\b)", re.I)
 
 
@@ -123,4 +125,6 @@ def validate(text: str, f: Facts, max_words: int = 120) -> Result:
         errors.append("nhắc tên lớp không có trong FACTS: " + ", ".join(sorted(extra)))
     if f.kind == "possession" and "model phân loại" not in _norm(text):
         errors.append("thiếu cụm \"model phân loại\"")
+    if _THINK.search(text):
+        errors.append("có thẻ <think> (chế độ suy nghĩ phải tắt)")
     return Result(ok=not errors, errors=errors, unknown_numbers=unknown)

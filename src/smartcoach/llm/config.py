@@ -43,7 +43,12 @@ class LLMConfig:
     base_url: str = "http://localhost:11434"
     seed: Optional[int] = None
     think: Optional[bool] = None
-    request_timeout_s: float = 300.0
+    timeout_s: float = 300.0
+    num_gpu: Optional[int] = None
+    num_ctx: Optional[int] = None
+    keep_alive: Optional[str] = None
+    # ứng viên chưa chốt: tên -> digest (llm_trial.py --model <tên>)
+    candidates: Optional[dict] = None
 
     @property
     def model_id(self) -> str:
@@ -73,7 +78,18 @@ def load_config(path: Path = CONFIG, **override) -> LLMConfig:
         flat[k] = p if p.is_absolute() else ROOT / p
     flat["model"] = flat.get("model") or ""
     flat["model_digest"] = flat.get("model_digest") or ""
+    if flat.get("keep_alive") is not None:
+        flat["keep_alive"] = str(flat["keep_alive"])
     return LLMConfig(**{k: flat[k] for k in LLMConfig.__dataclass_fields__ if k in flat})
+
+
+def with_candidate(cfg: LLMConfig, tag: str) -> LLMConfig:
+    """Config của một ứng viên Ollama chưa chốt: model = tag, model_digest = digest ghi trong candidates."""
+    import dataclasses
+    cands = cfg.candidates or {}
+    if tag not in cands:
+        raise ValueError(f"configs/llm.yaml: {tag!r} is not in {cfg.provider}.candidates {sorted(cands)}")
+    return dataclasses.replace(cfg, model=tag, model_digest=str(cands[tag]))
 
 
 def api_key(env: Optional[str]) -> Optional[str]:

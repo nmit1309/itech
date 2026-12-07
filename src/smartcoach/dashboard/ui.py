@@ -21,7 +21,36 @@ def page(title: str) -> Optional[Bundle]:
         return None
     st.warning(text.banner(b.get_number))
     st.title(title)
+    local_status_sidebar()
     return b
+
+
+def local_status_sidebar() -> None:
+    """Dòng trạng thái AI trên máy (chỉ khi provider: ollama). Không bao giờ báo lỗi đỏ."""
+    from smartcoach.llm import local
+    from smartcoach.llm.config import load_config
+
+    cfg = load_config()
+    if cfg.provider != "ollama":
+        return
+    s = local.status(cfg)
+    st.sidebar.caption(text.LOCAL_READY.format(model=s.model) if s.ready else text.LOCAL_DOWN)
+
+
+LIVE_DIR = "outputs/llm/live"
+
+
+def live_config(cfg):
+    """Config cho sinh lại trực tiếp: ghi vào outputs/llm/live/, không bao giờ vào cache đã chốt."""
+    import dataclasses
+    from smartcoach.llm.config import ROOT
+    return dataclasses.replace(cfg, cache_dir=ROOT / LIVE_DIR, cache_only=False)
+
+
+def live_help(cfg) -> str:
+    from smartcoach.llm import local
+    m = local.median_duration_s(cfg)
+    return text.LLM_LIVE_HELP if m is None else text.LLM_LIVE_HELP_TIME.format(seconds=f"{m:.0f}")
 
 
 def card(title: str, template: str, get_number: Callable[[str], str]) -> None:
@@ -49,14 +78,47 @@ def llm_captions(out: dict) -> list:
     from smartcoach.llm import client as llm_client
 
     src = text.LLM_SOURCE.format(source=out["shown_source"])
+    if out["source"] == llm_client.SOURCE_LLM and out.get("live"):
+        return [text.LLM_AI_NOTE, text.LLM_SOURCE.format(source=text.SOURCE_LIVE), text.LLM_NOTE]
     if out["source"] == llm_client.SOURCE_LLM:
         return [text.LLM_AI_NOTE, src, text.LLM_NOTE]
     tried = bool(out.get("attempts")) or bool(out.get("refused"))
     return [src, text.LLM_FALLBACK_NOTE if tried else text.LLM_TEMPLATE_NOTE]
 
 
+def _live_box(cfg, f, out: dict, wkey: str) -> dict:
+    """Nút [Sinh lại trực tiếp] (Ollama, cache_only=false, server đang chạy). Đang sinh: spinner, nút bị khóa.
+    Kết quả qua validator như thường, ghi vào outputs/llm/live/, không đụng cache đã chốt."""
+    from smartcoach.llm import client as llm_client
+    from smartcoach.llm import local
+
+    if not local.status(cfg).ready:
+        return out                                   # Ollama not running: no button, no red error
+    busy, done, err = f"{wkey}_busy", f"{wkey}_live", f"{wkey}_err"
+    st.button(text.LLM_LIVE_BUTTON, key=wkey, disabled=bool(st.session_state.get(busy)),
+              on_click=lambda: st.session_state.update({busy: True, err: None}))
+    st.caption(live_help(cfg))
+    if st.session_state.get(busy):
+        lc = live_config(cfg)
+        try:
+            with st.spinner(text.LLM_LIVE_SPINNER):
+                res = llm_client.explain(f, lc, make_llm=lambda: llm_client.make_llm(lc, None), tag="live",
+                                         read_cache=False)
+            st.session_state[done] = {**res, "live": True}
+        except Exception as e:   # timeout, server gone: keep what was shown
+            st.session_state[err] = type(e).__name__
+        finally:
+            st.session_state[busy] = False
+        st.rerun()                                   # redraw with the button unlocked
+    if st.session_state.get(err):
+        st.caption(text.LLM_LIVE_ERROR.format(err=st.session_state[err]))
+    return st.session_state.get(done) or out
+
+
 def llm_box(b: Bundle, kind: str, key: str) -> None:
-    """Ô giải thích bằng lời: cache -> câu mẫu. Nút [Sinh] chỉ hiện khi cache_only=false; client chỉ tạo khi bấm.
+    """Ô giải thích bằng lời: cache -> câu mẫu. client chỉ tạo khi bấm nút.
+    Ollama: nút [Sinh lại trực tiếp] khi cache_only=false và Ollama đang chạy (ghi vào outputs/llm/live/).
+    Provider khác: nút [Sinh] khi cache_only=false và chưa có cache.
     Dưới ô: ô mở rộng hiện đúng facts gửi cho AI (không có nhãn người, không có tracking)."""
     from smartcoach.llm import client as llm_client
     from smartcoach.llm.config import load_config
@@ -67,7 +129,10 @@ def llm_box(b: Bundle, kind: str, key: str) -> None:
     out = llm_client.explain(f, cfg)
     with st.container(border=True):
         st.markdown(f"**{text.LLM_TITLE}**")
-        if not cfg.cache_only and out["shown_source"] != llm_client.SOURCE_CACHE:
+        if cfg.provider == "ollama":
+            if not cfg.cache_only:
+                out = _live_box(cfg, f, out, f"llm_live_{kind}_{key}")
+        elif not cfg.cache_only and out["shown_source"] != llm_client.SOURCE_CACHE:
             if st.button(text.LLM_BUTTON, key=f"llm_{kind}_{key}"):
                 try:
                     out = llm_client.explain(
