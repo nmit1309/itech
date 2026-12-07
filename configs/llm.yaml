@@ -22,14 +22,18 @@ cache_only: true
 cost_cap_usd: 5.0
 
 gemini:
-  # ID model Flash của gói miễn phí. Chọn ngày 07/12/2026 bằng scripts/list_gemini_models.py --flash theo quy tắc:
-  # dòng Flash (không Flash-Lite, Pro, preview, experimental, image), hỗ trợ generateContent, số phiên bản cao nhất.
-  # Ứng viên: 3.8, 3.7, 3.6, 3.5, 2.5 flash. models.get: display_name "Gemini 3.8 Flash", trường version "3.0"
-  # (các bản 3.5-3.7 ghi kiểu "3.7-flash-08-2026"). Để trống thì không gọi được (chỉ cache / câu mẫu).
-  model: gemini-3.8-flash
+  # ID model Flash của gói miễn phí, chốt cho toàn bộ 4B (D44, 07/12/2026).
+  # Quy tắc ban đầu (scripts/list_gemini_models.py --flash): dòng Flash (không Flash-Lite, Pro, preview, experimental,
+  # image), hỗ trợ generateContent, số phiên bản cao nhất -> gemini-3.8-flash. Đổi sang gemini-3.7-flash (thứ hai
+  # theo quy tắc) vì 3.8 trả 503 UNAVAILABLE liên tục qua 3 lượt chạy và 5 lần gọi lại; trường version của 3.8 là
+  # "3.0", không khớp tên hiển thị "Gemini 3.8 Flash"; 3.8 không nhận thinking_level minimal. Quy tắc chọn model không
+  # đăng ký trước và prereg chưa commit: đổi cấu hình trước khi đóng băng. Lý do chỉ là khả năng sẵn sàng của model;
+  # chưa có câu trả lời nào được sinh hay xem.
+  model: gemini-3.7-flash
   temperature: 0
-  # mức thinking thấp nhất model cho phép. Model dùng thinking_level (Gemini 3, gồm gemini-3.8-flash).
-  # gemini-3.8-flash trả 400 "Thinking level MINIMAL is not supported for this model" (07/12/2026), nên dùng low.
+  # mức thinking thấp nhất model cho phép. Model dùng thinking_level (Gemini 3, gồm gemini-3.7-flash).
+  # gemini-3.7-flash trả 400 "Thinking level MINIMAL is not supported for this model" (lượt thử 07/12/2026, không
+  # gửi facts, không tính vào 5 ví dụ), nên dùng low, mức kế tiếp của Gemini 3.
   # Model dùng thinking_budget (Gemini 2.5): đặt thinking_level: null và thinking_budget: 0 nếu model cho tắt,
   # nếu không thì mức tối thiểu của model.
   thinking_level: low
