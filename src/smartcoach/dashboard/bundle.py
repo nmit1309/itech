@@ -185,6 +185,17 @@ def load_shap(paths: BundlePaths, set_key: str, classes: List[str], features: Li
 
 
 # ---------------------------------------------------------------- demo selection
+LEVEL_RULE = ("tam phân vị (numpy.quantile, nội suy tuyến tính, q = 1/3 và 2/3) của từng đặc trưng trên tập a "
+              "(test weak, features_a.parquet, mọi pha); giá trị ≤ ngưỡng 1/3: thấp; > ngưỡng 2/3: cao; còn lại: "
+              "trung bình. So giá trị chưa làm tròn.")
+
+
+def feature_level_thresholds(feat_a: pd.DataFrame, features: List[str]) -> Dict[str, List[float]]:
+    """[q1/3, q2/3] of every feature over set a (test weak). Computed once, in the bundle manifest."""
+    return {f: [float(x) for x in np.quantile(feat_a[f].to_numpy(dtype=np.float64), [1 / 3, 2 / 3])]
+            for f in features}
+
+
 def pick(pool: pd.DataFrame, k: int, salt: str = DEMO_SALT) -> List[str]:
     """First k possession ids of the pool by sha256(id + salt), ascending."""
     ids = sorted(pool["possession_id"], key=lambda x: _hash_id(x, salt))
@@ -372,7 +383,9 @@ def build_bundle(out: Path, snap: Dict[str, Any], paths: Optional[BundlePaths] =
     poss = poss[col_order]
 
     # --- SHAP detail (predicted class of M4 B0), every possession with SHAP outside the blind pack
-    feat = pd.concat([pd.read_parquet(paths.p(paths.shap_dir) / f"features_{s}.parquet") for s in ("a", "b")])
+    feat_a = pd.read_parquet(paths.p(paths.shap_dir) / "features_a.parquet")
+    levels = feature_level_thresholds(feat_a, features)
+    feat = pd.concat([feat_a, pd.read_parquet(paths.p(paths.shap_dir) / "features_b.parquet")])
     feat = feat.set_index("pipe_id")
     sv_all = np.concatenate([sv_a, sv_b])
     ev_all = np.vstack([np.tile(ev_a, (len(ids_a), 1)), np.tile(ev_b, (len(ids_b), 1))])
@@ -470,6 +483,8 @@ def build_bundle(out: Path, snap: Dict[str, Any], paths: Optional[BundlePaths] =
         "demo": {**demo_report, "rule": f"sha256(possession_id + '{DEMO_SALT}') ascending, first k per cell",
                  "plan": DEMO_PLAN},
         "attack_direction": direction,
+        "feature_levels": {"rule": LEVEL_RULE, "set": "a", "n": int(len(feat_a)),
+                           "thresholds": dict(sorted(levels.items()))},
         "pred_sources": {PRED_SOURCE_B0: "M4 xgboost all21, checkpoint B0, mean of seeds 42/43/44 (set a: "
                                          "softmax(expected_value + sum SHAP); set b: locked 3.5b predictions)",
                          PRED_SOURCE_OOF: "outputs/3d/tactic_oof.parquet (3d-1 cross-fitting, mean of 3 seeds)"},

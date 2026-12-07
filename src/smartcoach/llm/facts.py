@@ -3,8 +3,10 @@
 Mọi số trong facts là chuỗi đã in kiểu Việt, lấy từ một trong hai đường của dashboard:
 get_number(key) (sổ số liệu) hoặc fmt(giá trị của artifact có sha256 trong manifest). Validator trích số từ chính
 các chuỗi này, nên "số có trong facts" nghĩa là số in đúng như dashboard in.
-Không có tracking, không có tên cầu thủ, không có nhãn người (human_label): facts được gửi qua API của gói miễn phí
-Gemini, nơi Google được dùng dữ liệu và cho người xem lại (D43). Nhãn người chỉ hiện trên giao diện.
+Không có tracking, không có tên cầu thủ, không có nhãn người (human_label) (D43; từ D45 facts chỉ đi tới model chạy
+trên máy). Nhãn người chỉ hiện trên giao diện.
+Mỗi đặc trưng có level (thấp / trung bình / cao): tam phân vị trên tập a (test weak), ngưỡng nằm trong manifest của
+bundle; facts không chứa ngưỡng hay cỡ mẫu.
 """
 
 from __future__ import annotations
@@ -19,7 +21,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from smartcoach.dashboard import context as ctx
 from smartcoach.dashboard import text
 from smartcoach.dashboard.data import CLASSES5
-from smartcoach.dashboard.view import CLASS_VI, Bundle, class_caveat, fmt, prediction, waterfall_items
+from smartcoach.dashboard.view import (CLASS_VI, LEVELS, Bundle, class_caveat, class_caveat_required, fmt, prediction,
+                                       waterfall_items)
 
 TOP_FEATURES = 5
 
@@ -30,7 +33,8 @@ class Feature(BaseModel):
     value: str
     unit: str
     shap: str
-    direction: Literal["đẩy lên", "đẩy xuống"]
+    direction: Literal["làm tăng", "làm giảm"]
+    level: Literal[LEVELS]
     group: str
 
 
@@ -46,6 +50,7 @@ class PossessionFacts(BaseModel):
     top_features: List[Feature] = Field(min_length=3, max_length=5)
     shap_note: str
     class_caveat: Optional[str] = None
+    caveat_required: Optional[List[str]] = None   # tokens of class_caveat the text must contain
 
 
 class ContextRow(BaseModel):
@@ -85,7 +90,7 @@ class OverviewFacts(BaseModel):
 Facts = Union[PossessionFacts, ContextFacts, OverviewFacts]
 
 # ---------------------------------------------------------------- (i) possession
-SHAP_FACT_NOTE = ("SHAP là đóng góp của từng đặc trưng vào đầu ra của model cho lớp được phân loại; nó mô tả cách "
+SHAP_FACT_NOTE = ("SHAP là đóng góp của từng đặc trưng vào khả năng model chọn lớp được phân loại; nó mô tả cách "
                   "model bắt chước luật weak, không nhân quả.")
 
 
@@ -99,13 +104,14 @@ def possession_facts(b: Bundle, pid: str) -> PossessionFacts:
         raise KeyError(f"{pid}: prediction is not M4 B0")
     feats = [Feature(name=it["vi_name"], vi_desc=b.features[it["feature"]]["description"],
                      value=fmt(it["value"], it["decimals"]), unit=it["unit"], shap=fmt(it["shap"], 2, sign=True),
-                     direction="đẩy lên" if it["shap"] > 0 else "đẩy xuống", group=it["group"])
+                     direction="làm tăng" if it["shap"] > 0 else "làm giảm", level=it["level"], group=it["group"])
              for it in wf["items"]]
     return PossessionFacts(
         possession_id=pid, pred_class=CLASS_VI[pr["pred5"]],
         prob={CLASS_VI[c]: fmt(pr["probs"][c], 2) for c in CLASSES5},
         weak_rule_empty=bool(row["weak_rule_empty"]), top_features=feats, shap_note=SHAP_FACT_NOTE,
-        class_caveat=class_caveat(pr["pred5"], b.get_number))
+        class_caveat=class_caveat(pr["pred5"], b.get_number),
+        caveat_required=class_caveat_required(pr["pred5"], b.get_number))
 
 
 # ---------------------------------------------------------------- (ii) context cell

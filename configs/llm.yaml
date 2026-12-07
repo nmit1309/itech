@@ -69,10 +69,11 @@ ollama:
   # model local qua Ollama (http://localhost:11434), không cần khóa, không gửi gì ra ngoài máy (D45, 08/12/2026).
   # Tên và digest lấy từ `ollama list` / GET /api/tags (trường digest, ít nhất 12 ký tự đầu); client kiểm digest khi
   # tạo, và tên@digest nằm trong khóa cache.
-  # Chưa chọn model: model được chọn sau khi xem 5 câu trả lời của mỗi ứng viên (llm_trial.py --model <tag>), trước
-  # khi đóng băng prompt và commit prereg (D45). Khi chọn: chép tên và digest của ứng viên đó vào model/model_digest.
-  model: ""
-  model_digest: ""
+  # Model chọn ngày 08/12/2026 (D45), sau khi xem 5 câu trả lời của mỗi ứng viên (llm_trial.py --model <tag>), trước
+  # khi đóng băng prompt và commit prereg: A qwen3:8b (đủ SHAP ở 5/5 pha, không có lỗi nội dung, nhanh gấp khoảng 2
+  # lần qwen3:14b). Ứng viên giữ trong candidates để truy vết.
+  model: qwen3:8b
+  model_digest: 500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41
   candidates:
     qwen3:8b: 500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41
     qwen3:14b: bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8

@@ -6,14 +6,29 @@ from __future__ import annotations
 from smartcoach.llm.facts import ContextFacts, Facts, OverviewFacts, PossessionFacts
 
 
+RULE_EMPTY = "Luật gán nhãn tự động không đưa ra nhãn cho pha này, nên nhãn hoàn toàn do model."
+MAX_WORDS = 120
+
+
 def _possession(f: PossessionFacts) -> str:
-    feats = "; ".join(f"{x.name} {x.value} {x.unit} (SHAP {x.shap}, {x.direction})" for x in f.top_features[:3])
-    s = (f"Pha này được model phân loại là {f.pred_class} (xác suất {f.prob[f.pred_class]}). "
-         f"Các đặc trưng đóng góp nhiều nhất vào đầu ra của model cho lớp này: {feats}. "
-         "SHAP mô tả cách model bắt chước luật weak, không nhân quả.")
+    """Ba phần: (a) lớp và xác suất (+ câu về luật nếu weak_rule_empty); (b) 3 đặc trưng có |SHAP| lớn nhất, mỗi đặc
+    trưng một câu theo mẫu của prompt, hoặc 2 nếu 3 làm câu vượt MAX_WORDS từ; (c) cảnh báo lớp nguyên văn nếu có."""
+    s = _possession_n(f, 3)
+    return s if len(s.split()) <= MAX_WORDS else _possession_n(f, 2)
+
+
+def _possession_n(f: PossessionFacts, n: int) -> str:
+    parts = [f"Pha này được model phân loại là {f.pred_class} (xác suất {f.prob[f.pred_class]})."]
+    if f.weak_rule_empty:
+        parts.append(RULE_EMPTY)
+    for x in f.top_features[:n]:
+        value = f"{x.value} {x.unit}".strip()
+        name = x.name[:1].upper() + x.name[1:]
+        parts.append(f"{name} ở mức {x.level} ({value}) {x.direction} khả năng model chọn {f.pred_class} "
+                     f"(đóng góp SHAP {x.shap}).")
     if f.class_caveat:
-        s += f" {f.class_caveat}"
-    return s
+        parts.append(f.class_caveat)
+    return " ".join(parts)
 
 
 def _context(f: ContextFacts) -> str:

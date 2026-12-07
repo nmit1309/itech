@@ -10,6 +10,7 @@ from smartcoach.llm.facts import Facts, facts_json
 PROMPT_VERSION = "v1"
 
 # Nháp của docs/stage4_plan.md mục 3, cộng hai câu của prompt 4B (đề xuất kể cả câu phủ định; tần suất thật).
+# 08/12/2026 (vẫn v1, chưa đóng băng): phần hướng dẫn viết thay bằng cấu trúc 3 phần cho pha bóng; quy tắc cũ giữ nguyên.
 SYSTEM_V1 = (
     "Bạn diễn giải kết quả của một mô hình phân loại chiến thuật bóng rổ cho huấn luyện viên. "
     "Chỉ dùng thông tin và con số có trong khối FACTS; không thêm số nào khác. "
@@ -20,14 +21,21 @@ SYSTEM_V1 = (
     "Không nói về tần suất thật của chiến thuật. "
     "Không dùng các từ: đề xuất, nên dùng, hiệu quả, gây ra, dự báo chiến thuật, tối ưu, khuyến nghị, "
     "đáng tin cậy cao, tần suất thật; không viết \"các đội dùng/chạy … nhiều hơn\". "
-    "Chỉ nhắc tên lớp có trong FACTS. Nếu FACTS có cảnh báo lớp, nêu cảnh báo đó. "
-    "Tối đa 120 từ, văn xuôi, không tiêu đề."
+    "Chỉ nhắc tên lớp có trong FACTS. Nếu FACTS có cảnh báo lớp, nêu cảnh báo đó.\n\n"
+    "Cách viết: văn xuôi, không markdown, không gạch đầu dòng, không in đậm, không tiêu đề. Viết cho huấn luyện "
+    "viên, bằng lời thường. Không dùng các cụm \"đầu ra của model\", \"đẩy lên\", \"đẩy xuống\". Tối đa 120 từ.\n\n"
+    "Với một pha bóng (kind = possession), viết đúng 3 phần, nối tiếp nhau trong một đoạn:\n"
+    "(a) \"Pha này được model phân loại là <lớp> (xác suất <p>).\" Nếu weak_rule_empty là true thì thêm: luật gán "
+    "nhãn tự động không đưa ra nhãn cho pha này, nên nhãn hoàn toàn do model.\n"
+    "(b) 2–3 đặc trưng có |SHAP| lớn nhất. Mỗi đặc trưng nói theo mẫu \"<tên> ở mức <level> (<giá trị> <đơn vị>) "
+    "làm tăng/giảm khả năng model chọn <lớp> (đóng góp SHAP <±x>)\". Chiều tăng/giảm theo dấu SHAP. Đơn vị chỉ đi "
+    "với giá trị đặc trưng, không bao giờ đi với SHAP.\n"
+    "(c) Nếu có class_caveat thì nêu đủ ý, giữ nguyên con số trong đó."
 )
 
 TASK = {
     "possession": (
-        "Viết một đoạn giải thích pha bóng này cho huấn luyện viên: pha được model phân loại là lớp nào, với xác "
-        "suất bao nhiêu, và các đặc trưng có SHAP lớn nhất đẩy đầu ra của model lên hay xuống."),
+        "Viết đoạn giải thích pha bóng này cho huấn luyện viên, đúng 3 phần (a), (b), (c) như hướng dẫn."),
     "context_cell": (
         "Viết một đoạn mô tả phép so sánh bối cảnh này: hai nhóm được so, lớp nào đạt quy tắc kết luận (nêu hiệu và "
         "CI Holm), các lớp còn lại không đủ bằng chứng. Nói rõ đây là chênh lệch tỉ lệ possession được model phân "

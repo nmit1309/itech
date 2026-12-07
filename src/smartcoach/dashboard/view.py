@@ -142,6 +142,22 @@ def trajectory(b: Bundle, pid: str) -> Tuple[np.ndarray, np.ndarray]:
     return t, holder_track(t.astype(np.float64), cfg)
 
 
+LEVELS = ("thấp", "trung bình", "cao")
+
+
+def level_of(value: float, thresholds) -> str:
+    """Tertile level: ≤ q1/3 thấp, > q2/3 cao, otherwise trung bình (rule in the bundle manifest)."""
+    lo, hi = thresholds
+    if value <= lo:
+        return LEVELS[0]
+    return LEVELS[2] if value > hi else LEVELS[1]
+
+
+def feature_level(b: Bundle, feature: str, value: float) -> str:
+    """Level of a feature value against the set-a (test weak) tertiles written once in the bundle manifest."""
+    return level_of(value, b.manifest["feature_levels"]["thresholds"][feature])
+
+
 def waterfall_items(b: Bundle, pid: str, top: int = 8) -> Optional[Dict]:
     """Top features by |SHAP| for the predicted class, plus the sum of the rest; None without SHAP."""
     if pid not in b.shap.index:
@@ -152,7 +168,8 @@ def waterfall_items(b: Bundle, pid: str, top: int = 8) -> Optional[Dict]:
     order = vals.abs().sort_values(ascending=False).index
     head = [{"feature": f, "vi_name": b.features[f]["vi_name"], "shap": vals[f],
              "value": float(r[f"feat_{f}"]), "unit": b.features[f]["unit"], "decimals": b.features[f]["decimals"],
-             "group": b.features[f]["group"]} for f in order[:top]]
+             "group": b.features[f]["group"], "level": feature_level(b, f, float(r[f"feat_{f}"]))}
+            for f in order[:top]]
     return {"class": r["shap_class"], "expected_value": float(r["expected_value"]), "items": head,
             "rest": float(vals[order[top:]].sum()), "n_rest": len(feats) - top}
 
@@ -163,4 +180,13 @@ def class_caveat(pred: str, get_number) -> Optional[str]:
                 "nhiều pha motion offense bị phân loại thành pick-and-roll.")
     if pred == "isolation":
         return "Isolation là lớp yếu nhất trên nhãn người."
+    return None
+
+
+def class_caveat_required(pred: str, get_number) -> Optional[List[str]]:
+    """Tokens a text must contain when it carries the class caveat above (validator, D45 rev.)."""
+    if pred == "pick_and_roll":
+        return [get_number("pnr_precision_m4_emain")]
+    if pred == "isolation":
+        return ["yếu nhất"]
     return None

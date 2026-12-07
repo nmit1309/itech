@@ -299,7 +299,6 @@ Kế hoạch: `docs/stage4_plan.md`; tổng hợp kết quả: `docs/tong_hop_ke
 ("mục 4c" là mục validator của prompt 4B: danh sách từ cấm nằm ở `src/smartcoach/llm/validator.py` khi viết xong.)
 - Số hiển thị: `configs/dashboard_numbers.yaml` (strict trong `configs/numbers_scope.yaml`, nguồn tay ở `reports/numbers_manual.csv`). Từ điển đặc trưng: `configs/feature_dictionary_vi.yaml`.
 - Gitignore: `outputs/dashboard_bundle/` (chứa nhãn người, cache LLM), `.streamlit/secrets.toml` (khóa API). Không bao giờ commit khóa.
-- LLM (D45): `provider: ollama`, chỉ CPU (`num_gpu: 0`), `think: false`, khóa cache `tên@digest`; ứng viên ở `ollama.candidates`, thử bằng `python scripts/llm_trial.py --n 5 --model <tag>`. Code Gemini/Anthropic giữ lại. Demo `cache_only: true` không cần Ollama; sinh trực tiếp ghi `outputs/llm/live/`, không đụng cache đã chốt. Không tự `ollama pull`.
 - Mỗi mốc 4B: pytest đạt, `python scripts/check_numbers.py` exit 0, commit, push `origin/stage4-dashboard` (không `--force`), không merge vào `smartcoach-model`.
 
 ## Rủi ro đã biết

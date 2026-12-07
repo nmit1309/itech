@@ -77,9 +77,11 @@ if b is not None:
         st.dataframe(pd.DataFrame({
             "đặc trưng": [it["vi_name"] for it in wf["items"]],
             "giá trị": [f"{fmt(it['value'], it['decimals'])} {it['unit']}" for it in wf["items"]],
+            text.LEVEL_COLUMN: [it["level"] for it in wf["items"]],
             "SHAP": [fmt(it["shap"], 2, sign=True) for it in wf["items"]],
             "nhóm": [it["group"] for it in wf["items"]],
-        }), hide_index=True, width="stretch")
+        }), hide_index=True, width="stretch",
+            column_config={text.LEVEL_COLUMN: st.column_config.TextColumn(help=text.LEVEL_HELP)})
 
     if wf is not None:
         ui.llm_box(b, "possession", pid)

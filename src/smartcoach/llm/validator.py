@@ -8,6 +8,11 @@
 4. Tên lớp: mọi tên lớp xuất hiện phải có trong facts.
 5. Loại (i) phải chứa "model phân loại".
 6. Không có thẻ <think> hay </think> (chế độ suy nghĩ của model mở phải tắt, D45).
+7. Loại (i) có class_caveat: câu phải chứa mọi token trong caveat_required (vd. "0,383", "yếu nhất").
+8. Loại (i) có weak_rule_empty true: câu phải chứa "luật".
+9. Không markdown: **, __, # đầu dòng, gạch đầu dòng đầu dòng.
+10. Loại (i): số bằng một giá trị SHAP mà theo ngay sau là đơn vị (ft, ft/s, ft², lần, s) thì trượt, trừ khi số đó
+    cũng là giá trị in của một đặc trưng có đúng đơn vị ấy.
 """
 
 from __future__ import annotations
@@ -19,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import List, Set
 
 from smartcoach import numbers as nb
-from smartcoach.llm.facts import Facts
+from smartcoach.llm.facts import Facts, PossessionFacts
 
 # mục 4c của prompt 4B
 FORBIDDEN = ["đề xuất", "nên dùng", "nên chạy", "hiệu quả", "hiệu quả hơn", "gây ra", "dẫn đến",
@@ -95,6 +100,32 @@ def _number_ok(t: nb.Token, allowed: List[nb.Token]) -> bool:
     return any(a.decimals == t.decimals and nb.matches(abs(a.value), abs(t.value), a.decimals, 1.0) for a in allowed)
 
 
+_MD_INLINE = ("**", "__")
+_MD_LINE = re.compile(r"^\s*(#|[-*+•]\s)", re.M)
+UNITS = ("ft/s", "ft²", "ft", "lần", "s")
+_NUM_UNIT = re.compile(r"([+\-−]?)(\d+(?:,\d+)?)\s*(" + "|".join(re.escape(u) for u in UNITS) + r")(?!\w)")
+
+
+def markdown_hits(text: str) -> List[str]:
+    """**, __ anywhere; # or a bullet (-, *, +, •) at the start of a line."""
+    hits = [m for m in _MD_INLINE if m in text]
+    hits += sorted({m.group(1).strip() + " đầu dòng" for m in _MD_LINE.finditer(text)})
+    return hits
+
+
+def shap_with_unit(text: str, f: PossessionFacts) -> List[str]:
+    """Numbers equal to a SHAP value of the facts and followed right away by a unit. A number that is also the
+    printed value of a feature with that same unit is that feature's value, not a SHAP."""
+    shaps = {x.shap.lstrip("+−-") for x in f.top_features}
+    values = {(x.value, x.unit) for x in f.top_features}
+    out = []
+    for m in _NUM_UNIT.finditer(_scrub(text)):
+        num, unit = m.group(2), m.group(3)
+        if num in shaps and (num, unit) not in values:
+            out.append(m.group(0))
+    return out
+
+
 @dataclass
 class Result:
     ok: bool
@@ -127,4 +158,16 @@ def validate(text: str, f: Facts, max_words: int = 120) -> Result:
         errors.append("thiếu cụm \"model phân loại\"")
     if _THINK.search(text):
         errors.append("có thẻ <think> (chế độ suy nghĩ phải tắt)")
+    if isinstance(f, PossessionFacts):
+        missing = [t for t in (f.caveat_required or []) if _norm(t) not in _norm(text)]
+        if f.class_caveat and missing:
+            errors.append("thiếu cảnh báo lớp: cần có " + ", ".join(f"\"{t}\"" for t in missing))
+        if f.weak_rule_empty and "luật" not in _norm(text):
+            errors.append("weak_rule_empty: phải nói luật gán nhãn không đưa ra nhãn (thiếu chữ \"luật\")")
+        bad = shap_with_unit(text, f)
+        if bad:
+            errors.append("đơn vị gắn vào SHAP: " + ", ".join(bad))
+    md = markdown_hits(text)
+    if md:
+        errors.append("có markdown: " + ", ".join(md))
     return Result(ok=not errors, errors=errors, unknown_numbers=unknown)

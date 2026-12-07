@@ -168,6 +168,10 @@ def test_possession(bundle_dir, monkeypatch, which):
     assert ("M4 B0" in shown) == bool(row["has_shap"]) and ("OOF" in shown) == (not row["has_shap"])
     if row["has_shap"]:
         assert text.SHAP_NOTE in shown
+        feat_table = [e.value for e in at.dataframe if text.LEVEL_COLUMN in e.value.columns]
+        assert len(feat_table) == 1 and set(feat_table[0][text.LEVEL_COLUMN]) <= {"thấp", "trung bình", "cao"}
+        assert text.LEVEL_HELP in (ROOT / PAGES["poss"]).read_text(encoding="utf-8") or \
+            "text.LEVEL_HELP" in (ROOT / PAGES["poss"]).read_text(encoding="utf-8")   # tooltip on the column
     else:
         assert text.SHAP_NONE in shown
     if isinstance(row["human_label"], str):

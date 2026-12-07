@@ -113,6 +113,8 @@ LLM_BUTTON = "Sinh"
 LLM_AI_NOTE = "Văn bản do AI viết từ số liệu ở trên, đã kiểm tra tự động"
 LLM_FACTS_EXPANDER = "Xem dữ liệu đưa cho AI"
 LLM_ERROR = "Gọi LLM không thành công ({err}); hiện câu mẫu."
+LEVEL_COLUMN = "mức"
+LEVEL_HELP = "Mức so với các pha trong tập test weak: thấp, trung bình hoặc cao (chia theo tam phân vị)."
 # AI chạy trên máy (Ollama, D45)
 LOCAL_READY = "AI trên máy: sẵn sàng ({model})"
 LOCAL_DOWN = "AI trên máy: không chạy"
