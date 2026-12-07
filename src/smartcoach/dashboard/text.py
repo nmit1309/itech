@@ -109,4 +109,6 @@ LLM_NOTE = ("Văn bản sinh từ facts của bundle và đã qua bộ kiểm tr
             "cache theo hash; sinh lại có thể ra câu khác. Khám phá, không khẳng định chiến thuật thật.")
 LLM_TEMPLATE_NOTE = "Câu mẫu tất định: chưa có văn bản LLM trong cache cho mục này."
 LLM_BUTTON = "Sinh"
+LLM_AI_NOTE = "Văn bản do AI viết từ số liệu ở trên, đã kiểm tra tự động"
+LLM_FACTS_EXPANDER = "Xem dữ liệu đưa cho AI"
 LLM_ERROR = "Gọi LLM không thành công ({err}); hiện câu mẫu."

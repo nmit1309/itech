@@ -27,8 +27,7 @@ SYSTEM_V1 = (
 TASK = {
     "possession": (
         "Viết một đoạn giải thích pha bóng này cho huấn luyện viên: pha được model phân loại là lớp nào, với xác "
-        "suất bao nhiêu, và các đặc trưng có SHAP lớn nhất đẩy đầu ra của model lên hay xuống. Nếu FACTS có "
-        "human_label, nói nhãn người là gì và có khớp với lớp được model phân loại không."),
+        "suất bao nhiêu, và các đặc trưng có SHAP lớn nhất đẩy đầu ra của model lên hay xuống."),
     "context_cell": (
         "Viết một đoạn mô tả phép so sánh bối cảnh này: hai nhóm được so, lớp nào đạt quy tắc kết luận (nêu hiệu và "
         "CI Holm), các lớp còn lại không đủ bằng chứng. Nói rõ đây là chênh lệch tỉ lệ possession được model phân "

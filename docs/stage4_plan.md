@@ -243,7 +243,7 @@ Chỉ chọn trong 1980 possession có SHAP, loại toàn bộ id gói mù 60. T
 | Q1 | Tỉ lệ tuyệt đối ở trang Bối cảnh | (a) chỉ hiện hiệu, không có bản mờ |
 | Q2 | Nhãn người | (b) chỉ E-main trừ gói mù (160), chỉ local, bundle không công khai |
 | Q3 | Tập demo | 40 pha (D1 + D2 + D3), quy tắc sha256 |
-| Q4 | Model LLM | `claude-opus-5-5`, effort low; trần 5 USD cho 4B; đo sau 5 lần gọi, vượt trần thì dừng |
+| Q4 | Model LLM | `claude-opus-5-5`, effort low; trần 5 USD cho 4B; đo sau 5 lần gọi, vượt trần thì dừng. **Đổi ngày 07/12/2026 (D43):** Gemini API gói miễn phí, model Flash (ID chép từ AI Studio), temperature 0, thinking thấp nhất; không gửi `human_label` |
 | Q5 | Đánh giá người chấm | Có, N = 30, khám phá |
 | Q6 | Ngôn ngữ | Chỉ tiếng Việt; bài báo dùng hình trong `paper/figures/` |
 | Q7 | Nhánh | `stage4-dashboard` từ `699261a`, push `origin/stage4-dashboard`; auto-push áp dụng cho nhánh này |

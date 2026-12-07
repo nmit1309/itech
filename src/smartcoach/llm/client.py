@@ -1,13 +1,20 @@
 """Gọi LLM: cache -> (chỉ cache: câu mẫu) -> LLM -> validator -> gọi lại một lần với lỗi -> câu mẫu.
 
-Client thật (Anthropic SDK) chỉ được tạo khi thật sự gọi; với cache_only=true thì không bao giờ tạo.
-Mỗi lần gọi thật được ghi vào sổ chi phí; vượt trần cost_cap_usd thì từ chối gọi.
+Hai nhà cung cấp, chọn bằng `provider` trong configs/llm.yaml: Gemini (gói miễn phí, mặc định từ D43) và
+Anthropic (giữ lại). Client thật chỉ được tạo khi thật sự gọi; với cache_only=true thì không bao giờ tạo.
+Mỗi lần gọi thật được ghi vào sổ gọi (token, chi phí; Gemini miễn phí ghi 0 USD); vượt trần cost_cap_usd hoặc
+vượt daily_request_limit trong ngày thì từ chối gọi.
+Từ chối của model (bộ lọc an toàn chặn, hoặc trả về rỗng): không gọi lại, dùng câu mẫu, đếm riêng (`refused`).
 """
 
 from __future__ import annotations
 
+import datetime as dt
+import re
+import time
 from dataclasses import dataclass
 from typing import Callable, Dict, Optional, Protocol
+from zoneinfo import ZoneInfo
 
 from smartcoach.llm import cache
 from smartcoach.llm.config import LLMConfig
@@ -17,9 +24,22 @@ from smartcoach.llm.templates import template
 from smartcoach.llm.validator import validate
 
 SOURCE_CACHE, SOURCE_LLM, SOURCE_TEMPLATE = "cache", "LLM", "mẫu"
+REFUSAL = "refusal"
+# lần gọi kết thúc bình thường (Anthropic / Gemini)
+NORMAL_STOP = {"end_turn", "STOP"}
+# hạn mức theo ngày của Google tính theo giờ Thái Bình Dương
+QUOTA_TZ = ZoneInfo("America/Los_Angeles")
 
 
 class BudgetExceeded(RuntimeError):
+    pass
+
+
+class DailyLimitReached(RuntimeError):
+    pass
+
+
+class ModelNotSet(RuntimeError):
     pass
 
 
@@ -30,12 +50,19 @@ class Reply:
     output_tokens: int
     stop_reason: str
     model: str
+    thinking_tokens: int = 0
+    refusal: Optional[str] = None   # lý do từ chối (bộ lọc an toàn, rỗng); None nếu không từ chối
 
 
 class LLM(Protocol):
     def generate(self, system: str, user: str) -> Reply: ...
 
 
+def quota_day(now: Optional[dt.datetime] = None) -> str:
+    return (now or dt.datetime.now(dt.timezone.utc)).astimezone(QUOTA_TZ).date().isoformat()
+
+
+# ---------------------------------------------------------------- Anthropic (giữ lại)
 class AnthropicLLM:
     """claude-opus-5-5, effort low (thinking luôn bật trên model này; không đặt được temperature)."""
 
@@ -51,49 +78,191 @@ class AnthropicLLM:
             output_config={"effort": self.cfg.effort},
             messages=[{"role": "user", "content": user}])
         text = "".join(b.text for b in r.content if b.type == "text").strip()
+        refusal = None
+        if r.stop_reason == "refusal":
+            refusal = "refusal"
+        elif not text:
+            refusal = f"empty ({r.stop_reason})"
         return Reply(text=text, input_tokens=r.usage.input_tokens, output_tokens=r.usage.output_tokens,
-                     stop_reason=r.stop_reason, model=r.model)
+                     stop_reason=r.stop_reason, model=r.model, refusal=refusal)
 
 
-def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = None, tag: str = "") -> Dict:
+# ---------------------------------------------------------------- Gemini (gói miễn phí)
+# finish_reason coi là bộ lọc an toàn / chính sách chặn câu trả lời
+GEMINI_BLOCK_FINISH = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "MODEL_ARMOR",
+                       "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT"}
+
+
+def gemini_refusal(block_reason: Optional[str], finish_reason: Optional[str], text: str) -> Optional[str]:
+    """Lý do từ chối của một phản hồi Gemini, hoặc None. Prompt bị chặn, câu trả lời bị chặn, hay rỗng đều là từ chối."""
+    if block_reason:
+        return f"prompt blocked ({block_reason})"
+    if finish_reason in GEMINI_BLOCK_FINISH:
+        return f"blocked ({finish_reason})"
+    if not text.strip():
+        return f"empty ({finish_reason})"
+    return None
+
+
+def _enum(x) -> Optional[str]:
+    if x is None:
+        return None
+    return getattr(x, "value", None) or str(x)
+
+
+def is_rate_limit(e: Exception) -> bool:
+    return getattr(e, "code", None) == 429
+
+
+def is_daily_quota(e: Exception) -> bool:
+    """429 do hết hạn mức ngày (quota id chứa PerDay): gọi lại trong ngày vô ích."""
+    return is_rate_limit(e) and "perday" in str(e).replace("_", "").lower()
+
+
+def retry_delay(e: Exception) -> Optional[float]:
+    """retryDelay (vd. "17s") trong chi tiết lỗi 429 của Google, nếu có."""
+    m = re.search(r"retryDelay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", str(e))
+    return float(m.group(1)) if m else None
+
+
+class GeminiLLM:
+    """Gemini API qua gói google-genai: temperature 0, mức thinking thấp nhất của model (configs/llm.yaml)."""
+
+    def __init__(self, cfg: LLMConfig, api_key: Optional[str] = None, sleep: Callable[[float], None] = time.sleep):
+        if not cfg.model:
+            raise ModelNotSet("configs/llm.yaml: gemini.model is empty (copy the model ID from AI Studio)")
+        from google import genai   # imported only when a real call is wanted
+
+        self.cfg, self.sleep = cfg, sleep
+        self.client = genai.Client(api_key=api_key) if api_key else genai.Client()
+
+    def _config(self, system: str):
+        from google.genai import types
+
+        thinking = None
+        if self.cfg.thinking_level is not None:
+            thinking = types.ThinkingConfig(thinking_level=self.cfg.thinking_level.upper())
+        elif self.cfg.thinking_budget is not None:
+            thinking = types.ThinkingConfig(thinking_budget=self.cfg.thinking_budget)
+        return types.GenerateContentConfig(system_instruction=system, temperature=self.cfg.temperature,
+                                           max_output_tokens=self.cfg.max_tokens, thinking_config=thinking)
+
+    def _call(self, system: str, user: str):
+        return self.client.models.generate_content(model=self.cfg.model, contents=user, config=self._config(system))
+
+    def generate(self, system: str, user: str) -> Reply:
+        r = call_with_backoff(lambda: self._call(system, user), self.cfg, self.sleep)
+        cand = r.candidates[0] if r.candidates else None
+        finish = _enum(cand.finish_reason) if cand is not None else None
+        block = _enum(r.prompt_feedback.block_reason) if r.prompt_feedback is not None else None
+        parts = (cand.content.parts or []) if cand is not None and cand.content is not None else []
+        text = "".join(p.text for p in parts if p.text and not p.thought).strip()
+        u = r.usage_metadata
+        return Reply(text=text, input_tokens=(u.prompt_token_count or 0) if u else 0,
+                     output_tokens=(u.candidates_token_count or 0) if u else 0,
+                     thinking_tokens=(u.thoughts_token_count or 0) if u else 0,
+                     stop_reason=finish or (f"BLOCKED_{block}" if block else "NONE"),
+                     model=r.model_version or self.cfg.model, refusal=gemini_refusal(block, finish, text))
+
+
+def call_with_backoff(fn: Callable, cfg: LLMConfig, sleep: Callable[[float], None] = time.sleep):
+    """Gọi fn; lỗi 429 thì chờ (retryDelay của server, nếu không thì nhân đôi từ backoff_initial_s, tối đa
+    backoff_max_s) rồi gọi lại, tối đa max_429_retries lần. 429 do hết hạn mức ngày: dừng ngay (DailyLimitReached)."""
+    wait = cfg.backoff_initial_s
+    for i in range(cfg.max_429_retries + 1):
+        try:
+            return fn()
+        except Exception as e:
+            if not is_rate_limit(e):
+                raise
+            if is_daily_quota(e):
+                raise DailyLimitReached(f"server daily quota exhausted: {str(e)[:300]}") from e
+            if i == cfg.max_429_retries:
+                raise
+            delay = min(retry_delay(e) or wait, cfg.backoff_max_s)
+            print(f"429 rate limit, waiting {delay:.0f} s (retry {i + 1}/{cfg.max_429_retries})", flush=True)
+            sleep(delay)
+            wait = min(wait * 2, cfg.backoff_max_s)
+
+
+def make_llm(cfg: LLMConfig, api_key: Optional[str] = None) -> LLM:
+    if cfg.provider == "gemini":
+        return GeminiLLM(cfg, api_key)
+    if cfg.provider == "anthropic":
+        return AnthropicLLM(cfg, api_key)
+    raise ValueError(cfg.provider)
+
+
+def api_key_env(cfg: LLMConfig) -> str:
+    return {"gemini": "GEMINI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}[cfg.provider]
+
+
+# ---------------------------------------------------------------- explain
+def _check_limits(cfg: LLMConfig, day: str) -> None:
+    spent = cache.spent_usd(cfg.ledger)
+    if spent >= cfg.cost_cap_usd:
+        raise BudgetExceeded(f"cost cap reached: {spent:.4f} USD >= {cfg.cost_cap_usd} USD")
+    if cfg.daily_request_limit is not None:
+        n = cache.calls_on(cfg.ledger, day, cfg.provider)
+        if n >= cfg.daily_request_limit:
+            raise DailyLimitReached(f"daily request limit reached: {n} calls on {day} >= {cfg.daily_request_limit}")
+
+
+def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = None, tag: str = "",
+            now: Optional[Callable[[], dt.datetime]] = None) -> Dict:
     """Văn bản cho một facts, kèm nguồn hiển thị (cache / LLM / mẫu). Không gọi make_llm khi có cache hoặc cache_only."""
-    key = cache_key(f, cfg.prompt_version, cfg.model)
+    key = cache_key(f, cfg.prompt_version, cfg.provider, cfg.model)
     hit = cache.read(cfg.cache_dir, key)
     if hit is not None:
         return {**hit, "shown_source": SOURCE_CACHE, "key": key}
     if cfg.cache_only or make_llm is None:
         text = template(f)
         return {"text": text, "source": SOURCE_TEMPLATE, "shown_source": SOURCE_TEMPLATE, "key": key,
-                "validator": validate(text, f, cfg.max_words).to_dict(), "attempts": [], "cached": False}
+                "validator": validate(text, f, cfg.max_words).to_dict(), "attempts": [], "cached": False,
+                "refused": False}
     assert cfg.prompt_version == PROMPT_VERSION, "configs/llm.yaml prompt_version differs from prompt.py"
+    clock = now or (lambda: dt.datetime.now(dt.timezone.utc))
+    _check_limits(cfg, quota_day(clock()))
     llm = make_llm()
-    attempts, errors, previous = [], None, None
+    attempts, errors, previous, refused = [], None, None, None
     for i in range(2):
-        spent = cache.spent_usd(cfg.ledger)
-        if spent >= cfg.cost_cap_usd:
-            raise BudgetExceeded(f"cost cap reached: {spent:.4f} USD >= {cfg.cost_cap_usd} USD")
+        t = clock()
+        _check_limits(cfg, quota_day(t))
         reply = llm.generate(SYSTEM_V1, user_message(f, errors, previous))
         cost = cfg.cost(reply.input_tokens, reply.output_tokens)
-        cache.record(cfg.ledger, {"key": key, "kind": f.kind, "attempt": i + 1, "model": reply.model, "tag": tag,
+        cache.record(cfg.ledger, {"key": key, "kind": f.kind, "attempt": i + 1, "provider": cfg.provider,
+                                  "model": reply.model, "tag": tag, "ts": t.isoformat(), "quota_day": quota_day(t),
                                   "input_tokens": reply.input_tokens, "output_tokens": reply.output_tokens,
-                                  "cost_usd": cost, "stop_reason": reply.stop_reason})
+                                  "thinking_tokens": reply.thinking_tokens, "cost_usd": cost,
+                                  "stop_reason": reply.stop_reason, "refusal": reply.refusal})
         res = validate(reply.text, f, cfg.max_words)
-        if reply.stop_reason != "end_turn":
+        if reply.refusal:
+            res.ok = False
+            res.errors.append(f"{REFUSAL}: {reply.refusal}")
+        elif reply.stop_reason not in NORMAL_STOP:
             res.ok = False
             res.errors.append(f"stop_reason {reply.stop_reason}")
         attempts.append({"text": reply.text, "validator": res.to_dict(), "input_tokens": reply.input_tokens,
-                         "output_tokens": reply.output_tokens, "cost_usd": cost, "stop_reason": reply.stop_reason})
+                         "output_tokens": reply.output_tokens, "thinking_tokens": reply.thinking_tokens,
+                         "cost_usd": cost, "stop_reason": reply.stop_reason, "refusal": reply.refusal})
+        if reply.refusal:   # no retry on a refusal: the template is shown, counted separately
+            refused = reply.refusal
+            break
         if res.ok:
             text, source, final = reply.text, SOURCE_LLM, res
             break
         errors, previous = res.errors, reply.text
-    else:
+    if refused or not attempts[-1]["validator"]["ok"]:
         text, source = template(f), SOURCE_TEMPLATE
         final = validate(text, f, cfg.max_words)
     entry = {"text": text, "source": source, "validator": final.to_dict(), "attempts": attempts,
-             "kind": f.kind, "facts": facts_json(f), "prompt_version": cfg.prompt_version, "model": cfg.model,
-             "effort": cfg.effort, "input_tokens": sum(a["input_tokens"] for a in attempts),
+             "refused": bool(refused), "refusal": refused,
+             "kind": f.kind, "facts": facts_json(f), "prompt_version": cfg.prompt_version, "provider": cfg.provider,
+             "model": cfg.model, "effort": cfg.effort, "temperature": cfg.temperature,
+             "thinking_level": cfg.thinking_level, "thinking_budget": cfg.thinking_budget,
+             "input_tokens": sum(a["input_tokens"] for a in attempts),
              "output_tokens": sum(a["output_tokens"] for a in attempts),
+             "thinking_tokens": sum(a["thinking_tokens"] for a in attempts),
              "cost_usd": sum(a["cost_usd"] for a in attempts), "cached": True}
     cache.write(cfg.cache_dir, key, entry)
     return {**entry, "shown_source": source, "key": key}

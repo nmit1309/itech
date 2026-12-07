@@ -30,21 +30,22 @@ def card(title: str, template: str, get_number: Callable[[str], str]) -> None:
         st.markdown(text.fill(template, get_number))
 
 
-def _api_key() -> Optional[str]:
+def _api_key(env: str) -> Optional[str]:
     import os
-    if os.environ.get("ANTHROPIC_API_KEY"):
+    if os.environ.get(env):
         return None   # the SDK reads it
     try:
-        return st.secrets.get("ANTHROPIC_API_KEY")
+        return st.secrets.get(env)
     except Exception:   # no secrets file
         return None
 
 
 def llm_box(b: Bundle, kind: str, key: str) -> None:
-    """Ô giải thích bằng lời: cache -> câu mẫu. Nút [Sinh] chỉ hiện khi cache_only=false; client chỉ tạo khi bấm."""
+    """Ô giải thích bằng lời: cache -> câu mẫu. Nút [Sinh] chỉ hiện khi cache_only=false; client chỉ tạo khi bấm.
+    Dưới ô: ô mở rộng hiện đúng facts gửi cho AI (không có nhãn người, không có tracking)."""
     from smartcoach.llm import client as llm_client
     from smartcoach.llm.config import load_config
-    from smartcoach.llm.facts import build_facts
+    from smartcoach.llm.facts import build_facts, facts_json
 
     cfg = load_config()
     f = build_facts(b, kind, key)
@@ -54,9 +55,15 @@ def llm_box(b: Bundle, kind: str, key: str) -> None:
         if not cfg.cache_only and out["shown_source"] != llm_client.SOURCE_CACHE:
             if st.button(text.LLM_BUTTON, key=f"llm_{kind}_{key}"):
                 try:
-                    out = llm_client.explain(f, cfg, make_llm=lambda: llm_client.AnthropicLLM(cfg, _api_key()))
-                except Exception as e:   # API down, no key, cost cap: keep the template
+                    out = llm_client.explain(
+                        f, cfg, make_llm=lambda: llm_client.make_llm(cfg, _api_key(llm_client.api_key_env(cfg))))
+                except Exception as e:   # API down, no key, rate or cost cap: keep the template
                     st.caption(text.LLM_ERROR.format(err=type(e).__name__))
         st.markdown(out["text"])
+        is_ai = out["shown_source"] != llm_client.SOURCE_TEMPLATE
+        if is_ai:
+            st.caption(text.LLM_AI_NOTE)
         st.caption(text.LLM_SOURCE.format(source=out["shown_source"]))
-        st.caption(text.LLM_NOTE if out["shown_source"] != llm_client.SOURCE_TEMPLATE else text.LLM_TEMPLATE_NOTE)
+        st.caption(text.LLM_NOTE if is_ai else text.LLM_TEMPLATE_NOTE)
+    with st.expander(text.LLM_FACTS_EXPANDER):
+        st.code(facts_json(f), language="json")

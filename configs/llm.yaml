@@ -1,24 +1,50 @@
 # Lớp LLM của dashboard (Giai đoạn 4B, KHÁM PHÁ). Đọc bởi src/smartcoach/llm/.
-# Nhiệt độ không đặt được: claude-opus-5-5 từ chối temperature/top_p (400). Tái lập dựa trên cache theo hash
-# (sha256 của facts sắp xếp khóa + prompt_version + model); sinh lại có thể ra câu khác.
-# Opus 5.5 không tắt được thinking: độ sâu chỉnh bằng effort.
-# Dữ liệu gửi ra ngoài: chỉ facts (số tổng hợp, tên đặc trưng, tên lớp, id possession; human_label chỉ cho
-# E-main trừ gói mù). Không gửi tracking, không tên cầu thủ. Dữ liệu SportVU/NBA.com chỉ dùng phi thương mại;
-# chỉ số tổng hợp được gửi qua API theo điều khoản thương mại của Anthropic.
-# Khóa API: biến môi trường ANTHROPIC_API_KEY hoặc .streamlit/secrets.toml (gitignore). Không commit khóa.
+# provider chọn một trong hai khối dưới; các khóa của khối được chọn được trải phẳng vào LLMConfig.
+# Đổi sang Gemini (gói miễn phí) ngày 07/12/2026, trước khi đóng băng prompt và commit prereg: D43.
+#
+# Dữ liệu gửi ra ngoài: chỉ facts (số tổng hợp, tên đặc trưng, tên lớp, id possession). Không gửi human_label,
+# không gửi tracking, không tên cầu thủ, không id của gói mù. Gói miễn phí của Gemini cho phép Google dùng dữ liệu
+# gửi lên để cải thiện sản phẩm và cho người xem lại, nên chỉ gửi số tổng hợp. Dữ liệu SportVU/NBA.com chỉ dùng
+# phi thương mại.
+# Khóa API: biến môi trường GEMINI_API_KEY (hoặc ANTHROPIC_API_KEY) hoặc .streamlit/secrets.toml (gitignore).
+# Không commit khóa.
+# Tái lập dựa trên cache theo hash (sha256 của facts sắp xếp khóa + prompt_version + provider + model).
 
-model: claude-opus-5-5
-effort: low
-max_tokens: 4000
+provider: gemini
 prompt_version: v1
-# cache và sổ chi phí (gitignore, không nằm trong outputs/dashboard_bundle để build lại bundle không xóa cache)
+max_words: 120
+# cache và sổ gọi (gitignore, không nằm trong outputs/dashboard_bundle để build lại bundle không xóa cache)
 cache_dir: outputs/llm/cache
 ledger: outputs/llm/cost_ledger.jsonl
 # true: chỉ đọc cache, ẩn nút [Sinh], không tạo client
 cache_only: true
-# trần chi phí cho toàn bộ 4B (USD); sổ chi phí cộng dồn mọi lần gọi thật
+# trần chi phí cho toàn bộ 4B (USD); sổ cộng dồn mọi lần gọi thật (Gemini gói miễn phí ghi 0 USD)
 cost_cap_usd: 5.0
-# giá niêm yết claude-opus-5-5, USD cho mỗi triệu token
-price_input_per_mtok: 4.0
-price_output_per_mtok: 20.0
-max_words: 120
+
+gemini:
+  # ID model Flash của gói miễn phí, chép từ AI Studio. Để trống thì không gọi được (chỉ cache / câu mẫu).
+  model: ""
+  temperature: 0
+  # mức thinking thấp nhất model cho phép. Model dùng thinking_level (Gemini 3): minimal.
+  # Model dùng thinking_budget (Gemini 2.5): đặt thinking_level: null và thinking_budget: 0 nếu model cho tắt,
+  # nếu không thì mức tối thiểu của model.
+  thinking_level: minimal
+  thinking_budget: null
+  max_tokens: 2000
+  # gói miễn phí: 0 USD; số token vẫn ghi vào sổ mỗi lần gọi
+  price_input_per_mtok: 0.0
+  price_output_per_mtok: 0.0
+  # số lần gọi thật tối đa mỗi ngày (ngày theo giờ Thái Bình Dương, như hạn mức của Google); đếm từ sổ gọi
+  daily_request_limit: 20
+  # lỗi 429: chờ rồi gọi lại, thời gian chờ nhân đôi (hoặc theo retryDelay của server nếu có)
+  max_429_retries: 5
+  backoff_initial_s: 10
+  backoff_max_s: 120
+
+anthropic:
+  # giữ để dùng lại; claude-opus-5-5 từ chối temperature/top_p (400), không tắt được thinking: chỉnh bằng effort
+  model: claude-opus-5-5
+  effort: low
+  max_tokens: 4000
+  price_input_per_mtok: 4.0
+  price_output_per_mtok: 20.0

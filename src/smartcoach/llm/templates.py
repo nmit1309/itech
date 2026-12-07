@@ -13,9 +13,6 @@ def _possession(f: PossessionFacts) -> str:
          "SHAP mô tả cách model bắt chước luật weak, không nhân quả.")
     if f.class_caveat:
         s += f" {f.class_caveat}"
-    if f.human_label:
-        verdict = "khớp" if f.human_label == f.pred_class else "không khớp"
-        s += f" Nhãn người: {f.human_label} ({verdict} với lớp được model phân loại)."
     return s
 
 

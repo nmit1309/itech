@@ -1,20 +1,23 @@
-"""Đọc configs/llm.yaml."""
+"""Đọc configs/llm.yaml: các khóa chung + khối của provider được chọn, trải phẳng vào LLMConfig."""
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Optional
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG = ROOT / "configs" / "llm.yaml"
+PROVIDERS = ("gemini", "anthropic")
 
 
 @dataclass(frozen=True)
 class LLMConfig:
+    provider: str
     model: str
-    effort: str
     max_tokens: int
     prompt_version: str
     cache_dir: Path
@@ -24,6 +27,16 @@ class LLMConfig:
     price_input_per_mtok: float
     price_output_per_mtok: float
     max_words: int
+    # anthropic
+    effort: Optional[str] = None
+    # gemini
+    temperature: Optional[float] = None
+    thinking_level: Optional[str] = None
+    thinking_budget: Optional[int] = None
+    daily_request_limit: Optional[int] = None
+    max_429_retries: int = 5
+    backoff_initial_s: float = 10.0
+    backoff_max_s: float = 120.0
 
     def cost(self, input_tokens: int, output_tokens: int) -> float:
         return (input_tokens * self.price_input_per_mtok + output_tokens * self.price_output_per_mtok) / 1e6
@@ -31,12 +44,29 @@ class LLMConfig:
 
 def load_config(path: Path = CONFIG, **override) -> LLMConfig:
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    raw.update(override)
+    provider = override.get("provider", raw["provider"])
+    if provider not in PROVIDERS:
+        raise ValueError(f"provider must be one of {PROVIDERS}: {provider}")
+    flat = {k: v for k, v in raw.items() if k not in PROVIDERS}
+    flat.update(raw[provider])
+    flat.update(override)
+    flat["provider"] = provider
     # tests and the trial run point the cache elsewhere without touching the config file
-    import os
     if os.environ.get("SMARTCOACH_LLM_CACHE_DIR") and "cache_dir" not in override:
-        raw["cache_dir"] = os.environ["SMARTCOACH_LLM_CACHE_DIR"]
+        flat["cache_dir"] = os.environ["SMARTCOACH_LLM_CACHE_DIR"]
     for k in ("cache_dir", "ledger"):
-        p = Path(raw[k])
-        raw[k] = p if p.is_absolute() else ROOT / p
-    return LLMConfig(**{k: raw[k] for k in LLMConfig.__dataclass_fields__})
+        p = Path(flat[k])
+        flat[k] = p if p.is_absolute() else ROOT / p
+    flat["model"] = flat.get("model") or ""
+    return LLMConfig(**{k: flat[k] for k in LLMConfig.__dataclass_fields__ if k in flat})
+
+
+def api_key(env: str) -> Optional[str]:
+    """Khóa cho script: None nếu biến môi trường đã có (SDK tự đọc), nếu không thì từ .streamlit/secrets.toml."""
+    if os.environ.get(env):
+        return None
+    p = ROOT / ".streamlit" / "secrets.toml"
+    if not p.exists():
+        return None
+    import tomllib
+    return tomllib.loads(p.read_text(encoding="utf-8")).get(env)

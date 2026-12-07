@@ -3,7 +3,8 @@
 Mọi số trong facts là chuỗi đã in kiểu Việt, lấy từ một trong hai đường của dashboard:
 get_number(key) (sổ số liệu) hoặc fmt(giá trị của artifact có sha256 trong manifest). Validator trích số từ chính
 các chuỗi này, nên "số có trong facts" nghĩa là số in đúng như dashboard in.
-Không có tracking, không có tên cầu thủ; human_label chỉ có ở 160 pha E-main trừ gói mù (bundle chỉ giữ các pha đó).
+Không có tracking, không có tên cầu thủ, không có nhãn người (human_label): facts được gửi qua API của gói miễn phí
+Gemini, nơi Google được dùng dữ liệu và cho người xem lại (D43). Nhãn người chỉ hiện trên giao diện.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import json
 import re
 from typing import Dict, List, Literal, Optional, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from smartcoach.dashboard import context as ctx
 from smartcoach.dashboard import text
@@ -34,6 +35,8 @@ class Feature(BaseModel):
 
 
 class PossessionFacts(BaseModel):
+    model_config = ConfigDict(extra="forbid")   # no field beyond these leaves the machine
+
     kind: Literal["possession"] = "possession"
     possession_id: str
     pred_class: str
@@ -43,7 +46,6 @@ class PossessionFacts(BaseModel):
     top_features: List[Feature] = Field(min_length=3, max_length=5)
     shap_note: str
     class_caveat: Optional[str] = None
-    human_label: Optional[str] = None
 
 
 class ContextRow(BaseModel):
@@ -99,13 +101,11 @@ def possession_facts(b: Bundle, pid: str) -> PossessionFacts:
                      value=fmt(it["value"], it["decimals"]), unit=it["unit"], shap=fmt(it["shap"], 2, sign=True),
                      direction="đẩy lên" if it["shap"] > 0 else "đẩy xuống", group=it["group"])
              for it in wf["items"]]
-    human = row["human_label"] if isinstance(row["human_label"], str) else None
     return PossessionFacts(
         possession_id=pid, pred_class=CLASS_VI[pr["pred5"]],
         prob={CLASS_VI[c]: fmt(pr["probs"][c], 2) for c in CLASSES5},
         weak_rule_empty=bool(row["weak_rule_empty"]), top_features=feats, shap_note=SHAP_FACT_NOTE,
-        class_caveat=class_caveat(pr["pred5"], b.get_number),
-        human_label=CLASS_VI[human] if human else None)
+        class_caveat=class_caveat(pr["pred5"], b.get_number))
 
 
 # ---------------------------------------------------------------- (ii) context cell
@@ -168,5 +168,6 @@ def facts_json(f: Facts) -> str:
     return json.dumps(f.model_dump(exclude_none=True), ensure_ascii=False, sort_keys=True, indent=1)
 
 
-def cache_key(f: Facts, prompt_version: str, model: str) -> str:
-    return hashlib.sha256((facts_json(f) + "\n" + prompt_version + "\n" + model).encode("utf-8")).hexdigest()
+def cache_key(f: Facts, prompt_version: str, provider: str, model: str) -> str:
+    raw = "\n".join((facts_json(f), prompt_version, provider, model))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()

@@ -140,6 +140,17 @@ streamlit run app/Home.py
 ```
 Bốn trang: Tổng quan, Possession, Tra cứu bối cảnh (mô tả), Mô hình. Bản v0 một trang (`app/streamlit_app.py`, `reports/4_report.md`) đã bỏ. Kế hoạch: `docs/stage4_plan.md`.
 
+### Lớp LLM (giải thích bằng lời)
+- Nhà cung cấp: **Gemini API, gói miễn phí** (`configs/llm.yaml`, `provider: gemini`; client Anthropic vẫn giữ, đổi bằng `provider: anthropic`). Gói `google-genai`. `temperature: 0`, mức thinking thấp nhất của model. Chi phí ghi 0 USD; số token của mỗi lần gọi vẫn ghi vào `outputs/llm/cost_ledger.jsonl`.
+- **Dữ liệu gửi đi:** gói miễn phí cho phép Google dùng dữ liệu gửi lên và cho người xem lại, nên chỉ gửi số tổng hợp (facts). Không gửi nhãn người, tracking, tên cầu thủ hay id của gói mù. Mỗi ô LLM có ô mở rộng "Xem dữ liệu đưa cho AI" hiện đúng facts đã gửi.
+- Khóa: `GEMINI_API_KEY` trong biến môi trường hoặc `.streamlit/secrets.toml` (gitignore, không commit).
+- Giới hạn gọi: lỗi 429 thì chờ rồi gọi lại (backoff); tối đa `daily_request_limit` lần gọi mỗi ngày. Bộ lọc an toàn chặn hoặc trả về rỗng thì tính là từ chối, đếm riêng, hiện câu mẫu.
+```bash
+python scripts/llm_trial.py                 # 5 pha thử, cache riêng outputs/llm/trial_cache
+python scripts/build_llm_cache.py --dry-run # đếm mục đã có / còn thiếu
+python scripts/build_llm_cache.py           # sau khi commit configs/llm_eval_prereg.yaml; bị ngắt thì chạy lại để tiếp tục
+```
+
 ## Huấn luyện (Phase 3.2)
 Chạy trong thư mục `smartcoach-model`, đã activate venv. Hiện chỉ có model `dummy` để kiểm thử framework; mọi kết quả trên synthetic đều là "SYNTHETIC - không dùng cho báo cáo".
 

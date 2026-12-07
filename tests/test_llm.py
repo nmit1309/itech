@@ -72,6 +72,28 @@ GOOD = ("Pha 0021500002_0086 (đồng hồ 7:41) được model phân loại là
         "Đặc trưng A bằng 59 ft đẩy đầu ra lên (SHAP +0,90); đặc trưng B 6,1 ft kéo xuống (−0,56).")
 
 
+# what may leave the machine for one possession (D43: no human label, no tracking, no blind-pack id)
+POSSESSION_KEYS = {"kind", "possession_id", "pred_class", "prob", "prob_source", "weak_rule_empty", "top_features",
+                   "shap_note", "class_caveat"}
+TRACKING_WORDS = ("trajectory", "moments", "frames", "player_id", "player_name", "x_loc", "y_loc", "human_label")
+
+
+def _numbers_in_lists(obj):
+    """Longest list of plain numbers anywhere in the JSON: tracking would be long numeric arrays."""
+    if isinstance(obj, list):
+        own = len(obj) if obj and all(isinstance(v, (int, float)) for v in obj) else 0
+        return max([own] + [_numbers_in_lists(v) for v in obj])
+    if isinstance(obj, dict):
+        return max([0] + [_numbers_in_lists(v) for v in obj.values()])
+    return 0
+
+
+def assert_no_private(sent: str):
+    low = sent.lower()
+    assert not any(w in low for w in TRACKING_WORDS), sent
+    assert _numbers_in_lists(json.loads(sent)) == 0     # every number in facts is a printed string
+
+
 # ---------------------------------------------------------------- validator
 def test_good_text_passes_ids_and_clock_ignored():
     r = validate(GOOD, poss())
@@ -125,7 +147,7 @@ def test_retry_message_carries_errors():
 
 # ---------------------------------------------------------------- templates
 def test_templates_pass_validator_on_synthetic_facts():
-    for f in (poss(), poss(class_caveat="Isolation là lớp yếu nhất trên nhãn người.", human_label="isolation"),
+    for f in (poss(), poss(class_caveat="Isolation là lớp yếu nhất trên nhãn người."),
               ctxf(), OverviewFacts(messages=["A: x", "B: y", "C: z"], metrics=[Metric(name="m", value="0,491",
                                                                                        registry_key="k")],
                                     limitations=["hạn chế"])):
@@ -143,13 +165,20 @@ def test_templates_pass_validator_on_every_demo_fact(tmp_path_factory):
     items = [("possession", p) for p in b.possessions.loc[b.possessions["in_demo"], "possession_id"]]
     items += [("context_cell", "C1"), ("context_cell", "C2"), ("overview", "overview")]
     assert len(items) == 43
+    n_human = 0
     for kind, key in items:
         f = build_facts(b, kind, key)
         r = validate(template(f), f)
         assert r.ok, (key, r.errors)
         sent = facts_json(f)
         assert not any(i in sent for i in blind), key                # no blind-pack id goes to the API
-        assert "trajectory" not in sent
+        assert_no_private(sent)
+        if kind == "possession":                                     # the human label is in the bundle, not in facts
+            row = b.possessions.set_index("possession_id").loc[key]
+            assert "human_label" in b.possessions.columns and set(json.loads(sent)) <= POSSESSION_KEYS, key
+            if isinstance(row["human_label"], str):
+                n_human += 1
+    assert n_human > 0                                               # the check above saw labelled possessions
     _load.cache_clear()
 
 
@@ -160,8 +189,8 @@ class FakeLLM:
 
     def generate(self, system, user):
         self.calls.append(user)
-        return client.Reply(text=self.answers.pop(0), input_tokens=1500, output_tokens=300, stop_reason="end_turn",
-                            model="claude-opus-5-5")
+        return client.Reply(text=self.answers.pop(0), input_tokens=1500, output_tokens=300, stop_reason="STOP",
+                            model="fake-flash", thinking_tokens=7)
 
 
 def cfg(tmp_path, **kw):
@@ -169,11 +198,12 @@ def cfg(tmp_path, **kw):
     return load_config(cache_dir=str(tmp_path / "cache"), ledger=str(tmp_path / "ledger.jsonl"), **kw)
 
 
-def test_cache_key_depends_on_facts_prompt_and_model():
+def test_cache_key_depends_on_facts_prompt_provider_and_model():
     f = poss()
-    assert cache_key(f, "v1", "m") == cache_key(poss(), "v1", "m")
-    assert len({cache_key(f, "v1", "m"), cache_key(f, "v2", "m"), cache_key(f, "v1", "n"),
-                cache_key(poss(weak_rule_empty=True), "v1", "m")}) == 4
+    assert cache_key(f, "v1", "gemini", "m") == cache_key(poss(), "v1", "gemini", "m")
+    assert len({cache_key(f, "v1", "gemini", "m"), cache_key(f, "v2", "gemini", "m"),
+                cache_key(f, "v1", "gemini", "n"), cache_key(f, "v1", "anthropic", "m"),
+                cache_key(poss(weak_rule_empty=True), "v1", "gemini", "m")}) == 5
 
 
 def test_cache_only_never_creates_a_client(tmp_path):
@@ -190,8 +220,13 @@ def test_llm_pass_then_cache_hit(tmp_path):
     assert out["shown_source"] == "LLM" and out["text"] == GOOD and len(fake.calls) == 1
     again = client.explain(poss(), c, make_llm=lambda: pytest.fail("called despite cache"))
     assert again["shown_source"] == "cache" and again["text"] == GOOD
-    assert cache.spent_usd(c.ledger) == pytest.approx(c.cost(1500, 300))
-    assert c.cost(1500, 300) == pytest.approx((1500 * 4 + 300 * 20) / 1e6)
+    # Gemini free tier: 0 USD, but tokens are logged for every call
+    rows = [json.loads(x) for x in Path(c.ledger).read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 1 and rows[0]["cost_usd"] == 0 and cache.spent_usd(c.ledger) == 0
+    assert (rows[0]["input_tokens"], rows[0]["output_tokens"], rows[0]["thinking_tokens"]) == (1500, 300, 7)
+    assert rows[0]["provider"] == "gemini" and rows[0]["quota_day"]
+    a = load_config(provider="anthropic")
+    assert a.cost(1500, 300) == pytest.approx((1500 * 4 + 300 * 20) / 1e6)
 
 
 def test_retry_once_with_errors_then_pass(tmp_path):
@@ -208,14 +243,19 @@ def test_two_failures_fall_back_to_template(tmp_path):
     assert len(json.loads(Path(next((tmp_path / "cache").glob("*.json"))).read_text(encoding="utf-8"))["attempts"]) == 2
 
 
-def test_refusal_counts_as_failure(tmp_path):
+@pytest.mark.parametrize("reason", ["blocked (SAFETY)", "empty (STOP)"])
+def test_refusal_goes_to_template_without_retry_and_is_counted(tmp_path, reason):
     class Refuser(FakeLLM):
         def generate(self, system, user):
             r = super().generate(system, user)
-            r.stop_reason = "refusal"
+            r.refusal, r.text = reason, ""
             return r
-    out = client.explain(poss(), cfg(tmp_path), make_llm=lambda: Refuser([GOOD, GOOD]))
-    assert out["source"] == "mẫu"
+    fake = Refuser([GOOD, GOOD])
+    out = client.explain(poss(), cfg(tmp_path), make_llm=lambda: fake)
+    assert out["source"] == "mẫu" and out["text"] == template(poss()) and out["validator"]["ok"]
+    assert out["refused"] and out["refusal"] == reason and len(fake.calls) == 1
+    row = json.loads(Path(tmp_path / "ledger.jsonl").read_text(encoding="utf-8"))
+    assert row["refusal"] == reason
 
 
 def test_cost_cap_stops_calls(tmp_path):
@@ -231,9 +271,10 @@ def test_secrets_file_is_ignored_and_llm_dir_is_ignored():
         assert subprocess.run(["git", "check-ignore", "-q", p], cwd=ROOT).returncode == 0, p
 
 
-def test_only_client_imports_anthropic():
+def test_only_client_imports_an_llm_sdk():
     for f in sorted((ROOT / "src/smartcoach").rglob("*.py")) + sorted((ROOT / "app").rglob("*.py")):
-        if "import anthropic" in f.read_text(encoding="utf-8"):
+        src = f.read_text(encoding="utf-8")
+        if "import anthropic" in src or "from google import genai" in src or "google.genai" in src:
             assert f.name == "client.py", f
 
 
@@ -253,10 +294,202 @@ def test_generate_button_only_without_cache_only(tmp_path, monkeypatch, cache_on
     monkeypatch.setattr(llm_config, "load_config", lambda **kw: real(cache_dir=str(tmp_path / "c"),
                                                                      ledger=str(tmp_path / "l.jsonl"),
                                                                      cache_only=cache_only))
-    monkeypatch.setattr(client, "AnthropicLLM", lambda *a, **k: pytest.fail("client created"))
+    monkeypatch.setattr(client, "make_llm", lambda *a, **k: pytest.fail("client created"))
     monkeypatch.setenv("SMARTCOACH_BUNDLE", str(d))
     at = AppTest.from_file(str(ROOT / "app/Home.py"), default_timeout=120).run()
     assert not at.exception
     assert len(at.button) == (0 if cache_only else 1)
     assert any("Nguồn: mẫu" in str(c.value) for c in at.caption)
+    # the facts given to the AI are shown under the box, without the human label
+    shown = [e for e in at.expander if e.label == "Xem dữ liệu đưa cho AI"]
+    assert len(shown) == 1
+    code = shown[0].code[0].value
+    assert "human_label" not in code and '"kind": "overview"' in code
     _load.cache_clear()
+
+
+# ---------------------------------------------------------------- D43: what goes over the API
+def test_possession_facts_have_no_human_label_field():
+    assert "human_label" not in PossessionFacts.model_fields
+    with pytest.raises(Exception):
+        PossessionFacts(**{**poss().model_dump(), "human_label": "isolation"})
+
+
+def test_payload_sent_to_the_llm_has_no_human_label_no_blind_id_no_tracking(tmp_path):
+    fake = FakeLLM([GOOD])
+    client.explain(poss(), cfg(tmp_path), make_llm=lambda: fake)
+    sent = fake.calls[0].split("FACTS:\n", 1)[1]
+    assert set(json.loads(sent)) <= POSSESSION_KEYS
+    assert_no_private(sent)
+    assert "human_label" not in fake.calls[0]
+
+
+@pytest.mark.skipif(not REAL, reason="locked inputs not on this machine")
+def test_payload_for_every_demo_item_has_no_blind_id(tmp_path_factory, tmp_path):
+    from smartcoach.dashboard.view import _load
+    d = tmp_path_factory.mktemp("bundle2")
+    bd.build_bundle(d, {"commit": "test", "dirty": False, "state": "test"})
+    b = _load(str(d))
+    blind = bd.blind_pipe_ids(bd.BundlePaths())
+    c = cfg(tmp_path, daily_request_limit=None)
+    for pid in b.possessions.loc[b.possessions["in_demo"], "possession_id"]:
+        f = build_facts(b, "possession", pid)
+        fake = FakeLLM([template(f)])
+        client.explain(f, c, make_llm=lambda: fake)
+        assert not any(i in fake.calls[0] for i in blind) and "human_label" not in fake.calls[0], pid
+    _load.cache_clear()
+
+
+# ---------------------------------------------------------------- D43: config and provider
+def test_config_gemini_by_default_temperature_0_anthropic_kept():
+    g = load_config()
+    assert g.provider == "gemini" and g.temperature == 0 and g.price_input_per_mtok == g.price_output_per_mtok == 0
+    assert g.daily_request_limit and g.daily_request_limit > 0
+    assert (g.thinking_level is None) != (g.thinking_budget is None)    # exactly one way to set the lowest thinking
+    a = load_config(provider="anthropic")
+    assert a.model == "claude-opus-5-5" and a.effort == "low" and a.temperature is None
+    assert client.api_key_env(g) == "GEMINI_API_KEY" and client.api_key_env(a) == "ANTHROPIC_API_KEY"
+
+
+def test_gemini_without_model_id_refuses_to_build_a_client(tmp_path):
+    with pytest.raises(client.ModelNotSet):
+        client.make_llm(cfg(tmp_path, model=""))
+
+
+# ---------------------------------------------------------------- D43: limits
+class RateLimited(Exception):
+    def __init__(self, msg="429 RESOURCE_EXHAUSTED", code=429):
+        super().__init__(msg)
+        self.code = code
+
+
+def test_429_waits_with_backoff_then_succeeds(tmp_path):
+    c = cfg(tmp_path, backoff_initial_s=10, backoff_max_s=25, max_429_retries=5)
+    errs = [RateLimited(), RateLimited(), RateLimited("429 ... 'retryDelay': '7s' ...")]
+    waits = []
+
+    def fn():
+        if errs:
+            raise errs.pop(0)
+        return "ok"
+    assert client.call_with_backoff(fn, c, sleep=waits.append) == "ok"
+    assert waits == [10, 20, 7]                         # doubling, then the server's retryDelay
+
+
+def test_429_gives_up_after_max_retries_and_other_errors_pass_through(tmp_path):
+    c = cfg(tmp_path, max_429_retries=2, backoff_initial_s=1, backoff_max_s=1)
+    waits = []
+    with pytest.raises(RateLimited):
+        client.call_with_backoff(lambda: (_ for _ in ()).throw(RateLimited()), c, sleep=waits.append)
+    assert len(waits) == 2
+    with pytest.raises(ValueError):
+        client.call_with_backoff(lambda: (_ for _ in ()).throw(ValueError("x")), c, sleep=waits.append)
+
+
+def test_429_on_daily_quota_stops_without_waiting(tmp_path):
+    msg = "429 RESOURCE_EXHAUSTED quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier"
+    waits = []
+    with pytest.raises(client.DailyLimitReached):
+        client.call_with_backoff(lambda: (_ for _ in ()).throw(RateLimited(msg)), cfg(tmp_path), sleep=waits.append)
+    assert waits == []
+
+
+def test_daily_request_limit_from_config(tmp_path):
+    import datetime as dt
+    c = cfg(tmp_path, daily_request_limit=2)
+    day1 = dt.datetime(2026, 12, 7, 20, 0, tzinfo=dt.timezone.utc)      # 12:00 in Los Angeles
+    fake = FakeLLM([GOOD, GOOD, GOOD])
+    client.explain(poss(), c, make_llm=lambda: fake, now=lambda: day1)
+    client.explain(poss(possession_id="0021500002_0087"), c, make_llm=lambda: fake, now=lambda: day1)
+    with pytest.raises(client.DailyLimitReached):
+        client.explain(poss(possession_id="0021500002_0088"), c, make_llm=lambda: fake, now=lambda: day1)
+    assert len(fake.calls) == 2
+    day2 = day1 + dt.timedelta(hours=12)                                  # past midnight Pacific
+    out = client.explain(poss(possession_id="0021500002_0088"), c, make_llm=lambda: fake, now=lambda: day2)
+    assert out["source"] == "LLM" and len(fake.calls) == 3
+
+
+# ---------------------------------------------------------------- D43: Gemini response handling (no network)
+def _gemini_response(text=None, finish="STOP", block=None):
+    from google.genai import types
+    parts = [types.Part(text="nghĩ", thought=True)] + ([types.Part(text=text)] if text is not None else [])
+    cands = [] if block else [types.Candidate(content=types.Content(role="model", parts=parts), finish_reason=finish)]
+    return types.GenerateContentResponse(
+        candidates=cands, model_version="fake-flash",
+        prompt_feedback=types.GenerateContentResponsePromptFeedback(block_reason=block) if block else None,
+        usage_metadata=types.GenerateContentResponseUsageMetadata(prompt_token_count=900, candidates_token_count=120,
+                                                                  thoughts_token_count=5))
+
+
+@pytest.mark.parametrize("resp, refusal", [
+    (dict(text=GOOD), None),
+    (dict(text="", finish="STOP"), "empty (STOP)"),
+    (dict(text=None, finish="MAX_TOKENS"), "empty (MAX_TOKENS)"),
+    (dict(text="x", finish="SAFETY"), "blocked (SAFETY)"),
+    (dict(block="PROHIBITED_CONTENT"), "prompt blocked (PROHIBITED_CONTENT)"),
+])
+def test_gemini_reply_parsing_and_refusals(tmp_path, resp, refusal):
+    llm = object.__new__(client.GeminiLLM)
+    llm.cfg, llm.sleep = cfg(tmp_path, model="fake-flash"), lambda s: None
+    llm._call = lambda system, user: _gemini_response(**resp)
+    r = llm.generate("sys", "user")
+    assert r.refusal == refusal
+    assert (r.input_tokens, r.output_tokens) == (900, 120) and r.thinking_tokens == 5
+    if refusal is None:
+        assert r.text == GOOD and r.stop_reason == "STOP"           # thought parts are not part of the text
+
+
+def test_gemini_request_config_temperature_and_thinking(tmp_path):
+    llm = object.__new__(client.GeminiLLM)
+    llm.cfg = cfg(tmp_path, model="fake-flash", thinking_level="minimal", thinking_budget=None)
+    gc = llm._config("sys")
+    assert gc.temperature == 0 and gc.system_instruction == "sys" and gc.thinking_config.thinking_level.value == "MINIMAL"
+    llm.cfg = cfg(tmp_path, model="fake-flash", thinking_level=None, thinking_budget=0)
+    assert llm._config("sys").thinking_config.thinking_budget == 0
+
+
+# ---------------------------------------------------------------- D43: build_llm_cache resumes from the cache
+def test_build_llm_cache_resumes_after_interruption(tmp_path, monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_llm_cache", ROOT / "scripts/build_llm_cache.py")
+    bl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bl)
+    ids = ["0021500002_0086", "0021500002_0087", "0021500002_0088"]
+    monkeypatch.setattr(bl, "load_bundle", lambda: None)
+    monkeypatch.setattr(bl, "items", lambda b: [("possession", i) for i in ids])
+    monkeypatch.setattr(bl, "build_facts", lambda b, k, x: poss(possession_id=x))
+    monkeypatch.setattr(bl, "load_config", lambda **kw: cfg(tmp_path, **kw))
+    monkeypatch.setattr(bl, "api_key", lambda env: None)
+    monkeypatch.setattr(bl.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0})())
+
+    class Interrupting(FakeLLM):
+        def generate(self, system, user):
+            if len(self.calls) == 1:
+                raise KeyboardInterrupt
+            return super().generate(system, user)
+    first = Interrupting([GOOD, GOOD, GOOD])
+    monkeypatch.setattr(client, "make_llm", lambda c, k: first)
+    assert bl.main([]) == 130
+    assert len(list((tmp_path / "cache").glob("*.json"))) == 1 and not list((tmp_path / "cache").glob("*.tmp"))
+    second = FakeLLM([GOOD, GOOD, GOOD])
+    monkeypatch.setattr(client, "make_llm", lambda c, k: second)
+    assert bl.main([]) == 0
+    assert len(second.calls) == 2                       # only the two missing items were sent
+    assert len(list((tmp_path / "cache").glob("*.json"))) == 3
+    third = FakeLLM([])
+    monkeypatch.setattr(client, "make_llm", lambda c, k: pytest.fail("called with a full cache"))
+    assert bl.main([]) == 0 and third.calls == []
+
+
+def test_build_llm_cache_refuses_without_committed_prereg(tmp_path, monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_llm_cache", ROOT / "scripts/build_llm_cache.py")
+    bl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bl)
+    monkeypatch.setattr(bl, "load_bundle", lambda: None)
+    monkeypatch.setattr(bl, "items", lambda b: [("possession", "0021500002_0086")])
+    monkeypatch.setattr(bl, "build_facts", lambda b, k, x: poss(possession_id=x))
+    monkeypatch.setattr(bl, "load_config", lambda **kw: cfg(tmp_path, **kw))
+    monkeypatch.setattr(bl.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 1})())
+    monkeypatch.setattr(client, "make_llm", lambda c, k: pytest.fail("called without prereg"))
+    assert bl.main([]) == 2

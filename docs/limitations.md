@@ -25,3 +25,7 @@ Ghi từ Phase 3.5b (03/12/2026). Mỗi điểm kèm số đo và nguồn. Mọi
 11. **Ranh giới early offense ↔ fast_break / motion / isolation.** 23 possession E-main có thẻ `early_offense`. M4 đúng trung bình 0,246 ở các possession này, so với 0,456 trên toàn E-main (`outputs/3.5b/metrics/error_analysis.md`).
 12. **`ambiguous` ≠ `unclear`.** Luật weak không kích hoạt ở 45% possession. Model học C5 nên cũng đoán `ambiguous`, và mỗi lần như vậy tính là sai. M3 đoán `ambiguous` ở 98/217 possession E-main, M4 khoảng 60/217.
 13. **Model chép luật.** Mọi model học trên nhãn weak 3.4c. Đặc trưng trùng đầu vào luật (circular14) vẫn mang phần lớn hiệu năng trên nhãn người: circular14 0,483, noncircular7 0,364.
+
+## Dashboard và lớp LLM (4B)
+
+14. **Văn bản giải thích do Gemini viết, qua gói miễn phí** (D43). Ở gói miễn phí, Google được dùng dữ liệu gửi lên để cải thiện sản phẩm, và người của Google có thể xem lại. Vì vậy chỉ gửi số tổng hợp đã in sẵn (xác suất, giá trị và SHAP của 3–5 đặc trưng, hiệu và CI của phép so bối cảnh, các số của trang Tổng quan), tên đặc trưng, tên lớp và id possession. Không gửi nhãn người, tracking, tên cầu thủ hay id của gói mù; test kiểm tra điều này. Nhãn người chỉ hiện trên giao diện. Văn bản chỉ diễn giải facts, đã qua bộ kiểm tra tự động (số, từ cấm, độ dài, tên lớp), và có thể khác nếu sinh lại; câu bị bộ lọc an toàn chặn hoặc rỗng được thay bằng câu mẫu và đếm riêng.
