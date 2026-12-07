@@ -386,6 +386,22 @@ def test_429_gives_up_after_max_retries_and_other_errors_pass_through(tmp_path):
         client.call_with_backoff(lambda: (_ for _ in ()).throw(ValueError("x")), c, sleep=waits.append)
 
 
+def test_503_overloaded_waits_then_succeeds_and_400_is_not_retried(tmp_path):
+    c = cfg(tmp_path, backoff_initial_s=10, backoff_max_s=25, max_429_retries=5)
+    errs = [RateLimited("503 UNAVAILABLE high demand", code=503), RateLimited("503 UNAVAILABLE", code=503)]
+    waits = []
+
+    def fn():
+        if errs:
+            raise errs.pop(0)
+        return "ok"
+    assert client.call_with_backoff(fn, c, sleep=waits.append) == "ok" and waits == [10, 20]
+    with pytest.raises(RateLimited):
+        client.call_with_backoff(lambda: (_ for _ in ()).throw(RateLimited("400 INVALID_ARGUMENT", code=400)), c,
+                                 sleep=waits.append)
+    assert waits == [10, 20]
+
+
 def test_429_on_daily_quota_stops_without_waiting(tmp_path):
     msg = "429 RESOURCE_EXHAUSTED quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier"
     waits = []

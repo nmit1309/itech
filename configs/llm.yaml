@@ -28,10 +28,11 @@ gemini:
   # (các bản 3.5-3.7 ghi kiểu "3.7-flash-08-2026"). Để trống thì không gọi được (chỉ cache / câu mẫu).
   model: gemini-3.8-flash
   temperature: 0
-  # mức thinking thấp nhất model cho phép. Model dùng thinking_level (Gemini 3, gồm gemini-3.8-flash): minimal.
+  # mức thinking thấp nhất model cho phép. Model dùng thinking_level (Gemini 3, gồm gemini-3.8-flash).
+  # gemini-3.8-flash trả 400 "Thinking level MINIMAL is not supported for this model" (07/12/2026), nên dùng low.
   # Model dùng thinking_budget (Gemini 2.5): đặt thinking_level: null và thinking_budget: 0 nếu model cho tắt,
   # nếu không thì mức tối thiểu của model.
-  thinking_level: minimal
+  thinking_level: low
   thinking_budget: null
   max_tokens: 2000
   # gói miễn phí: 0 USD; số token vẫn ghi vào sổ mỗi lần gọi

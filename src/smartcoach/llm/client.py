@@ -114,6 +114,11 @@ def is_rate_limit(e: Exception) -> bool:
     return getattr(e, "code", None) == 429
 
 
+def is_overloaded(e: Exception) -> bool:
+    """503 UNAVAILABLE (model quá tải, tạm thời): chờ rồi gọi lại như 429."""
+    return getattr(e, "code", None) == 503
+
+
 def is_daily_quota(e: Exception) -> bool:
     """429 do hết hạn mức ngày (quota id chứa PerDay): gọi lại trong ngày vô ích."""
     return is_rate_limit(e) and "perday" in str(e).replace("_", "").lower()
@@ -166,21 +171,23 @@ class GeminiLLM:
 
 
 def call_with_backoff(fn: Callable, cfg: LLMConfig, sleep: Callable[[float], None] = time.sleep):
-    """Gọi fn; lỗi 429 thì chờ (retryDelay của server, nếu không thì nhân đôi từ backoff_initial_s, tối đa
-    backoff_max_s) rồi gọi lại, tối đa max_429_retries lần. 429 do hết hạn mức ngày: dừng ngay (DailyLimitReached)."""
+    """Gọi fn; lỗi 429 hoặc 503 (quá tải) thì chờ (retryDelay của server, nếu không thì nhân đôi từ
+    backoff_initial_s, tối đa backoff_max_s) rồi gọi lại, tối đa max_429_retries lần.
+    429 do hết hạn mức ngày: dừng ngay (DailyLimitReached)."""
     wait = cfg.backoff_initial_s
     for i in range(cfg.max_429_retries + 1):
         try:
             return fn()
         except Exception as e:
-            if not is_rate_limit(e):
+            if not (is_rate_limit(e) or is_overloaded(e)):
                 raise
             if is_daily_quota(e):
                 raise DailyLimitReached(f"server daily quota exhausted: {str(e)[:300]}") from e
             if i == cfg.max_429_retries:
                 raise
             delay = min(retry_delay(e) or wait, cfg.backoff_max_s)
-            print(f"429 rate limit, waiting {delay:.0f} s (retry {i + 1}/{cfg.max_429_retries})", flush=True)
+            print(f"{getattr(e, 'code', '?')} from server, waiting {delay:.0f} s (retry {i + 1}/{cfg.max_429_retries})",
+                  flush=True)
             sleep(delay)
             wait = min(wait * 2, cfg.backoff_max_s)
 
