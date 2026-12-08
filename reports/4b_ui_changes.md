@@ -159,3 +159,30 @@ Test mới:
 7. Phép quét số AppTest đã có chạy lại trên giao diện mới, có cả HTML: mọi số vẫn nằm trong `numbers.json` hoặc trong artifact có khai báo.
 
 Ngoài ra: thành phần không gọi `get_number` hay `fmt`; font và `config.toml` trỏ đúng file; template Plotly đã đăng ký.
+
+## 8. 4B-UI-FIX (08/12/2026): lệch sha do CRLF, kiểm sha mọi file khai báo, hai sửa UI
+
+Sai lệch: D50 (CRLF, nội dung `numbers_registry.csv` và `docs/limitations.md` đổi sau `89b33a4`, lỗ hổng kiểm sha,
+môi trường cài đặt), D51 (ý thứ 7 của hộp "Hạn chế"). Đối chiếu bundle: `reports/4b_ui_fix_bundle_rebuild.md`.
+
+**Gói demo cũ đã bị thay thế, không dùng nữa:** `outputs/demo_pack_5627763.zip` và `outputs/demo_pack_721f368.zip`
+(không xóa file). Bundle trong hai gói này ghi sha256 của 9 input ở dạng CRLF, nên lệch trên bản clone mới. Gói
+mới đóng từ commit chứa mục này, bằng `python scripts/pack_demo.py`, và đã qua `python scripts/check_demo.py
+--fresh-clone`.
+
+**Sửa UI:**
+1. Cầu thủ phòng thủ vẽ bằng **vòng rỗng** (viền màu `defense`, không tô, không số); cầu thủ tấn công vẫn là chấm
+   đặc có số. Lý do: độ tương phản độ sáng giữa `defense` và `player` chỉ khoảng 1,3:1, nên hình dạng phải mang
+   sự khác biệt. `LEGEND_NOTE` sửa cho khớp. Ảnh: `after_ui/possession_1440.png`, `after_ui/possession_420.png`
+   (chụp lại, Edge headless qua Playwright, khung nhìn cao để có cả trang).
+2. `.gitattributes`: `* text=auto eol=lf`; `eol=lf` cho csv, json, md, yaml, yml, py, txt, toml, sh; `binary` cho
+   ttf, woff2, png, npy, parquet, zip, pkl, npz.
+
+**Kiểm sha:** mọi file manifest khai báo được so. File app đọc khi chạy (`view.RUNTIME_INPUTS` và 9 file trang Mô
+hình, kể cả `docs/limitations.md`) lệch thì mọi trang hiện một dải cảnh báo và vẫn chạy; input chỉ dùng khi dựng
+(25 file còn lại) lệch thì `check_demo` báo "bundle cũ" và FAIL.
+
+**Việc phải làm ở bước chốt:** khi cập nhật `docs/limitations.md` (hoặc bất kỳ file input nào có hash trong
+manifest) thì phải dựng lại bundle (`python scripts/build_dashboard_bundle.py --replace`, cây sạch), chạy
+`python scripts/check_demo.py --fresh-clone` và đóng gói lại (`python scripts/pack_demo.py`). `docs/limitations.md`
+là input có hash; nếu không dựng lại, trang nào cũng hiện dải cảnh báo.
