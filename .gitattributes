@@ -1,8 +1,22 @@
+* text=auto eol=lf
 # 4B mục 4 (08/12/2026): checkout LF ở mọi máy. Bundle và gói demo kiểm sha256 của file text (ví dụ
 # configs/feature_dictionary_vi.yaml); core.autocrlf=true trên Windows đổi sang CRLF khi clone làm lệch sha256.
-* text=auto eol=lf
+# D50 (08/12/2026): các đuôi file input của bundle ghi rõ eol=lf; file nhị phân không chuẩn hóa xuống dòng.
 *.sh text eol=lf
-reports/3.5b-0/tables.md export-ignore
-
-# 4B-UI: font files are binary (no EOL normalisation)
+*.csv text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.py text eol=lf
+*.txt text eol=lf
+*.toml text eol=lf
 *.ttf binary
+*.woff2 binary
+*.png binary
+*.npy binary
+*.parquet binary
+*.zip binary
+*.pkl binary
+*.npz binary
+reports/3.5b-0/tables.md export-ignore
