@@ -68,8 +68,10 @@ def ctxf() -> ContextFacts:
                         rows=rows, n_x="1772", n_ref="6237", note="mô tả")
 
 
-GOOD = ("Pha 0021500002_0086 (đồng hồ 7:41) được model phân loại là fast break với xác suất 0,38. "
-        "Đặc trưng A bằng 59 ft đẩy đầu ra lên (SHAP +0,90); đặc trưng B 6,1 ft kéo xuống (−0,56).")
+# the two features with the largest |SHAP| (D46: the validator wants both, each in its own sentence or same sign)
+FEAT2 = (" Đặc trưng A ở mức cao (59 ft) làm tăng khả năng model chọn lớp này (đóng góp SHAP +0,90). Đặc trưng B ở "
+         "mức thấp (6,1 ft) làm giảm khả năng model chọn lớp này (đóng góp SHAP −0,56).")
+GOOD = "Pha 0021500002_0086 (đồng hồ 7:41) được model phân loại là fast break, với xác suất 0,38." + FEAT2
 
 
 # what may leave the machine for one possession (D43: no human label, no tracking, no blind-pack id)
@@ -121,7 +123,7 @@ def test_validator_rejects(bad, why):
 
 
 def test_exempt_3_and_5_only_next_to_seed_or_lop():
-    assert validate("Pha được model phân loại là fast break (trung bình 3 seed, 5 lớp).", poss()).ok
+    assert validate("Pha được model phân loại là fast break (trung bình 3 seed, 5 lớp)." + FEAT2, poss()).ok
     assert not validate("Pha được model phân loại là fast break, 5 lần.", poss()).ok
 
 
@@ -181,7 +183,8 @@ def test_templates_pass_validator_on_every_demo_fact(tmp_path_factory):
             for x in json.loads(sent)["top_features"]:                # level, but no threshold or sample size
                 assert set(x) == FEATURE_KEYS and x["level"] in ("thấp", "trung bình", "cao"), key
             t = template(f)                                          # the three parts of the template
-            assert t.startswith(f"Pha này được model phân loại là {f.pred_class} (xác suất "), key
+            assert t.startswith(f"Pha này được model phân loại là {f.pred_class}, với xác suất "), key
+            assert ") (" not in t, key                                   # 1b (D46): no nested parentheses
             assert t.count(" ở mức ") in (2, 3) and ("Luật gán nhãn" in t) == f.weak_rule_empty, key
             n_two += t.count(" ở mức ") == 2
             assert (f.class_caveat is None) or t.endswith(f.class_caveat), key
@@ -1040,24 +1043,25 @@ CAV_ISO = "Isolation là lớp yếu nhất trên nhãn người."
 
 def test_check_caveat_tokens_required():
     pnr = poss(pred_class="pick-and-roll", class_caveat=CAV_PNR, caveat_required=["0,383"])
-    ok = "Pha này được model phân loại là pick-and-roll (xác suất 0,19). Precision của lớp này chỉ 0,383."
+    ok = "Pha này được model phân loại là pick-and-roll (xác suất 0,19). Precision của lớp này chỉ 0,383." + FEAT2
     assert validate(ok, pnr).ok, validate(ok, pnr).errors
     r = validate("Pha này được model phân loại là pick-and-roll (xác suất 0,19). Lớp này hay bị nhầm.", pnr)
     assert not r.ok and any("0,383" in e and "cảnh báo" in e for e in r.errors)
     iso = poss(pred_class="isolation", class_caveat=CAV_ISO, caveat_required=["yếu nhất"])
-    assert validate("Pha này được model phân loại là isolation (xác suất 0,00), lớp yếu nhất trên nhãn người.", iso).ok
+    assert validate("Pha này được model phân loại là isolation (xác suất 0,00), lớp yếu nhất trên nhãn người."
+                    + FEAT2, iso).ok
     r = validate("Pha này được model phân loại là isolation (xác suất 0,00).", iso)
     assert not r.ok and any("yếu nhất" in e for e in r.errors)
-    assert validate("Pha này được model phân loại là fast break (xác suất 0,38).", poss()).ok   # no caveat: no check
+    assert validate("Pha này được model phân loại là fast break (xác suất 0,38)." + FEAT2, poss()).ok   # no caveat
 
 
 def test_check_weak_rule_empty_needs_luat():
     f = poss(weak_rule_empty=True)
-    ok = "Pha này được model phân loại là fast break (xác suất 0,38). Luật gán nhãn tự động không đưa ra nhãn."
+    ok = "Pha này được model phân loại là fast break (xác suất 0,38). Luật gán nhãn tự động không đưa ra nhãn." + FEAT2
     assert validate(ok, f).ok
     r = validate("Pha này được model phân loại là fast break (xác suất 0,38).", f)
     assert not r.ok and any("luật" in e for e in r.errors)
-    assert validate("Pha này được model phân loại là fast break (xác suất 0,38).", poss(weak_rule_empty=False)).ok
+    assert validate("Pha này được model phân loại là fast break (xác suất 0,38)." + FEAT2, poss(weak_rule_empty=False)).ok
 
 
 @pytest.mark.parametrize("bad", [
@@ -1093,30 +1097,150 @@ def test_check_unit_after_shap_rejected(bad):
 
 
 def test_check_unit_after_feature_value_passes():
-    ok = ("Pha này được model phân loại là fast break (xác suất 0,38). Đặc trưng A ở mức cao (59 ft) làm tăng khả "
-          "năng model chọn fast break (đóng góp SHAP +0,90).")
+    ok = "Pha này được model phân loại là fast break (xác suất 0,38)." + FEAT2
     assert validate(ok, poss()).ok, validate(ok, poss()).errors
     # the printed value of a feature that happens to equal a SHAP keeps its own unit
     f = poss(top_features=[*poss().top_features[:2],
                            poss().top_features[2].model_copy(update={"value": "0,90", "unit": "ft"})])
-    assert validate("Pha này được model phân loại là fast break (xác suất 0,38). Đặc trưng C (0,90 ft).", f).ok
-    assert not validate("Pha này được model phân loại là fast break (xác suất 0,38). Đặc trưng C (0,90 lần).", f).ok
+    assert validate("Pha này được model phân loại là fast break (xác suất 0,38)." + FEAT2 + " Đặc trưng C (0,90 ft).",
+                    f).ok
+    assert not validate("Pha này được model phân loại là fast break (xác suất 0,38)." + FEAT2 + " Đặc trưng C (0,90 lần).",
+                        f).ok
 
 
 def test_template_has_the_three_parts():
     t = template(poss(weak_rule_empty=True, pred_class="isolation", class_caveat=CAV_ISO, caveat_required=["yếu nhất"],
                       prob={**poss().prob, "isolation": "0,00"}))
-    assert t.startswith("Pha này được model phân loại là isolation (xác suất 0,00). Luật gán nhãn tự động")
-    assert "Đặc trưng A ở mức cao (59 ft) làm tăng khả năng model chọn isolation (đóng góp SHAP +0,90)." in t
-    assert "Đặc trưng B ở mức thấp (6,1 ft) làm giảm khả năng model chọn isolation (đóng góp SHAP −0,56)." in t
+    assert t.startswith("Pha này được model phân loại là isolation, với xác suất 0,00. Luật gán nhãn tự động")
+    assert "Đặc trưng A ở mức cao (59 ft) làm tăng khả năng model chọn lớp này (đóng góp SHAP +0,90)." in t
+    assert "Đặc trưng B ở mức thấp (6,1 ft) làm giảm khả năng model chọn lớp này (đóng góp SHAP −0,56)." in t
+    assert ") (" not in t
     assert t.endswith(CAV_ISO) and "**" not in t and "đầu ra của model" not in t and "đẩy" not in t
 
 
 def test_system_prompt_has_the_three_part_structure_and_keeps_the_old_rules():
-    for s in ("Viết đúng 3 phần", "(a) \"Pha này được model phân loại là <lớp> (xác suất <p>).\"",
+    for s in ("Viết đúng 3 phần", "(a) \"Pha này được model phân loại là <lớp>, với xác suất <p>.\"",
               "luật gán nhãn tự động không đưa ra nhãn cho pha này, nên nhãn hoàn toàn do model",
               "(đóng góp SHAP <±x>)", "Đơn vị chỉ đi với giá trị đặc trưng, không bao giờ đi với SHAP",
               "(c) Nếu có class_caveat thì nêu đủ ý, giữ nguyên con số trong đó", "không markdown",
               "không gạch đầu dòng", "không in đậm", "\"đầu ra của model\"", "Tối đa 120 từ",
               "Chỉ dùng thông tin và con số có trong khối FACTS", "Nếu FACTS có cảnh báo lớp, nêu cảnh báo đó"):
         assert s.replace("Viết đúng", "viết đúng") in SYSTEM_V1 or s in SYSTEM_V1, s
+
+
+# ---------------------------------------------------------------- D46: last fixes before the freeze
+def _feat(name, value, unit, shap, level):
+    return Feature(name=name, vi_desc="mô tả", value=value, unit=unit, shap=shap,
+                   direction="làm tăng" if shap.startswith("+") else "làm giảm", level=level, group="circular14")
+
+
+PROB_R2 = {"ambiguous (không xác định)": "0,28", "fast break": "0,69", "isolation": "0,00", "motion offense": "0,01",
+           "pick-and-roll": "0,01"}
+# round 2 (trial_4b4f_qwen3_8b.json), phase 1 and phase 4: facts and the text qwen3:8b wrote
+R2_P1 = PossessionFacts(
+    possession_id="0021500491_0195", pred_class="fast break", prob=PROB_R2, weak_rule_empty=True, shap_note="x",
+    top_features=[_feat("Tốc độ bóng trung bình", "16,1", "ft/s", "+1,18", "cao"),
+                  _feat("Tốc độ trung bình của người gần bóng", "12,0", "ft/s", "+0,75", "cao"),
+                  _feat("Tốc độ lớn nhất của người gần bóng", "18,3", "ft/s", "+0,57", "cao"),
+                  _feat("Độ dao động diện tích đội hình tấn công", "104", "ft²", "+0,51", "thấp"),
+                  _feat("Khoảng cách tới hậu vệ gần nhất (trung bình)", "9,9", "ft", "+0,28", "cao")])
+R2_P1_TEXT = (
+    "Pha này được model phân loại là fast break (xác suất 0,69). Luật gán nhãn tự động không đưa ra nhãn cho pha này, "
+    "nên nhãn hoàn toàn do model. Tốc độ bóng trung bình ở mức cao (16,1 ft/s) làm tăng khả năng model chọn fast "
+    "break (đóng góp SHAP +1,18). Tốc độ trung bình của người gần bóng ở mức cao (12,0 ft/s) làm tăng khả năng model "
+    "chọn fast break (đóng góp SHAP +0,75). Độ dao động diện tích đội hình tấn công ở mức thấp (104 ft²) làm tăng khả "
+    "năng model chọn fast break (đóng góp SHAP +0,51).")
+R2_P4 = PossessionFacts(
+    possession_id="0021500498_0169", pred_class="isolation",
+    prob={**PROB_R2, "fast break": "0,00", "isolation": "0,68", "motion offense": "0,00", "pick-and-roll": "0,04"},
+    weak_rule_empty=True, shap_note="x", class_caveat=CAV_ISO, caveat_required=["yếu nhất"],
+    top_features=[_feat("Tốc độ bóng trung bình", "7,7", "ft/s", "+1,28", "thấp"),
+                  _feat("Tốc độ trung bình của người gần bóng", "3,3", "ft/s", "+1,01", "thấp"),
+                  _feat("Quãng dịch chuyển dọc sân của bóng", "38", "ft", "+0,89", "thấp"),
+                  _feat("Số lần đổi người gần bóng", "2", "lần", "+0,69", "thấp"),
+                  _feat("Độ dao động tốc độ người gần bóng", "2,5", "ft/s", "+0,34", "thấp")])
+R2_P4_TEXT = (
+    "Pha này được model phân loại là isolation (xác suất 0,68). Luật gán nhãn tự động không đưa ra nhãn cho pha này, "
+    "nên nhãn hoàn toàn do model. Tốc độ bóng trung bình ở mức thấp (7,7 ft/s) làm tăng khả năng model chọn isolation "
+    "(đóng góp SHAP +1,28). Tốc độ trung bình của người gần bóng ở mức thấp (3,3 ft/s) làm tăng khả năng model chọn "
+    "isolation (đóng góp SHAP +1,01). Quãng dịch chuyển dọc sân của bóng ở mức thấp (38 ft) làm tăng khả năng model "
+    "chọn isolation (đóng góp SHAP +0,89). Class caveat: Isolation là lớp yếu nhất trên nhãn người.")
+
+
+def test_d46_round2_phase1_fails_rank4_without_rank3():
+    r = validate(R2_P1_TEXT, R2_P1)
+    assert not r.ok and any("hạng 4–5" in e and "Tốc độ lớn nhất của người gần bóng" in e for e in r.errors), r.errors
+    ok = R2_P1_TEXT.replace("Độ dao động diện tích đội hình tấn công ở mức thấp (104 ft²)",
+                            "Tốc độ lớn nhất của người gần bóng ở mức cao (18,3 ft/s)").replace("+0,51", "+0,57")
+    assert validate(ok, R2_P1).ok, validate(ok, R2_P1).errors
+    # 4 and 5 after 3 are fine; 3 alone after the first two is fine
+    from smartcoach.llm.validator import feature_order_errors
+    assert feature_order_errors(ok + " Độ dao động diện tích đội hình tấn công ở mức thấp.", R2_P1) == []
+
+
+def test_d46_top_two_features_required_case_insensitive():
+    only_a = "Pha này được model phân loại là fast break, với xác suất 0,38." + FEAT2.split(". Đặc trưng B")[0] + "."
+    r = validate(only_a, poss())
+    assert not r.ok and any("Đặc trưng B" in e and "lớn nhất" in e for e in r.errors), r.errors
+    assert validate("Pha này được model phân loại là fast break, với xác suất 0,38." + FEAT2.lower(), poss()).ok
+
+
+def test_d46_round2_phase4_fails_on_a_field_name():
+    r = validate(R2_P4_TEXT, R2_P4)
+    assert not r.ok and any("tên trường" in e and "class caveat" in e for e in r.errors), r.errors
+    assert validate(R2_P4_TEXT.replace("Class caveat: Isolation", "Isolation"), R2_P4).ok
+
+
+@pytest.mark.parametrize("field", ["class caveat", "CLASS_CAVEAT", "Caveat", "weak_rule_empty", "shap_note",
+                                   "top_features", "Facts", "level", "pred_class"])
+def test_d46_field_names_rejected(field):
+    r = validate(GOOD + f" Theo {field}, không có gì thêm.", poss())
+    assert not r.ok and any("tên trường" in e for e in r.errors), r.errors
+
+
+def test_d46_direction_per_sentence():
+    base = "Pha này được model phân loại là fast break, với xác suất 0,38."
+    wrong = (" Đặc trưng A ở mức cao (59 ft) làm giảm khả năng model chọn lớp này (đóng góp SHAP +0,90). Đặc trưng B "
+             "ở mức thấp (6,1 ft) làm giảm khả năng model chọn lớp này (đóng góp SHAP −0,56).")
+    r = validate(base + wrong, poss())
+    assert not r.ok and any("SHAP dương" in e for e in r.errors), r.errors
+    r = validate(base + FEAT2.replace("làm giảm", "làm tăng"), poss())
+    assert not r.ok and any("SHAP âm" in e for e in r.errors), r.errors
+    # two SHAP of different signs in one sentence fail even with both verbs
+    mixed = (" Đặc trưng A ở mức cao (59 ft) làm tăng và đặc trưng B ở mức thấp (6,1 ft) làm giảm khả năng model chọn "
+             "lớp này (đóng góp SHAP lần lượt +0,90 và −0,56).")
+    r = validate(base + mixed, poss())
+    assert not r.ok and any("hai SHAP khác dấu" in e for e in r.errors), r.errors
+    # 1c: the combined sentence with two SHAP of the same sign passes
+    same = poss(top_features=[*poss().top_features[:1],
+                              poss().top_features[1].model_copy(update={"shap": "+0,56", "direction": "làm tăng"}),
+                              poss().top_features[2]])
+    both = (" Đặc trưng A ở mức cao (59 ft) và Đặc trưng B ở mức thấp (6,1 ft) đều làm tăng khả năng model chọn lớp "
+            "này (đóng góp SHAP lần lượt +0,90 và +0,56).")
+    assert validate(base + both, same).ok, validate(base + both, same).errors
+
+
+def test_d46_direction_ignores_a_probability_equal_to_a_shap():
+    f = poss(prob={**poss().prob, "fast break": "0,90"})
+    assert validate("Pha này được model phân loại là fast break, với xác suất 0,90." + FEAT2, f).ok
+
+
+def test_d46_nested_parentheses_rejected():
+    r = validate("Pha này được model phân loại là ambiguous (không xác định) (xác suất 0,37)." + FEAT2,
+                 poss(pred_class="ambiguous (không xác định)"))
+    assert not r.ok and any("ngoặc lồng" in e for e in r.errors), r.errors
+
+
+def test_d46_template_has_no_nested_parentheses_for_ambiguous():
+    f = poss(pred_class="ambiguous (không xác định)",
+             top_features=[x.model_copy(update={"name": x.name + " (trung bình)"}) for x in poss().top_features])
+    t = template(f)
+    assert ") (" not in t and t.startswith("Pha này được model phân loại là ambiguous (không xác định), với xác suất")
+    assert validate(t, f).ok, validate(t, f).errors
+
+
+def test_d46_system_prompt_lines():
+    for s in ("model chọn lớp này (đóng góp SHAP <±x>)", "đều làm tăng khả năng model chọn lớp này (đóng góp SHAP lần "
+              "lượt +x và +y)", "Không đặt hai SHAP khác dấu trong cùng một câu",
+              "Không viết tên trường của FACTS", "không đặt hai cặp ngoặc liền nhau"):
+        assert s in SYSTEM_V1, s

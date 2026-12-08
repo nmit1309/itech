@@ -25,12 +25,17 @@ SYSTEM_V1 = (
     "Cách viết: văn xuôi, không markdown, không gạch đầu dòng, không in đậm, không tiêu đề. Viết cho huấn luyện "
     "viên, bằng lời thường. Không dùng các cụm \"đầu ra của model\", \"đẩy lên\", \"đẩy xuống\". Tối đa 120 từ.\n\n"
     "Với một pha bóng (kind = possession), viết đúng 3 phần, nối tiếp nhau trong một đoạn:\n"
-    "(a) \"Pha này được model phân loại là <lớp> (xác suất <p>).\" Nếu weak_rule_empty là true thì thêm: luật gán "
+    "(a) \"Pha này được model phân loại là <lớp>, với xác suất <p>.\" Nếu weak_rule_empty là true thì thêm: luật gán "
     "nhãn tự động không đưa ra nhãn cho pha này, nên nhãn hoàn toàn do model.\n"
-    "(b) 2–3 đặc trưng có |SHAP| lớn nhất. Mỗi đặc trưng nói theo mẫu \"<tên> ở mức <level> (<giá trị> <đơn vị>) "
-    "làm tăng/giảm khả năng model chọn <lớp> (đóng góp SHAP <±x>)\". Chiều tăng/giảm theo dấu SHAP. Đơn vị chỉ đi "
-    "với giá trị đặc trưng, không bao giờ đi với SHAP.\n"
-    "(c) Nếu có class_caveat thì nêu đủ ý, giữ nguyên con số trong đó."
+    "(b) 2–3 đặc trưng đầu tiên của top_features (đã xếp theo |SHAP| giảm dần), đi đúng thứ tự, không bỏ qua đặc "
+    "trưng nào; luôn nhắc đủ 2 đặc trưng đầu, viết đúng tên như FACTS. Mỗi đặc trưng nói theo mẫu \"<tên> ở mức "
+    "<level> (<giá trị> <đơn vị>) làm tăng/giảm khả năng model chọn lớp này (đóng góp SHAP <±x>)\". Chiều tăng/giảm "
+    "theo dấu SHAP. Đơn vị chỉ đi với giá trị đặc trưng, không bao giờ đi với SHAP. Nếu hai đặc trưng cùng làm tăng "
+    "(hoặc cùng làm giảm), có thể gộp thành một câu: \"<A> ở mức … (…) và <B> ở mức … (…) đều làm tăng khả năng "
+    "model chọn lớp này (đóng góp SHAP lần lượt +x và +y)\". Không đặt hai SHAP khác dấu trong cùng một câu.\n"
+    "(c) Nếu có class_caveat thì nêu đủ ý, giữ nguyên con số trong đó.\n"
+    "Không viết tên trường của FACTS (như class_caveat, weak_rule_empty, top_features, level) và không đặt hai cặp "
+    "ngoặc liền nhau."
 )
 
 TASK = {

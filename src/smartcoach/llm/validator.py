@@ -13,6 +13,14 @@
 9. Không markdown: **, __, # đầu dòng, gạch đầu dòng đầu dòng.
 10. Loại (i): số bằng một giá trị SHAP mà theo ngay sau là đơn vị (ft, ft/s, ft², lần, s) thì trượt, trừ khi số đó
     cũng là giá trị in của một đặc trưng có đúng đơn vị ấy.
+(Sửa lần cuối trước khi đóng băng, 08/12/2026, D46)
+11. Loại (i), đúng đặc trưng: phải nhắc tên 2 đặc trưng đầu của top_features (xếp theo |SHAP|); nhắc đặc trưng hạng 4
+    hoặc 5 thì phải nhắc cả hạng 3. Khớp tên đầy đủ, không phân biệt hoa thường.
+12. Cấm tên trường của facts (không phân biệt hoa thường): FIELD_NAMES.
+13. Loại (i), chiều theo câu (tách theo dấu chấm): một giá trị SHAP trong câu là số có dấu +/− hoặc số đứng sau chữ
+    "SHAP", trùng trị tuyệt đối với một SHAP của facts. SHAP > 0 thì câu phải có "làm tăng" và không có "làm giảm";
+    SHAP < 0 thì ngược lại; câu có hai SHAP khác dấu thì trượt.
+14. Không có ngoặc lồng: chuỗi ") (".
 """
 
 from __future__ import annotations
@@ -126,6 +134,78 @@ def shap_with_unit(text: str, f: PossessionFacts) -> List[str]:
     return out
 
 
+FIELD_NAMES = ["class caveat", "class_caveat", "caveat", "weak_rule_empty", "shap_note", "top_features", "facts",
+               "level", "pred_class"]
+NESTED = ") ("
+_SENT = re.compile(r"\.(?=\s|$)")
+_SIGNED = re.compile(r"([+\-−])\s?(\d+,\d+)")
+_AFTER_SHAP = re.compile(r"SHAP", re.I)
+_PLAIN_NUM = re.compile(r"(?<![\d,])(\d+,\d+)")
+
+
+def field_name_hits(text: str) -> List[str]:
+    s = _norm(text)
+    return [w for w in FIELD_NAMES if _word_re(w).search(s)]
+
+
+def _mentions(text: str, name: str) -> bool:
+    return _norm(name) in _norm(text)
+
+
+def feature_order_errors(text: str, f: PossessionFacts) -> List[str]:
+    names = [x.name for x in f.top_features]
+    said = [_mentions(text, n) for n in names]
+    errs = []
+    missing = [n for n, s in zip(names[:2], said[:2]) if not s]
+    if missing:
+        errs.append("thiếu đặc trưng có |SHAP| lớn nhất: " + ", ".join(f"\"{n}\"" for n in missing))
+    later = [n for n, s in zip(names[3:], said[3:]) if s]
+    if later and len(names) > 2 and not said[2]:
+        errs.append(f"nhắc đặc trưng hạng 4–5 ({', '.join(later)}) mà bỏ đặc trưng hạng 3 (\"{names[2]}\")")
+    return errs
+
+
+def _shap_signs(sentence: str, f: PossessionFacts) -> List[int]:
+    """Signs (+1/−1) of the SHAP values a sentence carries: signed numbers, or numbers after the word SHAP, whose
+    absolute value is the printed |SHAP| of a top feature. Sign from facts when that |SHAP| is unique there, else from
+    the text."""
+    by_abs: dict = {}
+    for x in f.top_features:
+        by_abs.setdefault(x.shap.lstrip("+−-"), set()).add(-1 if x.shap[:1] in "−-" else 1)
+    found = []                      # (position, abs, text sign or None)
+    for m in _SIGNED.finditer(sentence):
+        found.append((m.start(2), m.group(2), -1 if m.group(1) in "−-" else 1))
+    k = _AFTER_SHAP.search(sentence)
+    if k:
+        seen = {p for p, _, _ in found}
+        found += [(m.start(1), m.group(1), None) for m in _PLAIN_NUM.finditer(sentence, k.end()) if m.start(1) not in seen]
+    out = []
+    for _, a, ts in found:
+        if a not in by_abs:
+            continue
+        fs = by_abs[a]
+        out.append(next(iter(fs)) if len(fs) == 1 else (ts if ts is not None else 1))
+    return out
+
+
+def direction_errors(text: str, f: PossessionFacts) -> List[str]:
+    errs = []
+    for sent in _SENT.split(_scrub(text)):
+        signs = _shap_signs(sent, f)
+        if not signs:
+            continue
+        s = _norm(sent)
+        up, down = "làm tăng" in s, "làm giảm" in s
+        short = sent.strip()[:60]
+        if len(set(signs)) > 1:
+            errs.append(f"một câu có hai SHAP khác dấu: \"{short}…\"")
+        elif signs[0] > 0 and not (up and not down):
+            errs.append(f"SHAP dương nhưng câu không nói \"làm tăng\" (hoặc có \"làm giảm\"): \"{short}…\"")
+        elif signs[0] < 0 and not (down and not up):
+            errs.append(f"SHAP âm nhưng câu không nói \"làm giảm\" (hoặc có \"làm tăng\"): \"{short}…\"")
+    return errs
+
+
 @dataclass
 class Result:
     ok: bool
@@ -167,7 +247,14 @@ def validate(text: str, f: Facts, max_words: int = 120) -> Result:
         bad = shap_with_unit(text, f)
         if bad:
             errors.append("đơn vị gắn vào SHAP: " + ", ".join(bad))
+        errors += feature_order_errors(text, f)
+        errors += direction_errors(text, f)
     md = markdown_hits(text)
     if md:
         errors.append("có markdown: " + ", ".join(md))
+    fields = field_name_hits(text)
+    if fields:
+        errors.append("có tên trường của FACTS: " + ", ".join(fields))
+    if NESTED in text:
+        errors.append("có ngoặc lồng \") (\"")
     return Result(ok=not errors, errors=errors, unknown_numbers=unknown)
