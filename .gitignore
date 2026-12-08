@@ -1,1 +1,47 @@
+# Repo mã nguồn mô hình: có remote riêng (cùng nmit1309/itech, nhánh stage4-dashboard / smartcoach-model).
+# Không bao giờ add vào đây (sẽ thành embedded repo); README dẫn link tới các nhánh.
 smartcoach-model/
+
+# Bí mật
+.env
+.env.*
+.streamlit/secrets.toml
+.sensitive_names
+.sensitive_allowlist
+
+# Nhãn người, khóa gói mù, khóa chấm (nhóm B; xem README "Dữ liệu không có trong repo")
+data/
+labels_*.csv
+train_labeled*.csv
+labeling_sheet*.csv
+blind_key*
+*key.csv
+rating_*.csv
+outputs/
+
+# Tracking / play-by-play gốc và dữ liệu sinh từ đó (điều khoản dữ liệu chưa rõ)
+NBA-Player-Movements-master/
+data_extracted/
+tracking_data_clean.csv
+tracking_data_clean.csv.gz
+sequences_raw.pkl
+possession_summary.csv
+tactic_suggestions.csv
+*.7z
+
+# Gói demo, bundle (chứa nhãn người)
+demo_pack_*.zip
+dashboard_bundle*/
+
+# Sinh lại được, chỉ local
+demo_test/
+_to_delete/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Báo cáo kiểm kê (local)
+KIEM_KE_GITHUB.md
