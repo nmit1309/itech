@@ -51,23 +51,25 @@ Next phases will implement synthetic data generation, model training, and evalua
    - **PowerShell**: `.venv\Scripts\Activate.ps1`
    - **Bash/Git Bash**: `source .venv/Scripts/activate`
 
-4. **Install PyTorch (CPU version)**
+4. **Install every dependency from the lock file** (`requirements-lock.txt`: exact versions, torch included; use
+   this file for the demo and for reproduction)
    ```bash
-   pip install torch --index-url https://download.pytorch.org/whl/cpu
+   python -m pip install -r requirements-lock.txt --extra-index-url https://download.pytorch.org/whl/cpu   # torch==2.14.1+cpu is only on the CPU index
    ```
-   *Note: For CUDA-capable systems with NVIDIA GPU, use:*
+   If pip ends with an error, the environment is incomplete: fix the error and rerun this command before going on.
+   *`requirements.txt` holds only lower bounds, for development on another Python/torch; with it, install torch
+   first (`pip install torch --index-url https://download.pytorch.org/whl/cpu`, or `.../whl/cu121` for CUDA), then
+   `python -m pip install -r requirements.txt`.*
+
+5. **Install package in editable mode**
    ```bash
-   pip install torch --index-url https://download.pytorch.org/whl/cu121  # or appropriate version
+   python -m pip install -e .
    ```
 
-5. **Install remaining dependencies**
+6. **Check the environment right after installing** (the printed path must be inside this repo's `.venv`; if not,
+   the venv is not activated)
    ```bash
-   pip install -r requirements.txt
-   ```
-
-6. **Install package in editable mode**
-   ```bash
-   pip install -e .
+   python -c "import sys, yaml, pandas, pyarrow, streamlit, plotly; print(sys.executable)"
    ```
 
 7. **Verify installation**
@@ -178,14 +180,18 @@ Trên máy khác, ba bước:
 git clone <url> smartcoach-model && cd smartcoach-model && git checkout <commit>
 # 2. tạo venv từ file khóa môi trường
 python -m venv .venv && source .venv/Scripts/activate      # PowerShell: .venv\Scripts\Activate.ps1
-pip install -r requirements-lock.txt --extra-index-url https://download.pytorch.org/whl/cpu   # torch==2.14.1+cpu chỉ có ở index CPU
-pip install -e .
+python -m pip install -r requirements-lock.txt --extra-index-url https://download.pytorch.org/whl/cpu   # torch==2.14.1+cpu chỉ có ở index CPU; pip báo lỗi thì sửa và chạy lại, không đi tiếp
+python -m pip install -e .
+python -c "import sys, yaml, pandas, pyarrow, streamlit, plotly; print(sys.executable)"   # đường dẫn in ra phải nằm trong .venv của bản clone
 # 3. giải nén gói vào outputs/dashboard_bundle/ và outputs/llm/cache/
 python scripts/unpack_demo.py <đường dẫn>/demo_pack_<commit>.zip
 ```
+`unpack_demo.py` và `check_demo.py` kiểm môi trường khi khởi động: ngoài venv thì in cảnh báo; thiếu gói thì in tên gói và lệnh cài (không in traceback).
 Bản clone phải checkout LF (`.gitattributes`: `* text=auto eol=lf`); bundle kiểm sha256 của file text như `configs/feature_dictionary_vi.yaml`. `unpack_demo.py` kiểm sha256 từng file, và kiểm `prompt_sha256`, model, digest của gói khớp `configs/llm.yaml` của bản clone; lệch thì dừng, không ghi gì. Sau đó `streamlit run app/Home.py`: không cần mạng, không cần Ollama (`cache_only: true`), thanh bên báo "AI trên máy: không chạy".
 
 Kiểm demo tự động (4 trang, 40 pha demo, Streamlit AppTest; Ollama tắt): `python scripts/check_demo.py [--json <file>]`. Kịch bản trình bày: `docs/demo_script.md`.
+
+**Bắt buộc trước khi chuyển gói demo (D50):** `python scripts/check_demo.py --fresh-clone` (sau `pack_demo.py`, cây đã commit). Script clone HEAD sang thư mục tạm, tạo venv MỚI, cài từ `requirements-lock.txt` (log pip ở `outputs/fresh_clone_check/<commit>/`; pip lỗi thì FAIL ngay), giải nén gói và chạy 4 trang + 40 pha trong bản clone. Cần mạng (hoặc cache pip) để cài; vài phút. Mọi file bundle khai báo sha256 đều được so: file app đọc khi chạy (`view.RUNTIME_INPUTS`, file trang Mô hình, kể cả `docs/limitations.md`) lệch thì trang hiện dải cảnh báo; input chỉ dùng khi dựng lệch thì `check_demo` báo "bundle cũ". Sửa một file input có hash (ví dụ `docs/limitations.md`) thì phải dựng lại bundle, chạy `--fresh-clone` và đóng gói lại.
 
 ### Gói chấm câu giải thích (người A, B)
 Theo `configs/llm_eval_prereg.yaml`: 30 pha, chỉ đọc cache demo, không gọi LLM.
