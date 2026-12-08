@@ -83,6 +83,8 @@ def llm_captions(out: dict) -> list:
     from smartcoach.llm import client as llm_client
 
     src = text.LLM_SOURCE.format(source=out["shown_source"])
+    if out.get("fixed_template"):                    # D48: context cells never use the AI
+        return [src, text.LLM_FIXED_TEMPLATE_NOTE]
     if out["source"] == llm_client.SOURCE_LLM and out.get("live"):
         return [text.LLM_AI_NOTE, text.LLM_SOURCE.format(source=text.SOURCE_LIVE), text.LLM_NOTE]
     if out["source"] == llm_client.SOURCE_LLM:
@@ -135,9 +137,9 @@ def llm_box(b: Bundle, kind: str, key: str) -> None:
     with st.container(border=True):
         st.markdown(f"**{text.LLM_TITLE}**")
         if cfg.provider == "ollama":
-            if not cfg.cache_only:
+            if not cfg.cache_only and not out.get("fixed_template"):
                 out = _live_box(cfg, f, out, f"llm_live_{kind}_{key}")
-        elif not cfg.cache_only and out["shown_source"] != llm_client.SOURCE_CACHE:
+        elif not cfg.cache_only and out["shown_source"] != llm_client.SOURCE_CACHE and not out.get("fixed_template"):
             if st.button(text.LLM_BUTTON, key=f"llm_{kind}_{key}"):
                 try:
                     out = llm_client.explain(
@@ -149,5 +151,6 @@ def llm_box(b: Bundle, kind: str, key: str) -> None:
             st.caption(c)
         if kind == "possession":                     # D46: (a) and (c) are written by code, not by the AI
             st.caption(text.LLM_COMPOSED_NOTE)
-    with st.expander(text.LLM_FACTS_EXPANDER):
-        st.code(payload_json(f), language="json")    # exactly what was sent to the LLM
+    if not out.get("fixed_template"):                # nothing is sent to the AI for a template-only box (D48)
+        with st.expander(text.LLM_FACTS_EXPANDER):
+            st.code(payload_json(f), language="json")    # exactly what was sent to the LLM

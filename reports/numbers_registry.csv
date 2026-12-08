@@ -1752,3 +1752,37 @@ dashboard_numbers-1730,configs/dashboard_numbers.yaml,"0,383",0.383,,1.0,3,repor
 4b_llm_auto_metrics-1758,reports/4b_llm_auto_metrics.md,6,6.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.nhắc quá 3 đặc trưng,9439ff1,scripts/llm_auto_metrics.py,manual
 4b_llm_auto_metrics-1759,reports/4b_llm_auto_metrics.md,2,2.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.nhắc hạng 4–5 mà bỏ hạng 3,9439ff1,scripts/llm_auto_metrics.py,manual
 4b_llm_auto_metrics-1760,reports/4b_llm_auto_metrics.md,1,1.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.thiếu đặc trưng có |SHAP| lớn nhất,9439ff1,scripts/llm_auto_metrics.py,manual
+demo_script-1761,docs/demo_script.md,"0,491",0.491,,1.0,3,reports/3.5b/metrics/summary.csv,row=21;col=macro_f1_mean,0386a20,scripts/evaluate_stage2_single.py score,auto_row
+demo_script-1762,docs/demo_script.md,"0,014",0.014,,1.0,3,reports/3.5b/metrics/summary.csv,row=21;col=macro_f1_sd,0386a20,scripts/evaluate_stage2_single.py score,auto_row
+demo_script-1763,docs/demo_script.md,"+0,159",0.159,,1.0,3,reports/3.5b/metrics/paired.csv,row=3;col=diff,0386a20,scripts/evaluate_stage2_single.py score,auto_row
+demo_script-1764,docs/demo_script.md,"0,070",0.07,,1.0,3,reports/3.5b/metrics/paired.csv,row=3;col=ci_lo,0386a20,scripts/evaluate_stage2_single.py score,auto_row
+demo_script-1765,docs/demo_script.md,"0,239",0.239,,1.0,3,reports/3.5b/metrics/paired.csv,row=3;col=ci_hi,0386a20,scripts/evaluate_stage2_single.py score,auto_row
+demo_script-1766,docs/demo_script.md,"0,383",0.383,,1.0,3,reports/derived_numbers.json,key=m4_emain_precision_pnr_mean.value,3857d38,scripts/derive_numbers.py,manual
+demo_script-1767,docs/demo_script.md,"+4,85",4.85,x100,100.0,2,reports/3d2/comparisons.csv,row=1;col=diff_a,53db412,scripts/context_usage_3d2.py,auto_row
+demo_script-1768,docs/demo_script.md,"2,30",2.3,x100,100.0,2,reports/3d2/comparisons.csv,row=1;col=holm_ci_lo,53db412,scripts/context_usage_3d2.py,manual
+demo_script-1769,docs/demo_script.md,"7,38",7.38,x100,100.0,2,reports/3d2/comparisons.csv,row=1;col=holm_ci_hi,53db412,scripts/context_usage_3d2.py,auto_row
+demo_script-1770,docs/demo_script.md,"−7,68",-7.68,x100,100.0,2,reports/3d2/comparisons.csv,row=2;col=diff_a,53db412,scripts/context_usage_3d2.py,auto_row
+demo_script-1771,docs/demo_script.md,"−11,26",-11.26,x100,100.0,2,reports/3d2/comparisons.csv,row=2;col=holm_ci_lo,53db412,scripts/context_usage_3d2.py,auto_row
+demo_script-1772,docs/demo_script.md,"−4,16",-4.16,x100,100.0,2,reports/3d2/comparisons.csv,row=2;col=holm_ci_hi,53db412,scripts/context_usage_3d2.py,auto_row
+demo_script-1773,docs/demo_script.md,"77,0%",77.0,%,100.0,1,reports/shap/3c_shares.csv,row=0;col=share_mean,8860bab,scripts/shap_m4.py analyze,auto_row
+demo_script-1774,docs/demo_script.md,"66,7%",66.7,%,100.0,1,reports/shap/3c_shares.csv,row=0;col=equal_split_share,8860bab,scripts/shap_m4.py analyze,auto_row
+demo_script-1775,docs/demo_script.md,"+0,028",0.028,,1.0,3,reports/3.5c/run1/1a_paired.csv,row=2;col=diff,0386a20,scripts/analysis_35c.py,auto_row
+demo_script-1776,docs/demo_script.md,"−0,042",-0.042,,1.0,3,reports/3.5c/run1/1a_paired.csv,row=2;col=ci_lo,0386a20,scripts/analysis_35c.py,auto_row
+demo_script-1777,docs/demo_script.md,"0,104",0.104,,1.0,3,reports/3.5c/run1/1a_paired.csv,row=2;col=ci_hi,0386a20,scripts/analysis_35c.py,auto_row
+demo_script-1778,docs/demo_script.md,"0,34",0.34,,1.0,2,reports/3.5c/run1/info.json,key=spearman_1c.without_M1.spearman,0386a20,scripts/analysis_35c.py,manual
+demo_script-1779,docs/demo_script.md,"−0,28",-0.28,,1.0,2,reports/3.5c/run1/info.json,key=spearman_1c.without_M1.ci_lo,0386a20,scripts/analysis_35c.py,auto_row
+demo_script-1780,docs/demo_script.md,"0,67",0.67,,1.0,2,reports/3.5c/run1/info.json,key=spearman_1c.without_M1.ci_hi,0386a20,scripts/analysis_35c.py,auto_row
+demo_script-1781,docs/demo_script.md,"+0,126",0.126,,1.0,3,reports/3.5b/metrics/paired.csv,row=15;col=diff,0386a20,scripts/evaluate_stage2_single.py score,auto_row
+demo_script-1782,docs/demo_script.md,"0,043",0.043,,1.0,3,reports/3.5b/metrics/paired.csv,row=15;col=ci_lo,0386a20,scripts/evaluate_stage2_single.py score,auto_row
+demo_script-1783,docs/demo_script.md,"0,212",0.212,,1.0,3,reports/3.5b/metrics/paired.csv,row=15;col=ci_hi,0386a20,scripts/evaluate_stage2_single.py score,manual
+demo_script-1784,docs/demo_script.md,217,217.0,,1.0,0,reports/3.5b/metrics/metrics.csv,row=129;col=n,0386a20,scripts/evaluate_stage2_single.py score,auto_row
+demo_script-1785,docs/demo_script.md,"83,72%",83.72,%,1.0,2,reports/llm/auto_metrics.json,key=all.first_call_pass_pct,9439ff1,scripts/llm_auto_metrics.py,auto_row
+demo_script-1786,docs/demo_script.md,"9,3%",9.3,%,1.0,1,reports/llm/auto_metrics.json,key=all.template_pct,9439ff1,scripts/llm_auto_metrics.py,auto_row
+demo_script-1787,docs/demo_script.md,11,11.0,,1.0,0,reports/llm/auto_metrics.json,key=failed_attempts,9439ff1,scripts/llm_auto_metrics.py,manual
+demo_script-1788,docs/demo_script.md,50,50.0,,1.0,0,reports/llm/auto_metrics.json,key=requests,9439ff1,scripts/llm_auto_metrics.py,manual
+demo_script-1789,docs/demo_script.md,9,9.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.phần đặc trưng quá dài,9439ff1,scripts/llm_auto_metrics.py,manual
+demo_script-1790,docs/demo_script.md,7,7.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.câu ghép quá dài,9439ff1,scripts/llm_auto_metrics.py,manual
+demo_script-1791,docs/demo_script.md,6,6.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.nhắc quá 3 đặc trưng,9439ff1,scripts/llm_auto_metrics.py,manual
+demo_script-1792,docs/demo_script.md,2,2.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.nhắc hạng 4–5 mà bỏ hạng 3,9439ff1,scripts/llm_auto_metrics.py,manual
+demo_script-1793,docs/demo_script.md,1,1.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.thiếu đặc trưng có |SHAP| lớn nhất,9439ff1,scripts/llm_auto_metrics.py,manual
+demo_script-1794,docs/demo_script.md,"28,0",28.0,,1.0,1,reports/llm/auto_metrics.json,key=median_request_duration_s,9439ff1,scripts/llm_auto_metrics.py,manual

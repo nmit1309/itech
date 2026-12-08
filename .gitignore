@@ -75,4 +75,5 @@ outputs/llm
 outputs/demo_pack_*.zip
 outputs/.demo_unpack_tmp/
 # 4B-6 rating packs: the key (item_id -> possession, source) and filled sheets stay local
-outputs/llm_eval/private/
+# gói chấm sinh lại từ cache demo; private/key.csv là khóa, không phát cho người chấm
+outputs/llm_eval/

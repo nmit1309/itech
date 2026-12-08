@@ -97,6 +97,13 @@ docs:
   reports/4b_llm_auto_metrics.md:
     scope: strict
     sources: [reports/llm/auto_metrics.json]
+  # Giai đoạn 4B: kịch bản demo; số của mô hình lấy đúng nguồn của configs/dashboard_numbers.yaml, số LLM từ auto_metrics
+  docs/demo_script.md:
+    scope: strict
+    sources: [reports/3.5b/metrics/summary.csv, reports/3.5b/metrics/paired.csv, reports/3.5b/metrics/metrics.csv,
+              reports/3.5c/run1/1a_summary.csv, reports/3.5c/run1/1a_paired.csv, reports/3.5c/run1/info.json,
+              reports/shap/3c_shares.csv, reports/3d2/comparisons.csv, reports/derived_numbers.json,
+              reports/llm/auto_metrics.json]
   reports/3.5b-0_report.md: {scope: inventory}
   reports/3.5b-B0_report.md: {scope: inventory}
   reports/3.5b_report.md: {scope: inventory}

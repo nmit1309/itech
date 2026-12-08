@@ -1406,3 +1406,21 @@ def test_cache_entry_of_another_prompt_or_digest_is_ignored_and_listed(tmp_path)
         assert again["shown_source"] == "mẫu"                    # treated as not cached
     p.write_text(json.dumps(e), encoding="utf-8")
     assert client.explain(poss(), ocfg(tmp_path, cache_only=True))["shown_source"] == "cache"
+
+
+def test_d48_context_cells_always_show_the_template_never_the_ai(tmp_path):
+    """D48: the cached AI text of C1/C2 contradicted the facts; context cells never call the LLM or read the cache."""
+    from smartcoach.dashboard import text as t
+    from smartcoach.dashboard import ui
+    c = ocfg(tmp_path)
+    f = ctxf()
+    cache.write(c.cache_dir, client.key_for(f, c), {"text": "AI: motion offense +7,68", "source": "LLM", "attempts": [{}],
+                                                    "refused": False, "validator": {"ok": True, "errors": []},
+                                                    "prompt_sha256": PROMPT_SHA256, "provider": c.provider,
+                                                    "model": c.model, "model_digest": c.model_digest})
+    out = client.explain(f, c, make_llm=lambda: pytest.fail("LLM called for a context cell"))
+    assert out["source"] == "mẫu" and out["fixed_template"] and out["text"] == template(f)
+    assert "−7,68" in out["text"] and "+7,68" not in out["text"] and out["validator"]["ok"]
+    assert ui.llm_captions(out) == [t.LLM_SOURCE.format(source="mẫu"), t.LLM_FIXED_TEMPLATE_NOTE]
+    # possession and overview still use the AI / cache
+    assert client.explain(poss(), c, make_llm=lambda: FakeLLM([GOOD]))["source"] == "LLM"

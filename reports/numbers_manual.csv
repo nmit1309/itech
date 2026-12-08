@@ -226,3 +226,15 @@ reports/4b_llm_auto_metrics.md,9,reports/llm/auto_metrics.json,key=failure_reaso
 reports/4b_llm_auto_metrics.md,6,reports/llm/auto_metrics.json,key=failure_reasons.nhắc quá 3 đặc trưng,1
 reports/4b_llm_auto_metrics.md,2,reports/llm/auto_metrics.json,key=failure_reasons.nhắc hạng 4–5 mà bỏ hạng 3,1
 reports/4b_llm_auto_metrics.md,1,reports/llm/auto_metrics.json,key=failure_reasons.thiếu đặc trưng có |SHAP| lớn nhất,1
+docs/demo_script.md,"0,383",reports/derived_numbers.json,key=m4_emain_precision_pnr_mean.value,1
+docs/demo_script.md,"2,30",reports/3d2/comparisons.csv,row=1;col=holm_ci_lo,100
+docs/demo_script.md,"0,34",reports/3.5c/run1/info.json,key=spearman_1c.without_M1.spearman,1
+docs/demo_script.md,"0,212",reports/3.5b/metrics/paired.csv,row=15;col=ci_hi,1
+docs/demo_script.md,11,reports/llm/auto_metrics.json,key=failed_attempts,1
+docs/demo_script.md,50,reports/llm/auto_metrics.json,key=requests,1
+docs/demo_script.md,9,reports/llm/auto_metrics.json,key=failure_reasons.phần đặc trưng quá dài,1
+docs/demo_script.md,7,reports/llm/auto_metrics.json,key=failure_reasons.câu ghép quá dài,1
+docs/demo_script.md,6,reports/llm/auto_metrics.json,key=failure_reasons.nhắc quá 3 đặc trưng,1
+docs/demo_script.md,2,reports/llm/auto_metrics.json,key=failure_reasons.nhắc hạng 4–5 mà bỏ hạng 3,1
+docs/demo_script.md,1,reports/llm/auto_metrics.json,key=failure_reasons.thiếu đặc trưng có |SHAP| lớn nhất,1
+docs/demo_script.md,"28,0",reports/llm/auto_metrics.json,key=median_request_duration_s,1

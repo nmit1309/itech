@@ -45,6 +45,9 @@ Có 11 lần gọi trượt.
 
 Mọi lần gọi trượt (11/50) đều do độ dài hoặc cách chọn đặc trưng (số lượng, thứ tự); không lần nào trượt vì số lạ, sai chiều, từ cấm hay tên trường. Lỗi chủ yếu là model viết quá dài và kể quá nhiều đặc trưng; hai lần gọi chỉ trượt vì bỏ đặc trưng hạng ba hoặc thiếu đặc trưng có |SHAP| lớn nhất.
 
+## Câu qua validator nhưng sai nghĩa (D48)
+Hai ô bối cảnh qua validator ở lần gọi đầu nhưng câu AI sai so với facts: C1 viết hiệu của motion offense với dấu dương (facts: âm) và đảo thứ tự hai nhóm; C2 nói fast break đạt quy tắc kết luận trong khi không lớp nào đạt. Validator của loại (ii) chỉ so trị tuyệt đối của số, không kiểm dấu hay trạng thái đạt. Vì vậy ô bối cảnh trên dashboard luôn hiện câu mẫu tất định, không dùng AI (D48). Các chỉ số ở trên vẫn tính theo lần sinh cache, như prereg.
+
 ## Hạn chế
 - Model mở cỡ nhỏ, chỉ chạy CPU; kết quả gắn với digest model và `prompt_sha256` trong prereg.
 - Năm pha dùng để chỉnh prompt nằm trong tập mục; vì vậy báo thêm phần không gồm chúng.

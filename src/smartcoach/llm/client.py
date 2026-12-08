@@ -329,6 +329,12 @@ def shown(f: Facts, part: str) -> str:
     return compose(f, part) if isinstance(f, PossessionFacts) else part
 
 
+# D48 (08/12/2026): the cached AI text of both context cells contradicted the facts (C1: sign of a difference;
+# C2: a class said to pass the conclusion rule while none passed); the frozen validator does not check signs or
+# pass status for kind (ii). Context cells therefore always show the deterministic template; no LLM call.
+TEMPLATE_ONLY_KINDS = ("context_cell",)
+
+
 def entry_matches(entry: Dict, cfg: LLMConfig) -> bool:
     """A cache entry is usable only if it was written under this prompt text and this model (name and digest);
     otherwise the item is treated as not cached (4B, mục 4)."""
@@ -361,6 +367,11 @@ def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = No
     read_cache=False: luôn gọi LLM, kể cả khi cache_dir đã có mục này (sinh lại trực tiếp; cache_dir lúc đó là thư mục
     live, không phải cache đã chốt). Sổ gọi ghi thời gian chạy (giây) của mỗi request."""
     key = key_for(f, cfg)
+    if f.kind in TEMPLATE_ONLY_KINDS:                # D48: never the LLM, never the cache
+        part = template_part(f)
+        return {"text": shown(f, part), "part": part, "source": SOURCE_TEMPLATE, "shown_source": SOURCE_TEMPLATE,
+                "key": key, "validator": validate(part, f, cfg.max_words).to_dict(), "attempts": [],
+                "cached": False, "refused": False, "fixed_template": True}
     hit = cache.read(cfg.cache_dir, key) if read_cache else None
     if hit is not None and not entry_matches(hit, cfg):
         hit = None                                   # written under another prompt or model: not cached

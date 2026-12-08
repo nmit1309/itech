@@ -183,6 +183,15 @@ python scripts/unpack_demo.py <đường dẫn>/demo_pack_<commit>.zip
 ```
 Bản clone phải checkout LF (`.gitattributes`: `* text=auto eol=lf`); bundle kiểm sha256 của file text như `configs/feature_dictionary_vi.yaml`. `unpack_demo.py` kiểm sha256 từng file, và kiểm `prompt_sha256`, model, digest của gói khớp `configs/llm.yaml` của bản clone; lệch thì dừng, không ghi gì. Sau đó `streamlit run app/Home.py`: không cần mạng, không cần Ollama (`cache_only: true`), thanh bên báo "AI trên máy: không chạy".
 
+Kiểm demo tự động (4 trang, 40 pha demo, Streamlit AppTest; Ollama tắt): `python scripts/check_demo.py [--json <file>]`. Kịch bản trình bày: `docs/demo_script.md`.
+
+### Gói chấm câu giải thích (người A, B)
+Theo `configs/llm_eval_prereg.yaml`: 30 pha, chỉ đọc cache demo, không gọi LLM.
+```bash
+python scripts/export_llm_eval_pack.py   # ghi outputs/llm_eval/rating_A.csv, rating_B.csv và khóa outputs/llm_eval/private/key.csv (gitignore)
+```
+Phát `rating_A.csv` cho A, `rating_B.csv` cho B, kèm `docs/llm_eval_rubric.md`. **Không phát `key.csv`.** Gói đã có thì script từ chối ghi đè (`--overwrite` chỉ dùng khi chưa phát).
+
 ## Huấn luyện (Phase 3.2)
 Chạy trong thư mục `smartcoach-model`, đã activate venv. Hiện chỉ có model `dummy` để kiểm thử framework; mọi kết quả trên synthetic đều là "SYNTHETIC - không dùng cho báo cáo".
 

@@ -6,7 +6,7 @@ Kiểm:
 - thanh bên: "AI trên máy: không chạy" (hoặc "sẵn sàng" nếu Ollama đang chạy: báo ra), không có cảnh báo cache lệch;
 - mỗi pha demo: ô LLM hiện đúng câu của cache; nguồn đúng (AI: ghi chú AI; câu mẫu sau khi AI trượt: "Câu mẫu tự
   động"); có ghi chú câu đầu/câu cuối do hệ thống tạo; ô "Xem dữ liệu đưa cho AI" đúng payload;
-- Home: ô tổng quan; Bối cảnh: ô C1/C2 có trên trang; Mô hình: không có ô LLM.
+- Home: ô tổng quan; Bối cảnh: ô C1/C2 là câu mẫu tất định có ghi chú (D48); Mô hình: không có ô LLM.
 Ghi kết quả ra stdout (và --json <file> nếu cần). Mã thoát: 0 không lỗi, 1 có lỗi.
 
 Chạy: python scripts/check_demo.py [--json outputs/demo_check.json]
@@ -69,7 +69,7 @@ def check(app_root: Path = ROOT) -> dict:
     at = AppTest.from_file(str(app_root / "app/pages/2_Boi_canh.py"), default_timeout=TIMEOUT).run()
     _common(at, "Bối cảnh", errs, notes)
     from smartcoach.dashboard import context as ctx
-    want = {k: _expected(b, cfg, "context_cell", k)[1]["text"] for k in ("C1", "C2")}
+    want = {k: _expected(b, cfg, "context_cell", k)[1]["text"] for k in ("C1", "C2")}   # D48: the template
     shown_ctx = set()
     for dim, cells in ctx.DIMENSIONS.items():          # every cell of every dimension: both comparisons appear
         for cell in cells:
@@ -79,7 +79,12 @@ def check(app_root: Path = ROOT) -> dict:
             at.run()
             _common(at, f"Bối cảnh {dim}/{cell}", errs, notes)
             md = [str(m.value) for m in at.markdown]
-            shown_ctx |= {k for k, v in want.items() if v in md}
+            hit = {k for k, v in want.items() if v in md}
+            caps = [str(c.value) for c in at.caption]
+            if hit and (t.LLM_FIXED_TEMPLATE_NOTE not in caps or t.LLM_AI_NOTE in caps
+                        or any(e.label == t.LLM_FACTS_EXPANDER for e in at.expander)):
+                errs.append(f"Bối cảnh {dim}/{cell}: ô bối cảnh phải là câu mẫu tất định có ghi chú, không ô dữ liệu AI")
+            shown_ctx |= hit
     shown_ctx = sorted(shown_ctx)
     if shown_ctx != ["C1", "C2"]:
         errs.append(f"Bối cảnh: ô C1/C2 hiện câu của cache: {shown_ctx}")
