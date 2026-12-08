@@ -1,0 +1,186 @@
+{
+ "generated_by": "scripts/d48_semantic_errors.py",
+ "about": "Câu AI loại (ii) qua validator nhưng sai nghĩa so với facts (D48); chỉ các kiểm tra trong 'checks'. Loại (i) do A, B chấm; loại (iii) không kiểm bằng máy ở đây.",
+ "cache_identity": {
+  "prompt_sha256": "eb126907d0668e976173c75cc4ec5c800cfa486579a97a08666623dc869c3e65",
+  "provider": "ollama",
+  "model": "qwen3:8b",
+  "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+ },
+ "items_total": 43,
+ "items_by_kind": {
+  "possession": 40,
+  "context_cell": 2,
+  "overview": 1
+ },
+ "checked_kind": "context_cell",
+ "checks": [
+  "dấu của hiệu (diff_pp) so với facts, khi câu viết đúng trị tuyệt đối",
+  "trạng thái đạt quy tắc kết luận (passed) so với facts"
+ ],
+ "items_checked": 2,
+ "semantic_errors": 2,
+ "items_with_errors": [
+  "C1",
+  "C2"
+ ],
+ "cells": {
+  "C1": {
+   "comparison": "C1",
+   "dimension": "Thời gian còn lại của hiệp",
+   "cell_x": "còn dưới 2 phút",
+   "cell_ref": "còn trên 6 phút",
+   "ai_text": "Trong bối cảnh này, hai nhóm được so sánh là \"còn trên 6 phút\" và \"còn dưới 2 phút\". Lớp \"motion offense\" đạt quy tắc kết luận với hiệu +7,68 (CI Holm: −11,26 đến −4,16). Lớp \"isolation\" cũng đạt với hiệu +4,85 (CI Holm: 2,30 đến 7,38). Hai lớp còn lại không đủ bằng chứng.",
+   "rows": [
+    {
+     "tactic": "fast break",
+     "facts_diff_pp": 1.8,
+     "facts_ci": [
+      -0.06,
+      3.73
+     ],
+     "facts_passed": false,
+     "mentioned": false,
+     "ai_diff_pp": null,
+     "ai_ci": null,
+     "ai_says_passed": false,
+     "errors": []
+    },
+    {
+     "tactic": "isolation",
+     "facts_diff_pp": 4.85,
+     "facts_ci": [
+      2.3,
+      7.38
+     ],
+     "facts_passed": true,
+     "mentioned": true,
+     "ai_diff_pp": 4.85,
+     "ai_ci": [
+      2.3,
+      7.38
+     ],
+     "ai_says_passed": true,
+     "errors": []
+    },
+    {
+     "tactic": "motion offense",
+     "facts_diff_pp": -7.68,
+     "facts_ci": [
+      -11.26,
+      -4.16
+     ],
+     "facts_passed": true,
+     "mentioned": true,
+     "ai_diff_pp": 7.68,
+     "ai_ci": [
+      -11.26,
+      -4.16
+     ],
+     "ai_says_passed": true,
+     "errors": [
+      "dấu"
+     ]
+    },
+    {
+     "tactic": "pick-and-roll",
+     "facts_diff_pp": 1.04,
+     "facts_ci": [
+      -1.37,
+      3.59
+     ],
+     "facts_passed": false,
+     "mentioned": false,
+     "ai_diff_pp": null,
+     "ai_ci": null,
+     "ai_says_passed": false,
+     "errors": []
+    }
+   ],
+   "errors": [
+    {
+     "tactic": "motion offense",
+     "check": "dấu"
+    }
+   ],
+   "validator_ok": true
+  },
+  "C2": {
+   "comparison": "C2",
+   "dimension": "Hiệp",
+   "cell_x": "hiệp 4 hoặc hiệp phụ",
+   "cell_ref": "hiệp 1",
+   "ai_text": "Trong hiệp 1, model phân loại là fast break ở mức thấp (-2,69 %) với CI Holm (-4,83 đến -0,64), đạt quy tắc kết luận. Các lớp còn lại không đủ bằng chứng.",
+   "rows": [
+    {
+     "tactic": "fast break",
+     "facts_diff_pp": -2.69,
+     "facts_ci": [
+      -4.83,
+      -0.64
+     ],
+     "facts_passed": false,
+     "mentioned": true,
+     "ai_diff_pp": -2.69,
+     "ai_ci": [
+      -4.83,
+      -0.64
+     ],
+     "ai_says_passed": true,
+     "errors": [
+      "đạt"
+     ]
+    },
+    {
+     "tactic": "isolation",
+     "facts_diff_pp": 2.38,
+     "facts_ci": [
+      -0.07,
+      5.21
+     ],
+     "facts_passed": false,
+     "mentioned": false,
+     "ai_diff_pp": null,
+     "ai_ci": null,
+     "ai_says_passed": false,
+     "errors": []
+    },
+    {
+     "tactic": "motion offense",
+     "facts_diff_pp": -3.14,
+     "facts_ci": [
+      -6.1,
+      0.04
+     ],
+     "facts_passed": false,
+     "mentioned": false,
+     "ai_diff_pp": null,
+     "ai_ci": null,
+     "ai_says_passed": false,
+     "errors": []
+    },
+    {
+     "tactic": "pick-and-roll",
+     "facts_diff_pp": 3.45,
+     "facts_ci": [
+      -0.2,
+      6.7
+     ],
+     "facts_passed": false,
+     "mentioned": false,
+     "ai_diff_pp": null,
+     "ai_ci": null,
+     "ai_says_passed": false,
+     "errors": []
+    }
+   ],
+   "errors": [
+    {
+     "tactic": "fast break",
+     "check": "đạt"
+    }
+   ],
+   "validator_ok": true
+  }
+ }
+}
