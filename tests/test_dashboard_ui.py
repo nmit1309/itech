@@ -70,3 +70,32 @@ def test_plotly_template_registered():
     from smartcoach.dashboard import plots
     assert plots.TEMPLATE == theme.TEMPLATE_NAME in pio.templates
     assert pio.templates[theme.TEMPLATE_NAME].layout.paper_bgcolor.upper() == theme.TOKENS["panel"].upper()
+
+
+def test_llm_cache_still_matches_after_the_new_look():
+    """4B-UI changes form only: the 43 demo items (40 possessions, C1, C2, overview) still have their cache entry
+    under the same key, written with the frozen prompt (sha256 eb126907...) and the configured model."""
+    import pytest
+    from smartcoach.dashboard.view import load_bundle
+    from smartcoach.llm import cache, client
+    from smartcoach.llm.config import load_config
+    from smartcoach.llm.facts import build_facts
+    from smartcoach.llm.prompt import PROMPT_SHA256
+
+    cfg = load_config()
+    if not (ROOT / "outputs/dashboard_bundle/manifest.json").exists() or not Path(cfg.cache_dir).is_dir():
+        pytest.skip("bundle or LLM cache not on this machine (gitignored)")
+    assert PROMPT_SHA256.startswith("eb126907") and cfg.prompt_sha256 == PROMPT_SHA256
+    b = load_bundle()
+    items = [("possession", p) for p in b.possessions.loc[b.possessions["in_demo"], "possession_id"]]
+    items += [("context_cell", "C1"), ("context_cell", "C2"), ("overview", "overview")]
+    assert len(items) == 43
+    keys = set()
+    for kind, key in items:
+        k = client.key_for(build_facts(b, kind, key), cfg)
+        e = cache.read(cfg.cache_dir, k)
+        assert e is not None and client.entry_matches(e, cfg), (kind, key)
+        assert e["prompt_sha256"] == PROMPT_SHA256
+        keys.add(k)
+    assert keys == {p.stem for p in Path(cfg.cache_dir).glob("*.json")}
+    assert client.stale_entries(cfg) == []
