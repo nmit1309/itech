@@ -1360,3 +1360,33 @@ def test_client_refuses_to_call_with_a_prompt_that_differs_from_the_frozen_hash(
     c = ocfg(tmp_path, prompt_sha256="0" * 64)
     with pytest.raises(AssertionError, match="prompt_sha256"):
         client.explain(poss(), c, make_llm=lambda: FakeLLM([GOOD]))
+
+
+def test_prereg_matches_the_frozen_config():
+    import yaml
+    from smartcoach.llm import prompt as pr
+    p = yaml.safe_load((ROOT / "configs/llm_eval_prereg.yaml").read_text(encoding="utf-8"))
+    c = load_config()
+    fz = p["frozen"]
+    assert fz["prompt_sha256"] == c.prompt_sha256 == pr.PROMPT_SHA256 and fz["prompt_version"] == c.prompt_version
+    assert (fz["provider"], fz["model"], fz["model_digest"]) == (c.provider, c.model, c.model_digest)
+    h = p["human_rating"]
+    assert h["n"] == len(h["sample"]) == len(set(h["sample"])) == 30
+    assert not set(h["sample"]) & set(p["items"]["tuning_items"]) and len(p["items"]["tuning_items"]) == 5
+
+
+@pytest.mark.skipif(not REAL, reason="locked inputs not on this machine")
+def test_prereg_sample_follows_the_rule():
+    import hashlib
+
+    import yaml
+
+    from smartcoach.dashboard.view import load_bundle
+    p = yaml.safe_load((ROOT / "configs/llm_eval_prereg.yaml").read_text(encoding="utf-8"))
+    b = load_bundle()
+    demo = list(b.possessions.loc[b.possessions["in_demo"], "possession_id"])
+    tuned = p["items"]["tuning_items"]
+    assert len(demo) == 40 and set(tuned) <= set(demo)
+    pool = sorted((x for x in demo if x not in tuned),
+                  key=lambda x: hashlib.sha256((x + "llm-eval-v1").encode()).hexdigest())
+    assert p["human_rating"]["sample"] == pool[:30]

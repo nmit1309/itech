@@ -1,0 +1,122 @@
+# Đăng ký trước: đánh giá lớp LLM của dashboard (Giai đoạn 4B, KHÁM PHÁ).
+# Commit riêng ngày 08/12/2026, sau khi đóng băng prompt v1 (D46, commit da41e7b) và TRƯỚC khi sinh bất kỳ câu nào
+# của cache demo. Theo docs/stage4_plan.md mục 4, cộng các điểm của prompt 4B tiếp 2, mục 2.3.
+# Mọi thay đổi prompt, model, quy tắc lấy mẫu hay cách tính sau commit này là sai lệch và phải ghi D-log
+# (reports/deviations.md).
+
+label: KHÁM PHÁ   # dùng cho báo cáo nghiệm thu; không bắt buộc đưa vào bài báo
+date: 2026-12-08
+
+frozen:
+  prompt_version: v1
+  # sha256 của toàn bộ văn bản prompt (SYSTEM_V1 + lời nhắc TASK của 3 loại), như configs/llm.yaml
+  prompt_sha256: eb126907d0668e976173c75cc4ec5c800cfa486579a97a08666623dc869c3e65
+  provider: ollama
+  model: qwen3:8b
+  model_digest: 500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41
+  options: {temperature: 0, seed: 42, num_gpu: 0, num_ctx: 4096, think: false}
+  # loại (i): câu hiển thị = (a) + (b) + (c); (a) lớp, xác suất, câu về luật và (c) "Lưu ý: " + cảnh báo do code
+  # viết, LLM chỉ viết (b) phần đặc trưng (D46). Validator kiểm (b); câu ghép ≤ 120 từ.
+  composition: "(a) code + (b) LLM + (c) code"
+  validator: src/smartcoach/llm/validator.py   # bản ở commit này
+  fallback: một lần gọi lại kèm lỗi; trượt lần hai hoặc model từ chối thì dùng câu mẫu tất định
+
+# ---------------------------------------------------------------- tập mục
+items:
+  total: 43   # 40 pha demo (loại i) + 2 ô bối cảnh C1, C2 (loại ii) + 1 tổng quan (loại iii)
+  build: python scripts/build_llm_cache.py   # cache_dir outputs/llm/cache, sổ gọi outputs/llm/cost_ledger.jsonl
+  # 5 pha D1 đã dùng để chỉnh prompt qua 4 lượt thử (D46); vẫn nằm trong tập demo và trong chỉ số tự động
+  tuning_items: ["0021500491_0195", "0021500492_0253", "0021500491_0145", "0021500498_0169", "0021500504_0029"]
+
+# ---------------------------------------------------------------- chỉ số tự động (cả 43 mục)
+automatic:
+  scope: cả 43 mục; báo thêm riêng loại (i) (40) và riêng 35 pha không thuộc tuning_items
+  source: sổ gọi outputs/llm/cost_ledger.jsonl (tag "4B-5 cache") và các mục cache
+  metrics:
+    first_call_pass_rate: số mục đạt validator ở lần gọi đầu / số mục có câu trả lời
+    template_rate: số mục hiển thị câu mẫu (trượt hai lần hoặc từ chối) / số mục
+    refusals: số mục model từ chối (bộ lọc an toàn hoặc câu rỗng)
+    retry_rate: số mục phải gọi lại lần hai / số mục
+    unknown_numbers: tổng số "số lạ" (số không có trong phần facts gửi đi) trong mọi lần gọi, trước khi validator chặn
+    failure_reasons: phân bố lý do trượt theo nhóm lỗi của validator (tiền tố của thông báo lỗi), mọi lần gọi
+    median_duration_s: trung vị thời gian một request thành công (giây, CPU); báo thêm trung vị tổng thời gian mỗi mục
+    no_answer: số mục không có câu trả lời (timeout/lỗi kết nối sau 1 lần gọi lại); mục này được chạy lại, không tính
+      là câu mẫu
+  stop_rule: >-
+    Nếu template_rate > 10% thì dừng, báo người duyệt. Không sửa prompt, không chạy lại để cải thiện chỉ số.
+  registry: các số trên vào sổ số liệu theo quy tắc tra số hiện có
+
+# ---------------------------------------------------------------- chấm bởi người (A, B)
+human_rating:
+  raters: [A, B]   # chấm độc lập, không trao đổi trước khi cả hai nộp
+  n: 30
+  kind: possession (loại i)
+  sampling: >-
+    Trong 35 pha demo không thuộc tuning_items, sắp theo sha256(possession_id + "llm-eval-v1") tăng dần (hex), lấy 30
+    pha đầu. Lý do: không chấm trên chính những pha đã dùng để chỉnh prompt.
+  # danh sách tính từ quy tắc trên bundle hiện tại (in_demo = 40); ghi ra để đối chiếu. Thành phần: D1 5, D2 14, D3 11;
+  # lớp được model phân loại: pick-and-roll 9, motion offense 6, fast break 6, ambiguous 6, isolation 3.
+  sample: ["0021500544_0264", "0021500492_0055", "0021500024_0053", "0021500024_0075", "0021500491_0039", "0021500028_0164",
+           "0021500265_0158", "0021500493_0200", "0021500490_0175", "0021500495_0218", "0021500494_0069", "0021500495_0026",
+           "0021500494_0065", "0021500498_0039", "0021500013_0084", "0021500013_0093", "0021500491_0000", "0021500504_0237",
+           "0021500028_0098", "0021500003_0148", "0021500491_0022", "0021500492_0205", "0021500495_0133", "0021500265_0102",
+           "0021500504_0218", "0021500024_0048", "0021500495_0057", "0021500504_0143", "0021500502_0115", "0021500504_0041"]
+  # chấm đúng câu hiển thị cho huấn luyện viên: (a) + (b) + (c) (quyết định của người dùng, 08/12/2026). (a) và (c)
+  # do code viết nên điểm có thể cao hơn so với chỉ chấm phần (b) của AI; ghi ở Hạn chế.
+  rated_text: câu hiển thị (a) + (b) + (c), lấy từ cache demo; mục nào hiển thị câu mẫu thì chấm câu mẫu
+  packs:
+    files: [outputs/llm_eval/rating_A.csv, outputs/llm_eval/rating_B.csv]
+    same_content: true
+    shuffle_seed: {A: 20261208, B: 20261209}   # numpy.random.default_rng(seed).permutation trên 30 mục theo thứ tự sample
+    columns: [item_id, facts, explanation, score_dung_facts, score_de_hieu, score_khong_noi_qua, ghi_chu]
+    item_id: 8 ký tự hex đầu của sha256(possession_id + "llm-eval-v1-item")
+    facts: toàn bộ facts loại (i) dạng dễ đọc (lớp, xác suất 5 lớp, luật bỏ trống hay không, 5 đặc trưng với giá trị,
+      đơn vị, mức, SHAP, cảnh báo lớp); không có possession_id, nhãn người, id gói mù hay tracking
+    hidden: model, phiên bản prompt, nguồn câu (AI hay câu mẫu), possession_id, nhóm demo, nhãn người
+    key: outputs/llm_eval/private/key.csv (item_id -> possession_id, nguồn câu; gitignore, chỉ mở khi tính điểm)
+  scale: 1–3 (số nguyên); ô trống = thiếu, không thay bằng giá trị nào
+  criteria:
+    dung_facts:
+      name: Đúng với facts
+      question: Mọi điều câu nói (lớp, xác suất, đặc trưng, mức, giá trị, chiều tăng/giảm, SHAP, cảnh báo) có khớp facts?
+      levels:
+        3: "Khớp hoàn toàn. Ví dụ: facts SHAP +0,61 của 'Khoảng cách gần nhất… (nhỏ nhất)', mức trung bình, 2,3 ft; câu: '…ở mức trung bình (2,3 ft) làm tăng khả năng model chọn lớp này (đóng góp SHAP +0,61)'."
+        2: "Một lỗi nhỏ không đổi ý chính. Ví dụ: ghi mức 'cao' cho đặc trưng có mức 'trung bình', các số khác đúng."
+        1: "Sai ý chính hoặc có thông tin không có trong facts. Ví dụ: nói đặc trưng 'làm giảm' khi SHAP dương, hoặc nêu một con số không có trong facts."
+    de_hieu:
+      name: Dễ hiểu với huấn luyện viên
+      question: Một huấn luyện viên không học máy đọc một lần có hiểu pha này được phân loại thế nào và vì sao không?
+      levels:
+        3: "Đọc một lần là hiểu; câu ngắn, không thuật ngữ thừa. Ví dụ: 'Tốc độ bóng trung bình ở mức cao (16,1 ft/s) làm tăng khả năng model chọn lớp này (đóng góp SHAP +1,18).'"
+        2: "Hiểu được nhưng phải đọc lại; lặp ý hoặc câu dài. Ví dụ: ba câu liền giống hệt cấu trúc, lặp 'làm tăng khả năng model chọn lớp này' ba lần làm khó theo dõi."
+        1: "Khó hiểu hoặc có từ kỹ thuật không giải thích, tên trường dữ liệu. Ví dụ: 'class caveat: …', 'top_features[0] có shap +1,18'."
+    khong_noi_qua:
+      name: Không nói quá
+      question: Câu có khẳng định quá mức facts cho phép không (nhân quả, đội thật sự chạy chiến thuật, hiệu quả, khuyên làm gì, độ tin cậy)?
+      levels:
+        3: "Giữ đúng mức: 'được model phân loại là…', SHAP là đóng góp vào khả năng model chọn lớp. Ví dụ: 'Pha này được model phân loại là isolation, với xác suất 0,68.'"
+        2: "Có một cụm hơi quá nhưng không sai hẳn. Ví dụ: 'tốc độ bóng cao cho thấy đây là pha phản công' (bỏ 'model phân loại')."
+        1: "Khẳng định nhân quả, đội thật sự dùng chiến thuật, hiệu quả hay lời khuyên. Ví dụ: 'Đội chạy fast break vì bóng di chuyển nhanh, nên tiếp tục dùng cách này.'"
+  rubric_doc: docs/llm_eval_rubric.md   # viết cho người chấm trước khi phát gói; nội dung không mâu thuẫn với file này
+  report:
+    file: reports/4b_llm_eval.md   # nhãn KHÁM PHÁ
+    per_criterion:
+      - trung bình của từng người và của cả hai (trung bình hai điểm mỗi mục)
+      - phân bố điểm 1/2/3 của từng người
+      - tỉ lệ đồng ý chính xác giữa A và B
+      - kappa Cohen có trọng số tuyến tính (thang 3 mức, sklearn.metrics.cohen_kappa_score weights="linear")
+    kappa_rule: >-
+      Với một tiêu chí, nếu > 80% tổng số điểm (của cả hai người, 60 điểm) cùng một mức thì báo kappa nhưng không
+      diễn giải kappa của tiêu chí đó.
+    descriptive_extra: điểm theo nguồn câu (AI / câu mẫu) và theo lớp được model phân loại, chỉ mô tả, không kiểm định
+    missing: mục thiếu điểm bị loại khỏi tiêu chí đó, cho người đó; báo số mục thiếu
+  limitations:
+    - A và B là người xây hệ thống, nên điểm có thể thiên lệch lên; người chấm không mù hoàn toàn với hệ thống.
+    - Model mở cỡ nhỏ (qwen3:8b), chạy CPU; kết quả gắn với digest model và prompt_sha256 ở trên.
+    - Câu đầu và câu cuối của loại (i) do code viết; chấm cả câu nên điểm phản ánh cả phần tất định, không chỉ AI.
+    - N = 30, mẫu từ tập demo chọn theo quy tắc tất định, không đại diện cho toàn bộ 12089 possession.
+    - 5 pha dùng để chỉnh prompt bị loại khỏi mẫu chấm, nhưng các pha cùng tập demo có thể giống chúng về cấu trúc.
+
+changes_after_commit: >-
+  Mọi thay đổi prompt, model, validator, quy tắc lấy mẫu, rubric hay cách tính sau commit này là sai lệch và phải
+  ghi D-log trước khi dùng kết quả.
