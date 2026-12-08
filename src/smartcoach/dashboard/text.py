@@ -71,6 +71,13 @@ LIMITATIONS = [
     "SHAP chỉ có cho các pha của test weak và E-main; có hai nguồn dự đoán (M4 B0 và OOF), nguồn luôn ghi cạnh nhãn.",
     "Shot clock của dữ liệu không đáng tin; ranh giới possession phụ thuộc gián tiếp vào shot clock.",
 ]
+# D51 (lý do D48): chỉ hiện ở hộp "Hạn chế" của Home, KHÔNG đưa vào facts tổng quan của AI (llm/facts.py đọc
+# LIMITATIONS): thêm vào đó sẽ đổi khóa cache của ô tổng quan. Không có số, để numbers.json không đổi.
+LIMITATIONS_HOME_ONLY = [
+    "Phần lời giải thích do AI viết chỉ được kiểm tra tự động về số và hình thức, không kiểm nghĩa. Đã có câu qua "
+    "bộ kiểm tra nhưng sai nghĩa; các câu đó đã được thay bằng câu mẫu, và độ đúng nghĩa được đánh giá riêng bằng "
+    "người chấm.",
+]
 
 # ---------------------------------------------------------------- Possession
 POSS_TITLE = "Xem possession"

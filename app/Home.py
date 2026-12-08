@@ -27,7 +27,7 @@ if b is not None:
                 uc.stat_tile(title, text.fill(value, g), text.fill(ci, g) if ci else None, text.fill(body, g))
 
     uc.label(text.LIMITATIONS_TITLE, accent=True)         # always open (no expander)
-    uc.note_list(text.LIMITATIONS)
+    uc.note_list(text.LIMITATIONS + text.LIMITATIONS_HOME_ONLY)   # D51: item 7 not sent to the AI
 
     ui.llm_box(b, "overview", "overview")
     ui.footer(b)

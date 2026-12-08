@@ -147,7 +147,7 @@ def test_home(bundle_dir, monkeypatch):
                 "c1_isolation_diff_pp", "c1_motion_diff_pp"):
         assert nums[key]["printed"] in shown, key
     assert _unexplained(shown, _registry(bundle_dir)) == []
-    assert all(x in shown for x in text.LIMITATIONS)
+    assert all(x in shown for x in text.LIMITATIONS + text.LIMITATIONS_HOME_ONLY)   # D51
     assert not forbidden_hits(shown)
 
 

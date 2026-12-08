@@ -111,3 +111,25 @@ def test_defenders_differ_from_attackers_by_shape_not_only_colour():
     assert off.marker.symbol in (None, "circle") and list(off.text) == ["1", "2", "3", "4", "5"]
     assert de.marker.symbol == "circle-open" and de.text is None and "text" not in de.mode
     assert "vòng rỗng" in text.LEGEND_NOTE and "không số" in text.LEGEND_NOTE
+
+
+def test_limitation_d51_validator_not_checking_meaning():
+    """D51 (reason D48): Home 'Hạn chế' item 7, no number (numbers.json unchanged), passes both forbidden lists."""
+    import re
+    from smartcoach import numbers as nb
+    from smartcoach.dashboard import text
+    from smartcoach.llm import validator
+    assert len(text.LIMITATIONS) == 6 and len(text.LIMITATIONS_HOME_ONLY) == 1   # the AI facts keep 6 items
+    item = text.LIMITATIONS_HOME_ONLY[0]
+    assert "không kiểm nghĩa" in item and "câu mẫu" in item
+    assert "Các ô ở trang Bối cảnh dùng câu mẫu" not in item     # only C1 and C2 have a box (both template)
+    assert not re.search(r"\d", item) and nb.extract_tokens(item) == []
+    assert validator.forbidden_hits(item) == []
+    sys_path = str(ROOT / "tests")
+    import sys
+    sys.path.insert(0, sys_path)
+    try:
+        from test_dashboard_pages import forbidden_hits as page_forbidden
+    finally:
+        sys.path.remove(sys_path)
+    assert not page_forbidden(item)
