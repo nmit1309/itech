@@ -93,6 +93,10 @@ docs:
     sources: [reports/3.5b/metrics/summary.csv, reports/3.5b/metrics/paired.csv, reports/3.5b/metrics/metrics.csv,
               reports/3.5c/run1/1a_summary.csv, reports/3.5c/run1/1a_paired.csv, reports/3.5c/run1/info.json,
               reports/shap/3c_shares.csv, reports/3d2/comparisons.csv, reports/derived_numbers.json]
+  # Giai đoạn 4B, lớp LLM: chỉ số tự động của cache demo (prereg configs/llm_eval_prereg.yaml)
+  reports/4b_llm_auto_metrics.md:
+    scope: strict
+    sources: [reports/llm/auto_metrics.json]
   reports/3.5b-0_report.md: {scope: inventory}
   reports/3.5b-B0_report.md: {scope: inventory}
   reports/3.5b_report.md: {scope: inventory}
@@ -125,6 +129,7 @@ scripts:
   reports/blind_pack: "scripts/kappa_blind.py overlap"
   reports/repro_check: "scripts/reproduce.sh fast (bản clone mới)"
   reports/derived_numbers.json: scripts/derive_numbers.py
+  reports/llm/auto_metrics.json: scripts/llm_auto_metrics.py
   scripts/check_numbers.py: scripts/check_numbers.py
   configs: "(config, đặt tay)"
   data/real/events_v1: scripts/build_real_possessions.py

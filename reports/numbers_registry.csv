@@ -135,7 +135,7 @@ limitations_3d2-0115,paper/limitations_3d2.md,60,60.0,,1.0,0,reports/3d2/summary
 3d-2_report-0132,reports/3d-2_report.md,0,0.0,,1.0,0,reports/3d2/summary.json,key=shot_clock_missing,53db412,scripts/context_usage_3d2.py,manual
 3d-2_report-0133,reports/3d-2_report.md,0%,0.0,%,100.0,0,reports/3d2/summary.json,key=shot_clock_missing,53db412,scripts/context_usage_3d2.py,manual
 3d-2_report-0134,reports/3d-2_report.md,21,21.0,,1.0,0,reports/3d2/supplement/supplement.json,key=feature_loop.n_features,169e9d9,scripts/context_usage_3d2_supp.py,manual
-3d-2_report-0135,reports/3d-2_report.md,"0,93",0.93,,1.0,2,CLAUDE.md,"md_token=0,93",3857d38,,manual
+3d-2_report-0135,reports/3d-2_report.md,"0,93",0.93,,1.0,2,CLAUDE.md,"md_token=0,93",89b33a4,,manual
 3d-2_report-0136,reports/3d-2_report.md,11602,11602.0,,1.0,0,reports/3d2/summary.json,key=tier_b_gate.b1.unchanged,53db412,scripts/context_usage_3d2.py,auto_row
 3d-2_report-0137,reports/3d-2_report.md,10001,10001.0,,1.0,0,reports/3d2/summary.json,key=tier_b_gate.b2.n,53db412,scripts/context_usage_3d2.py,auto_row
 3d-2_report-0138,reports/3d-2_report.md,9685,9685.0,,1.0,0,reports/3d2/summary.json,key=tier_b_gate.b2.same_cell,53db412,scripts/context_usage_3d2.py,auto_row
@@ -1378,7 +1378,7 @@ freeze_report-1224,reports/freeze_report.md,1234,1234.0,,1.0,0,reports/check_num
 freeze_report-1225,reports/freeze_report.md,49,49.0,,1.0,0,reports/check_numbers_result.json,key=ignore_rows,05b8714,scripts/check_numbers.py --json,manual
 freeze_report-1226,reports/freeze_report.md,35,35.0,,1.0,0,reports/repro_check/fast_check_987cb91.txt,md_token=35,59c085a,scripts/reproduce.sh fast (bản clone mới),manual
 freeze_report-1227,reports/freeze_report.md,90,90.0,,1.0,0,reports/repro_check/fast_check_987cb91.txt,md_token=90,59c085a,scripts/reproduce.sh fast (bản clone mới),manual
-freeze_report-1228,reports/freeze_report.md,602,602.0,,1.0,0,CLAUDE.md,md_token=602,3857d38,,manual
+freeze_report-1228,reports/freeze_report.md,602,602.0,,1.0,0,CLAUDE.md,md_token=602,89b33a4,,manual
 freeze_report-1229,reports/freeze_report.md,36,36.0,,1.0,0,reports/blind_pack/overlap.json,key=sheets.review_v2.rows,987cb91,scripts/kappa_blind.py overlap,manual
 freeze_report-1230,reports/freeze_report.md,60,60.0,,1.0,0,reports/blind_pack/overlap.json,key=n_blind,987cb91,scripts/kappa_blind.py overlap,manual
 freeze_report-1231,reports/freeze_report.md,57,57.0,,1.0,0,reports/blind_pack/overlap.json,key=blind_in_e_main,987cb91,scripts/kappa_blind.py overlap,manual
@@ -1722,3 +1722,33 @@ dashboard_numbers-1727,configs/dashboard_numbers.yaml,"−7,68",-7.68,x100,100.0
 dashboard_numbers-1728,configs/dashboard_numbers.yaml,"−11,26",-11.26,x100,100.0,2,reports/3d2/comparisons.csv,row=2;col=holm_ci_lo,53db412,scripts/context_usage_3d2.py,manual
 dashboard_numbers-1729,configs/dashboard_numbers.yaml,"−4,16",-4.16,x100,100.0,2,reports/3d2/comparisons.csv,row=2;col=holm_ci_hi,53db412,scripts/context_usage_3d2.py,manual
 dashboard_numbers-1730,configs/dashboard_numbers.yaml,"0,383",0.383,,1.0,3,reports/derived_numbers.json,key=m4_emain_precision_pnr_mean.value,3857d38,scripts/derive_numbers.py,manual
+4b_llm_auto_metrics-1731,reports/4b_llm_auto_metrics.md,43,43.0,,1.0,0,reports/llm/auto_metrics.json,key=items,9439ff1,scripts/llm_auto_metrics.py,manual
+4b_llm_auto_metrics-1732,reports/4b_llm_auto_metrics.md,50,50.0,,1.0,0,reports/llm/auto_metrics.json,key=requests,9439ff1,scripts/llm_auto_metrics.py,manual
+4b_llm_auto_metrics-1733,reports/4b_llm_auto_metrics.md,36,36.0,,1.0,0,reports/llm/auto_metrics.json,key=all.first_call_pass,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1734,reports/4b_llm_auto_metrics.md,"83,72%",83.72,%,1.0,2,reports/llm/auto_metrics.json,key=all.first_call_pass_pct,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1735,reports/4b_llm_auto_metrics.md,7,7.0,,1.0,0,reports/llm/auto_metrics.json,key=all.retry,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1736,reports/4b_llm_auto_metrics.md,"16,28%",16.28,%,1.0,2,reports/llm/auto_metrics.json,key=all.retry_pct,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1737,reports/4b_llm_auto_metrics.md,4,4.0,,1.0,0,reports/llm/auto_metrics.json,key=all.template,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1738,reports/4b_llm_auto_metrics.md,"9,3%",9.3,%,1.0,1,reports/llm/auto_metrics.json,key=all.template_pct,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1739,reports/4b_llm_auto_metrics.md,"28,0",28.0,,1.0,1,reports/llm/auto_metrics.json,key=median_request_duration_s,9439ff1,scripts/llm_auto_metrics.py,manual
+4b_llm_auto_metrics-1740,reports/4b_llm_auto_metrics.md,"28,4",28.4,,1.0,1,reports/llm/auto_metrics.json,key=all.median_item_duration_s,9439ff1,scripts/llm_auto_metrics.py,auto_single
+4b_llm_auto_metrics-1741,reports/4b_llm_auto_metrics.md,"24,3",24.3,,1.0,1,reports/llm/auto_metrics.json,key=total_request_minutes,9439ff1,scripts/llm_auto_metrics.py,auto_single
+4b_llm_auto_metrics-1742,reports/4b_llm_auto_metrics.md,10%,10.0,%,1.0,0,reports/llm/auto_metrics.json,key=stop_rule_template_pct_gt,9439ff1,scripts/llm_auto_metrics.py,manual
+4b_llm_auto_metrics-1743,reports/4b_llm_auto_metrics.md,40,40.0,,1.0,0,reports/llm/auto_metrics.json,key=possession.n,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1744,reports/4b_llm_auto_metrics.md,33,33.0,,1.0,0,reports/llm/auto_metrics.json,key=possession.first_call_pass,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1745,reports/4b_llm_auto_metrics.md,"82,5%",82.5,%,1.0,1,reports/llm/auto_metrics.json,key=possession.first_call_pass_pct,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1746,reports/4b_llm_auto_metrics.md,"10,0%",10.0,%,1.0,1,reports/llm/auto_metrics.json,key=possession.template_pct,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1747,reports/4b_llm_auto_metrics.md,"17,5%",17.5,%,1.0,1,reports/llm/auto_metrics.json,key=possession.retry_pct,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1748,reports/4b_llm_auto_metrics.md,35,35.0,,1.0,0,reports/llm/auto_metrics.json,key=possession_not_tuned.n,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1749,reports/4b_llm_auto_metrics.md,28,28.0,,1.0,0,reports/llm/auto_metrics.json,key=possession_not_tuned.first_call_pass,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1750,reports/4b_llm_auto_metrics.md,"80,0%",80.0,%,1.0,1,reports/llm/auto_metrics.json,key=possession_not_tuned.first_call_pass_pct,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1751,reports/4b_llm_auto_metrics.md,"11,43%",11.43,%,1.0,2,reports/llm/auto_metrics.json,key=possession_not_tuned.template_pct,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1752,reports/4b_llm_auto_metrics.md,"20,0%",20.0,%,1.0,1,reports/llm/auto_metrics.json,key=possession_not_tuned.retry_pct,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1753,reports/4b_llm_auto_metrics.md,3,3.0,,1.0,0,reports/llm/auto_metrics.json,key=context_overview.n,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1754,reports/4b_llm_auto_metrics.md,"100,0%",100.0,%,1.0,1,reports/llm/auto_metrics.json,key=context_overview.first_call_pass_pct,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1755,reports/4b_llm_auto_metrics.md,0,0.0,,1.0,0,reports/llm/auto_metrics.json,key=context_overview.template,9439ff1,scripts/llm_auto_metrics.py,auto_row
+4b_llm_auto_metrics-1756,reports/4b_llm_auto_metrics.md,11,11.0,,1.0,0,reports/llm/auto_metrics.json,key=failed_attempts,9439ff1,scripts/llm_auto_metrics.py,manual
+4b_llm_auto_metrics-1757,reports/4b_llm_auto_metrics.md,9,9.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.phần đặc trưng quá dài,9439ff1,scripts/llm_auto_metrics.py,manual
+4b_llm_auto_metrics-1758,reports/4b_llm_auto_metrics.md,6,6.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.nhắc quá 3 đặc trưng,9439ff1,scripts/llm_auto_metrics.py,manual
+4b_llm_auto_metrics-1759,reports/4b_llm_auto_metrics.md,2,2.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.nhắc hạng 4–5 mà bỏ hạng 3,9439ff1,scripts/llm_auto_metrics.py,manual
+4b_llm_auto_metrics-1760,reports/4b_llm_auto_metrics.md,1,1.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.thiếu đặc trưng có |SHAP| lớn nhất,9439ff1,scripts/llm_auto_metrics.py,manual

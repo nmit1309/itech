@@ -217,3 +217,12 @@ configs/dashboard_numbers.yaml,"−7,68",reports/3d2/comparisons.csv,row=2;col=d
 configs/dashboard_numbers.yaml,"−11,26",reports/3d2/comparisons.csv,row=2;col=holm_ci_lo,100
 configs/dashboard_numbers.yaml,"−4,16",reports/3d2/comparisons.csv,row=2;col=holm_ci_hi,100
 configs/dashboard_numbers.yaml,"0,383",reports/derived_numbers.json,key=m4_emain_precision_pnr_mean.value,1
+reports/4b_llm_auto_metrics.md,43,reports/llm/auto_metrics.json,key=items,1
+reports/4b_llm_auto_metrics.md,50,reports/llm/auto_metrics.json,key=requests,1
+reports/4b_llm_auto_metrics.md,"28,0",reports/llm/auto_metrics.json,key=median_request_duration_s,1
+reports/4b_llm_auto_metrics.md,10%,reports/llm/auto_metrics.json,key=stop_rule_template_pct_gt,1
+reports/4b_llm_auto_metrics.md,11,reports/llm/auto_metrics.json,key=failed_attempts,1
+reports/4b_llm_auto_metrics.md,9,reports/llm/auto_metrics.json,key=failure_reasons.phần đặc trưng quá dài,1
+reports/4b_llm_auto_metrics.md,6,reports/llm/auto_metrics.json,key=failure_reasons.nhắc quá 3 đặc trưng,1
+reports/4b_llm_auto_metrics.md,2,reports/llm/auto_metrics.json,key=failure_reasons.nhắc hạng 4–5 mà bỏ hạng 3,1
+reports/4b_llm_auto_metrics.md,1,reports/llm/auto_metrics.json,key=failure_reasons.thiếu đặc trưng có |SHAP| lớn nhất,1
