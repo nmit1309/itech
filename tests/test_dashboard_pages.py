@@ -22,6 +22,7 @@ from smartcoach import numbers as nb
 from smartcoach.dashboard import bundle as bd
 from smartcoach.dashboard import context as ctx
 from smartcoach.dashboard import text
+from smartcoach.dashboard.ui.components import visible_text
 from smartcoach.dashboard.view import fmt
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,6 +95,8 @@ def _shown(at) -> str:
     parts = []
     for kind in ("title", "header", "subheader", "caption", "markdown", "warning", "info", "error"):
         parts += [str(e.value) for e in getattr(at, kind)]
+    for e in at.get("html"):                 # 4B-UI: st.html blocks (hero, bar lists, tiles, notes) are scanned too
+        parts.append(visible_text(e.proto.body))
     for e in at.dataframe:
         v = e.value
         shown_index = [str(i) for i in v.index] if v.index.dtype == object else []   # hide_index tables: no index
@@ -236,6 +239,7 @@ def test_model_page(bundle_dir, monkeypatch):
             vals += [v for _, v in nb.flatten(json.loads((ROOT / rel).read_text(encoding="utf-8")))]
     assert _unexplained(shown, _registry(bundle_dir) | _formatted(vals)) == []
     assert "Giải thích bằng lời" not in shown       # no LLM cell on this page
+    assert text.LLM_TITLE_AI not in shown
     assert not forbidden_hits(shown)
 
 
@@ -253,7 +257,8 @@ def test_model_page_refuses_changed_artifact(bundle_dir, tmp_path):
 # ---------------------------------------------------------------- sources
 def test_new_page_sources_have_no_forbidden_words_and_no_typed_numbers():
     files = [ROOT / p for p in PAGES.values()] + [ROOT / "src/smartcoach/dashboard" / f
-                                                  for f in ("__init__.py", "data.py", "plots.py", "text.py", "view.py", "ui.py",
+                                                  for f in ("__init__.py", "data.py", "plots.py", "text.py", "view.py",
+                                                            "ui/__init__.py", "ui/theme.py", "ui/components.py",
                                                             "context.py", "bundle.py")]
     for f in files:
         src = f.read_text(encoding="utf-8").replace("1c_points", "")   # a file name, not wording
@@ -265,3 +270,70 @@ def test_new_page_sources_have_no_forbidden_words_and_no_typed_numbers():
     typed = [x for x in strings if nb.extract_tokens(re.sub(r"\{[a-z0-9_]+\}", " ", x))]
     assert not typed, typed
     assert not forbidden_hits(part)
+
+
+# ---------------------------------------------------------------- 4B-UI (mockup): wording of the new look
+# Words of the mockup's recommendation tool that must never appear on the dashboard (D41: no PPP, no recommendation).
+UI_FORBIDDEN = ["khuyến nghị", "gợi ý", "nên làm", "nên chọn", "điểm / lượt", "điểm/lượt", "kỳ vọng",
+                "xếp hạng chiến thuật", "phương án", "trợ lý chiến thuật", "đồng hồ tấn công", "chênh lệch tỉ số"]
+UI_FORBIDDEN_RE = [re.compile(r"\bEV\b")]                        # case-sensitive: 'level' is not 'EV'
+# Mandatory wording that already existed before 4B-UI and may not change (banner, limitations): negation or a term.
+UI_ALLOWED_PHRASES = ["không gợi ý chiến thuật", "nhãn gợi ý"]
+
+
+def ui_forbidden_hits(s: str):
+    low = _norm(s)
+    for p in UI_ALLOWED_PHRASES:
+        low = low.replace(p, " ")
+    plain = _strip_accents(low)
+    hits = [w for w in UI_FORBIDDEN if w in low or _strip_accents(w) in plain]
+    return hits + [r.pattern for r in UI_FORBIDDEN_RE if r.search(s)]
+
+
+def test_ui_forbidden_scan_catches_mockup_words():
+    for w in UI_FORBIDDEN:
+        assert ui_forbidden_hits(f"x {w} y"), w
+        assert ui_forbidden_hits(f"x {_strip_accents(w)} y"), w          # without accents too
+    assert ui_forbidden_hits("1,21 EV") and not ui_forbidden_hits("mức level")
+    assert not ui_forbidden_hits("Chỉ mô tả: không gợi ý chiến thuật.")
+
+
+def _all_pages_shown(bundle_dir, monkeypatch):
+    P = pd.read_parquet(bundle_dir / "possessions.parquet")
+    out = {p: _shown(_run(bundle_dir, p, monkeypatch)) for p in ("home", "model", "ctx")}
+    for which in ("D1", "nonshap"):
+        row = P[P["demo_group"] == "D1"].iloc[0] if which == "D1" else P[~P["has_shap"]].iloc[0]
+        from streamlit.testing.v1 import AppTest
+        at = AppTest.from_file(str(ROOT / PAGES["poss"]), default_timeout=120).run()
+        at.radio(key="scope").set_value("Demo" if which == "D1" else "Tất cả").run()
+        at.selectbox(key="game").set_value(row["game_id"]).run()
+        at.selectbox(key="possession").set_value(row["possession_id"]).run()
+        assert not at.exception and not at.error
+        out[f"poss_{which}"] = _shown(at)
+    return out
+
+
+def _raw_html(at) -> str:
+    return "\n".join(e.proto.body for e in at.get("html"))
+
+
+def test_ui_text_has_no_mockup_words_on_any_page(bundle_dir, monkeypatch):
+    for page, shown in _all_pages_shown(bundle_dir, monkeypatch).items():
+        assert not ui_forbidden_hits(shown), (page, ui_forbidden_hits(shown))
+    src = (ROOT / "src/smartcoach/dashboard/text.py").read_text(encoding="utf-8").split("4B-UI (chỉ hình thức)", 1)[1]
+    assert not ui_forbidden_hits(src) and not forbidden_hits(src)     # every new UI string
+
+
+NET = re.compile(r"https?://|fonts\.googleapis|fonts\.gstatic|cdn\.", re.I)
+
+
+def test_nothing_is_loaded_from_the_network(bundle_dir, monkeypatch):
+    from smartcoach.dashboard.ui import theme
+    assert not NET.search(theme.css())
+    for f in list((ROOT / "app").rglob("*.py")) + list((ROOT / "src/smartcoach/dashboard/ui").glob("*.py")) + \
+            [ROOT / ".streamlit/config.toml"]:
+        assert not NET.search(f.read_text(encoding="utf-8")), f
+    for page in ("home", "ctx", "model", "poss"):
+        at = _run(bundle_dir, page, monkeypatch)
+        assert not NET.search(_raw_html(at)), page
+        assert not NET.search("\n".join(str(m.value) for m in at.markdown)), page

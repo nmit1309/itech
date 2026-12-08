@@ -3,3 +3,6 @@
 * text=auto eol=lf
 *.sh text eol=lf
 reports/3.5b-0/tables.md export-ignore
+
+# 4B-UI: font files are binary (no EOL normalisation)
+*.ttf binary

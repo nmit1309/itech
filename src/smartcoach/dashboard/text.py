@@ -81,7 +81,8 @@ SHAP_TITLE = "SHAP của lớp {cls} (log-odds, trung bình ba seed)"
 SHAP_NOTE = "SHAP giải thích cách M4 bắt chước luật weak, không nhân quả, không phải chiến thuật thật."
 SHAP_NONE = "Không có SHAP cho pha này."
 SHAP_REST = "{n} đặc trưng khác"
-LEGEND_NOTE = "Xanh: tấn công, cam: phòng thủ, hồng: bóng; vòng vàng: người cầm bóng (ước lượng từ quỹ đạo)."
+LEGEND_NOTE = ("Xanh có số: tấn công, xám: phòng thủ, cam viền trắng: bóng; vòng cam: người cầm bóng (ước lượng "
+               "từ quỹ đạo); nét đứt: đường di chuyển.")
 
 # ---------------------------------------------------------------- Bối cảnh
 CTX_TITLE = "Tra cứu bối cảnh (mô tả)"
@@ -130,3 +131,26 @@ LLM_LIVE_HELP_TIME = "chạy trên máy, khoảng {seconds} giây"
 LLM_LIVE_SPINNER = "Đang sinh trên máy…"
 SOURCE_LIVE = "AI (trực tiếp)"
 LLM_LIVE_ERROR = "Sinh trực tiếp không thành công ({err}); giữ văn bản đang hiện."
+
+# ---------------------------------------------------------------- 4B-UI (chỉ hình thức): nhãn khối mới
+BRAND_SUB = "Phân loại pha tấn công"
+LLM_TITLE_AI = "AI giải thích"
+HOME_HERO_LABEL = "SmartCoach"
+HOME_MORE = "Thông điệp chính"
+HOME_STATS = "Số chính"
+POSS_HERO_LABEL = "Được model phân loại là"
+POSS_HERO_UNIT = "xác suất"
+POSS_PROBS = "Xác suất theo lớp"
+POSS_NOTES = "Lưu ý"
+POSS_COURT = "Hoạt cảnh pha bóng"
+POSS_SHAP = "Đặc trưng (SHAP)"
+CTX_ALL = "Các phép so sánh đã đăng ký (thứ tự đăng ký, CI Holm)"
+CTX_SELECTED = "Ô đang chọn"
+CTX_DIM_LABEL = "Chiều"
+CTX_CELL_LABEL = "Ô"
+# Thẻ số của Home: (nhãn, số lớn, khoảng) dùng {khóa} của sổ số liệu; câu đầy đủ của thẻ hiện ngay dưới.
+TILE_R3 = ("{r3_m4_macro_f1}", "± {r3_m4_macro_f1_sd}")
+TILE_R4 = ("{r4_m4_minus_m3_decided}", "[{r4_m4_minus_m3_decided_ci_lo}; {r4_m4_minus_m3_decided_ci_hi}]")
+TILE_R5 = ("{r5_gap_human}", "[{r5_gap_human_ci_lo}; {r5_gap_human_ci_hi}]")
+TILE_R6 = ("{r6_spearman_all}", "")
+TILE_CONTEXT = ("{c1_isolation_diff_pp}", "[{c1_isolation_ci_lo}; {c1_isolation_ci_hi}]")

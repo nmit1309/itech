@@ -1,4 +1,8 @@
-"""Thành phần Streamlit dùng chung cho các trang 4B (dải cảnh báo, thẻ số, ô giải thích bằng lời)."""
+"""Thành phần Streamlit dùng chung cho các trang 4B (dải cảnh báo, thẻ số, ô giải thích bằng lời).
+
+4B-UI: hệ thiết kế ở ui/theme.py (token, CSS, template Plotly), thành phần HTML ở ui/components.py. Các phần tử mà
+test và scripts/check_demo.py so khớp nguyên văn (banner st.warning, câu LLM st.markdown, ghi chú st.caption) giữ là
+phần tử Streamlit gốc; chỉ đổi kiểu bằng CSS."""
 
 from __future__ import annotations
 
@@ -11,9 +15,30 @@ from smartcoach.dashboard.bundle import BundleError
 from smartcoach.dashboard.view import Bundle, load_bundle
 
 
+LOGO = "app/assets/logo.png"
+
+
+def inject_theme() -> None:
+    """Stylesheet once per run (st.html with only <style>: takes no space)."""
+    from smartcoach.dashboard.ui import theme
+    st.html(f"<style>{theme.css()}</style>")
+
+
+def brand() -> None:
+    """Logo (app/assets/logo.png if present, else a text wordmark) and the sub-line."""
+    import base64
+    from smartcoach.dashboard.ui import components
+    from smartcoach.dashboard.view import ROOT
+    p = ROOT / LOGO
+    src = f"data:image/png;base64,{base64.b64encode(p.read_bytes()).decode()}" if p.exists() else None
+    components._show(components.brand_html(text.BRAND_SUB, src))
+
+
 def page(title: str) -> Optional[Bundle]:
     """Page setup + bundle (sha256-checked) + fixed warning strip. Returns None (and shows the error) on failure."""
     st.set_page_config(page_title=text.APP_TITLE, layout="wide")
+    inject_theme()
+    brand()
     try:
         b = load_bundle()
     except (BundleError, FileNotFoundError, KeyError) as e:
@@ -56,6 +81,12 @@ def live_help(cfg) -> str:
     from smartcoach.llm import local
     m = local.median_duration_s(cfg)
     return text.LLM_LIVE_HELP if m is None else text.LLM_LIVE_HELP_TIME.format(seconds=f"{m:.0f}")
+
+
+def footer(b: Bundle) -> None:
+    """Footer repeating the banner, word for word."""
+    from smartcoach.dashboard.ui import components
+    components.footer_disclaimer(text.banner(b.get_number))
 
 
 def card(title: str, template: str, get_number: Callable[[str], str]) -> None:
@@ -134,8 +165,10 @@ def llm_box(b: Bundle, kind: str, key: str) -> None:
     cfg = load_config()
     f = build_facts(b, kind, key)
     out = llm_client.explain(f, cfg)
-    with st.container(border=True):
-        st.markdown(f"**{text.LLM_TITLE}**")
+    from smartcoach.dashboard.ui import components
+    with st.container(border=True, key="sc_llm_box"):
+        # D48: a context cell never uses the AI, so its box keeps the neutral title
+        components.label(text.LLM_TITLE if out.get("fixed_template") else text.LLM_TITLE_AI, accent=True)
         if cfg.provider == "ollama":
             if not cfg.cache_only and not out.get("fixed_template"):
                 out = _live_box(cfg, f, out, f"llm_live_{kind}_{key}")

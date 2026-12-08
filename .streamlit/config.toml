@@ -1,0 +1,43 @@
+# 4B-UI: theme gốc của dashboard (token trùng với src/smartcoach/dashboard/ui/theme.py). Font đóng gói ở
+# app/static/fonts/ (OFL), phục vụ qua static serving; không gọi mạng.
+[server]
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "dark"
+primaryColor = "#FF6B1A"
+backgroundColor = "#0E1424"
+secondaryBackgroundColor = "#131B2E"
+textColor = "#E8ECF4"
+borderColor = "#2A3550"
+font = "Barlow, sans-serif"
+headingFont = "'Barlow Condensed', sans-serif"
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/fonts/Barlow-Regular.ttf"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/fonts/Barlow-Medium.ttf"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/fonts/Barlow-SemiBold.ttf"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Barlow Condensed"
+url = "app/static/fonts/BarlowCondensed-ExtraBoldItalic.ttf"
+weight = 800
+style = "italic"
+
+[[theme.fontFaces]]
+family = "Barlow Condensed"
+url = "app/static/fonts/BarlowCondensed-SemiBold.ttf"
+weight = 600
