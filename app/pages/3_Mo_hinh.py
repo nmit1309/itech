@@ -65,3 +65,4 @@ if b is not None:
         "nhóm": top["feature"].map(lambda f: b.features[f]["group"]),
         "trung bình |SHAP|": [fmt(v, 3) for v in top["mean_abs_shap"]], "chiều": top["direction"],
     }), hide_index=True, width="stretch")
+    ui.footer(b)
