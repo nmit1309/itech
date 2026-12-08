@@ -63,7 +63,7 @@ def main(argv=None) -> int:
                 "model_digest": cfg.model_digest}
     res = sc.summarize(len(lst), by_kind, cells, identity)
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    OUT.write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")   # LF, as in git
     print(f"{res['items_total']} mục, kiểm nghĩa {res['items_checked']} ô bối cảnh, sai nghĩa {res['semantic_errors']}: "
           f"{res['items_with_errors']}")
     for k, c in cells.items():

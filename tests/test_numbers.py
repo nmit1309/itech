@@ -111,7 +111,7 @@ def test_check_numbers_last_line_is_exit_code(monkeypatch, capsys):
     for ok, code in ((True, 0), (False, 1)):
         res = {"ok": ok, "registry_rows": 0, "ignore_rows": 0, "strict_docs": [], "strict_tokens": 0,
                "strict_distinct": 0, "value_fail": [], "git_fail": [], "unregistered": [], "stale": [],
-               "orphan_docs": [], "git_checked": True, "inventory": {}}
+               "orphan_docs": [], "forbidden_source": [], "git_checked": True, "inventory": {}}
         monkeypatch.setattr(mod, "run", lambda root, check_git=True, r=res: r)
         monkeypatch.setattr("sys.argv", ["check_numbers.py"])
         assert mod.main() == code

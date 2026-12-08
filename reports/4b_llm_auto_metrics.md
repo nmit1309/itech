@@ -46,28 +46,31 @@ Có 11 lần gọi trượt.
 Mọi lần gọi trượt (11/50) đều do độ dài hoặc cách chọn đặc trưng (số lượng, thứ tự); không lần nào trượt vì số lạ, sai chiều, từ cấm hay tên trường. Lỗi chủ yếu là model viết quá dài và kể quá nhiều đặc trưng; hai lần gọi chỉ trượt vì bỏ đặc trưng hạng ba hoặc thiếu đặc trưng có |SHAP| lớn nhất.
 
 ## Câu qua validator nhưng sai nghĩa (D48)
-Kết quả: **2/43 câu qua validator ở lần gọi đầu nhưng sai nghĩa so với facts**, cả hai thuộc loại (ii) (ô bối cảnh). Không câu nào trong hai câu này bị validator chặn; phát hiện khi đọc cache để viết kịch bản demo. Nguyên văn câu AI (chép từ cache, không sửa):
+Kết quả: **2/43 câu qua validator ở lần gọi đầu nhưng sai nghĩa so với facts**, cả hai thuộc loại (ii) (ô bối cảnh). Không câu nào trong hai câu này bị validator chặn; phát hiện khi đọc cache để viết kịch bản demo. Nguồn số của mục này: `reports/llm/d48_semantic_errors.json`, sinh bằng `python scripts/d48_semantic_errors.py` từ cache demo và facts dựng lại từ bundle (không gõ tay). Script chỉ kiểm bằng máy hai điều: dấu của hiệu và trạng thái đạt quy tắc kết luận; các lỗi khác dưới đây là đọc tay. Nguyên văn câu AI chép từ cache, không sửa.
 
-**C1** (thời gian còn lại của hiệp: "còn dưới 2 phút" so với "còn trên 6 phút"):
+### C1: thời gian còn lại của hiệp
+Nhóm so sánh "còn dưới 2 phút", nhóm tham chiếu "còn trên 6 phút".
 
 > Trong bối cảnh này, hai nhóm được so sánh là "còn trên 6 phút" và "còn dưới 2 phút". Lớp "motion offense" đạt quy tắc kết luận với hiệu +7,68 (CI Holm: −11,26 đến −4,16). Lớp "isolation" cũng đạt với hiệu +4,85 (CI Holm: 2,30 đến 7,38). Hai lớp còn lại không đủ bằng chứng.
 
 Sai ở đâu:
-- Hiệu của motion offense bị đổi dấu: facts là −7,68 điểm %, câu viết +7,68. Ngay trong câu, CI Holm nêu kèm (−11,26 đến −4,16) toàn âm, mâu thuẫn với hiệu dương.
-- Câu nêu nhóm tham chiếu ("còn trên 6 phút") trước nhóm so sánh và không nói hiệu tính theo chiều nào, nên người đọc dễ hiểu hiệu là "trên 6 phút trừ dưới 2 phút", tức ngược với facts (hiệu = nhóm "còn dưới 2 phút" trừ nhóm "còn trên 6 phút").
+- Hiệu của motion offense bị đổi dấu (máy kiểm): facts là −7,68 điểm %, câu viết +7,68. Ngay trong câu, CI Holm nêu kèm (−11,26 đến −4,16) toàn âm, mâu thuẫn với hiệu dương.
+- Câu nêu nhóm tham chiếu trước nhóm so sánh và không nói hiệu tính theo chiều nào, nên người đọc dễ hiểu hiệu là nhóm tham chiếu trừ nhóm so sánh, tức ngược với facts (đọc tay).
 - Phần đúng: isolation +4,85 [2,30; 7,38] đạt quy tắc kết luận; hai lớp còn lại không đủ bằng chứng.
 
-**C2** (hiệp: "hiệp 4 hoặc hiệp phụ" so với "hiệp 1"):
+### C2: hiệp
+Nhóm so sánh "hiệp 4 hoặc hiệp phụ", nhóm tham chiếu "hiệp 1".
 
 > Trong hiệp 1, model phân loại là fast break ở mức thấp (-2,69 %) với CI Holm (-4,83 đến -0,64), đạt quy tắc kết luận. Các lớp còn lại không đủ bằng chứng.
 
 Sai ở đâu:
-- Fast break **không** đạt quy tắc kết luận: facts ghi `passed: false`, trạng thái "CI không chứa 0 nhưng không đạt quy tắc kết luận (kiểm tra dấu với nhãn weak thất bại)". Không lớp nào của C2 đạt.
-- Sai khung so sánh: "Trong hiệp 1" mô tả như số liệu trong một hiệp, trong khi đây là hiệu giữa "hiệp 4 hoặc hiệp phụ" và "hiệp 1".
-- Hiệu −2,69 là điểm %, câu ghi "%"; "ở mức thấp" không có trong facts; thiếu "được" trong "được model phân loại là".
-- Phần đúng: số −2,69 và CI [−4,83; −0,64] khớp facts; ba lớp còn lại không đủ bằng chứng.
+- Fast break **không** đạt quy tắc kết luận (máy kiểm): facts ghi `passed: false`, trạng thái "CI không chứa 0 nhưng không đạt quy tắc kết luận (kiểm tra dấu với nhãn weak thất bại)". Không lớp nào của C2 đạt.
+- Sai khung so sánh: "Trong hiệp 1" mô tả như số liệu trong một hiệp, trong khi đây là hiệu giữa nhóm so sánh và nhóm tham chiếu (đọc tay).
+- Hiệu là điểm %, câu ghi "%"; "ở mức thấp" không có trong facts; thiếu "được" trong "được model phân loại là" (đọc tay).
+- Phần đúng: hiệu −2,69 và CI [−4,83; −0,64] khớp facts; ba lớp còn lại không đủ bằng chứng.
 
-Vì sao validator không bắt: với loại (ii), validator so số theo trị tuyệt đối (nên +7,68 khớp −7,68 trong facts) và chỉ kiểm chiều cho SHAP của loại (i); nó không kiểm trạng thái đạt quy tắc, khung so sánh hay chiều của hiệu. Validator kiểm số và hình thức, không kiểm nghĩa.
+### Vì sao validator không bắt, và cách xử lý
+Với loại (ii), validator so số theo trị tuyệt đối (nên +7,68 khớp −7,68 trong facts) và chỉ kiểm chiều cho SHAP của loại (i); nó không kiểm trạng thái đạt quy tắc, khung so sánh hay chiều của hiệu. Validator kiểm số và hình thức, không kiểm nghĩa.
 
 Xử lý (D48): ô bối cảnh trên dashboard luôn hiện câu mẫu tất định, không dùng AI; hai câu trên không được hiển thị. Prompt, validator và cache không đổi. Các chỉ số ở trên vẫn tính theo lần sinh cache, như prereg. Câu loại (i) (pha bóng) có kiểm chiều theo dấu SHAP; đúng nghĩa của chúng do A và B chấm.
 

@@ -209,7 +209,7 @@ def main() -> int:
     indexes: Dict[tuple, dict] = {}
     rows, missing = [], []
     for doc, spec in scope["docs"].items():
-        if spec.get("scope") != "strict" or not (ROOT / doc).exists():
+        if spec.get("scope") != "strict" or not nb.doc_exists(ROOT, doc, scope["docs"]):
             continue
         sources = expand(spec.get("sources", []))
         key = tuple(sources)
@@ -218,10 +218,11 @@ def main() -> int:
         idx = indexes[key]
         seen = set()
         slug = Path(doc).stem
-        lines = (ROOT / doc).read_text(encoding="utf-8").splitlines()
+        text = nb.doc_text(ROOT, doc, scope["docs"])   # a section document: only its own lines (numbers.doc_text)
+        lines = text.splitlines()
         by_line: Dict[int, List[nb.Token]] = {}
         line_all: Dict[int, List[nb.Token]] = {}
-        for tok in nb.extract_tokens((ROOT / doc).read_text(encoding="utf-8")):
+        for tok in nb.extract_tokens(text):
             line_all.setdefault(tok.line, []).append(tok)
             if tok.printed in seen or (doc, tok.printed) in ignored:
                 continue

@@ -1752,19 +1752,25 @@ dashboard_numbers-1730,configs/dashboard_numbers.yaml,"0,383",0.383,,1.0,3,repor
 4b_llm_auto_metrics-1758,reports/4b_llm_auto_metrics.md,6,6.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.nhắc quá 3 đặc trưng,9439ff1,scripts/llm_auto_metrics.py,manual
 4b_llm_auto_metrics-1759,reports/4b_llm_auto_metrics.md,2,2.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.nhắc hạng 4–5 mà bỏ hạng 3,9439ff1,scripts/llm_auto_metrics.py,manual
 4b_llm_auto_metrics-1760,reports/4b_llm_auto_metrics.md,1,1.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.thiếu đặc trưng có |SHAP| lớn nhất,9439ff1,scripts/llm_auto_metrics.py,manual
-4b_llm_auto_metrics-1795,reports/4b_llm_auto_metrics.md,"+7,68",7.68,x100,-100.0,2,reports/3d2/comparisons.csv,row=2;col=diff_a,53db412,scripts/context_usage_3d2.py,manual
-4b_llm_auto_metrics-1796,reports/4b_llm_auto_metrics.md,"−11,26",-11.26,x100,100.0,2,reports/3d2/comparisons.csv,row=2;col=holm_ci_lo,53db412,scripts/context_usage_3d2.py,manual
-4b_llm_auto_metrics-1797,reports/4b_llm_auto_metrics.md,"−4,16",-4.16,x100,100.0,2,reports/3d2/comparisons.csv,row=2;col=holm_ci_hi,53db412,scripts/context_usage_3d2.py,manual
-4b_llm_auto_metrics-1798,reports/4b_llm_auto_metrics.md,"+4,85",4.85,x100,100.0,2,reports/3d2/comparisons.csv,row=1;col=diff_a,53db412,scripts/context_usage_3d2.py,manual
-4b_llm_auto_metrics-1799,reports/4b_llm_auto_metrics.md,"2,30",2.3,x100,100.0,2,reports/3d2/comparisons.csv,row=1;col=holm_ci_lo,53db412,scripts/context_usage_3d2.py,manual
-4b_llm_auto_metrics-1800,reports/4b_llm_auto_metrics.md,"7,38",7.38,x100,100.0,2,reports/3d2/comparisons.csv,row=1;col=holm_ci_hi,53db412,scripts/context_usage_3d2.py,manual
-4b_llm_auto_metrics-1801,reports/4b_llm_auto_metrics.md,"−7,68",-7.68,x100,100.0,2,reports/3d2/comparisons.csv,row=2;col=diff_a,53db412,scripts/context_usage_3d2.py,manual
-4b_llm_auto_metrics-1802,reports/4b_llm_auto_metrics.md,"-2,69",-2.69,x100,100.0,2,reports/3d2/comparisons.csv,row=7;col=diff_a,53db412,scripts/context_usage_3d2.py,manual
-4b_llm_auto_metrics-1803,reports/4b_llm_auto_metrics.md,"-4,83",-4.83,x100,100.0,2,reports/3d2/comparisons.csv,row=7;col=holm_ci_lo,53db412,scripts/context_usage_3d2.py,manual
-4b_llm_auto_metrics-1804,reports/4b_llm_auto_metrics.md,"-0,64",-0.64,x100,100.0,2,reports/3d2/comparisons.csv,row=7;col=holm_ci_hi,53db412,scripts/context_usage_3d2.py,manual
-4b_llm_auto_metrics-1805,reports/4b_llm_auto_metrics.md,"−2,69",-2.69,x100,100.0,2,reports/3d2/comparisons.csv,row=7;col=diff_a,53db412,scripts/context_usage_3d2.py,manual
-4b_llm_auto_metrics-1806,reports/4b_llm_auto_metrics.md,"−4,83",-4.83,x100,100.0,2,reports/3d2/comparisons.csv,row=7;col=holm_ci_lo,53db412,scripts/context_usage_3d2.py,manual
-4b_llm_auto_metrics-1807,reports/4b_llm_auto_metrics.md,"−0,64",-0.64,x100,100.0,2,reports/3d2/comparisons.csv,row=7;col=holm_ci_hi,53db412,scripts/context_usage_3d2.py,manual
+4b_llm_auto_metrics-1810,reports/4b_llm_auto_metrics.md#d48,2,2.0,,1.0,0,reports/llm/d48_semantic_errors.json,key=semantic_errors,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1811,reports/4b_llm_auto_metrics.md#d48,43,43.0,,1.0,0,reports/llm/d48_semantic_errors.json,key=items_total,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1812,reports/4b_llm_auto_metrics.md#d48,"+7,68",7.68,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C1.rows.2.ai_diff_pp,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1813,reports/4b_llm_auto_metrics.md#d48,"−7,68",-7.68,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C1.rows.2.facts_diff_pp,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1814,reports/4b_llm_auto_metrics.md#d48-c1,2,2.0,x100,0.016666666666666666,0,configs/3d2_prereg.yaml,key=tier_a.time_left.lt2;num=0,0f0a8e9,"(config, đặt tay)",manual
+4b_llm_auto_metrics-1815,reports/4b_llm_auto_metrics.md#d48-c1,6,6.0,x100,0.016666666666666666,0,configs/3d2_prereg.yaml,key=tier_a.time_left.gt6;num=0,0f0a8e9,"(config, đặt tay)",manual
+4b_llm_auto_metrics-1816,reports/4b_llm_auto_metrics.md#d48-c1,"+7,68",7.68,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C1.rows.2.ai_diff_pp,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1817,reports/4b_llm_auto_metrics.md#d48-c1,"−11,26",-11.26,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C1.rows.2.ai_ci.0,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1818,reports/4b_llm_auto_metrics.md#d48-c1,"−4,16",-4.16,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C1.rows.2.ai_ci.1,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1819,reports/4b_llm_auto_metrics.md#d48-c1,"+4,85",4.85,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C1.rows.1.ai_diff_pp,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1820,reports/4b_llm_auto_metrics.md#d48-c1,"2,30",2.3,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C1.rows.1.ai_ci.0,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1821,reports/4b_llm_auto_metrics.md#d48-c1,"7,38",7.38,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C1.rows.1.ai_ci.1,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1822,reports/4b_llm_auto_metrics.md#d48-c1,"−7,68",-7.68,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C1.rows.2.facts_diff_pp,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1823,reports/4b_llm_auto_metrics.md#d48-c2,"-2,69",-2.69,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.ai_diff_pp,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1824,reports/4b_llm_auto_metrics.md#d48-c2,"-4,83",-4.83,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.ai_ci.0,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1825,reports/4b_llm_auto_metrics.md#d48-c2,"-0,64",-0.64,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.ai_ci.1,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1826,reports/4b_llm_auto_metrics.md#d48-c2,"−2,69",-2.69,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.facts_diff_pp,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1827,reports/4b_llm_auto_metrics.md#d48-c2,"−4,83",-4.83,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.facts_ci.0,d9afc57,scripts/d48_semantic_errors.py,manual
+4b_llm_auto_metrics-1828,reports/4b_llm_auto_metrics.md#d48-c2,"−0,64",-0.64,,1.0,2,reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.facts_ci.1,d9afc57,scripts/d48_semantic_errors.py,manual
 demo_script-1761,docs/demo_script.md,"0,491",0.491,,1.0,3,reports/3.5b/metrics/summary.csv,row=21;col=macro_f1_mean,0386a20,scripts/evaluate_stage2_single.py score,auto_row
 demo_script-1762,docs/demo_script.md,"0,014",0.014,,1.0,3,reports/3.5b/metrics/summary.csv,row=21;col=macro_f1_sd,0386a20,scripts/evaluate_stage2_single.py score,auto_row
 demo_script-1763,docs/demo_script.md,"+0,159",0.159,,1.0,3,reports/3.5b/metrics/paired.csv,row=3;col=diff,0386a20,scripts/evaluate_stage2_single.py score,auto_row

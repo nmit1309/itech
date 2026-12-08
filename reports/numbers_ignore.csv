@@ -67,3 +67,6 @@ paper/tables/table_3d0_join4_selection.md,1,"cấu trúc: số mục, lần nố
 paper/tables/table_3d0_join4_selection.md,3,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
 paper/tables/table_3d0_join4_selection.md,4,"cấu trúc: số mục, lần nối, Sửa đổi, nhãn hiệp/ô (không phải kết quả)"
 paper/tables/table_controls_constants.md,3,"hằng số thiết kế đặt trước (số seed, số lớp, số fold, biên ô bối cảnh, ngưỡng) trong prereg/config dạng chuỗi"
+reports/4b_llm_auto_metrics.md#d48-c2,1,"nhãn ô bối cảnh ('hiệp 1', nhóm tham chiếu của C2), tên hạng mục, không phải số đo"
+reports/4b_llm_auto_metrics.md#d48-c2,4,"nhãn ô bối cảnh ('hiệp 4 hoặc hiệp phụ', nhóm so sánh của C2), tên hạng mục, không phải số đo"
+reports/4b_llm_auto_metrics.md#d48-c2,0,"mốc 0 trong câu trạng thái trích nguyên văn từ facts (CI không chứa 0), là giá trị so của quy tắc, không phải số đo"

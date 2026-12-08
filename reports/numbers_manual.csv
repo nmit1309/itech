@@ -238,18 +238,24 @@ docs/demo_script.md,6,reports/llm/auto_metrics.json,key=failure_reasons.nhắc q
 docs/demo_script.md,2,reports/llm/auto_metrics.json,key=failure_reasons.nhắc hạng 4–5 mà bỏ hạng 3,1
 docs/demo_script.md,1,reports/llm/auto_metrics.json,key=failure_reasons.thiếu đặc trưng có |SHAP| lớn nhất,1
 docs/demo_script.md,"28,0",reports/llm/auto_metrics.json,key=median_request_duration_s,1
-reports/4b_llm_auto_metrics.md,"+7,68",reports/3d2/comparisons.csv,row=2;col=diff_a,-100
-reports/4b_llm_auto_metrics.md,"−11,26",reports/3d2/comparisons.csv,row=2;col=holm_ci_lo,100
-reports/4b_llm_auto_metrics.md,"−4,16",reports/3d2/comparisons.csv,row=2;col=holm_ci_hi,100
-reports/4b_llm_auto_metrics.md,"+4,85",reports/3d2/comparisons.csv,row=1;col=diff_a,100
-reports/4b_llm_auto_metrics.md,"2,30",reports/3d2/comparisons.csv,row=1;col=holm_ci_lo,100
-reports/4b_llm_auto_metrics.md,"7,38",reports/3d2/comparisons.csv,row=1;col=holm_ci_hi,100
-reports/4b_llm_auto_metrics.md,"−7,68",reports/3d2/comparisons.csv,row=2;col=diff_a,100
-reports/4b_llm_auto_metrics.md,"-2,69",reports/3d2/comparisons.csv,row=7;col=diff_a,100
-reports/4b_llm_auto_metrics.md,"-4,83",reports/3d2/comparisons.csv,row=7;col=holm_ci_lo,100
-reports/4b_llm_auto_metrics.md,"-0,64",reports/3d2/comparisons.csv,row=7;col=holm_ci_hi,100
-reports/4b_llm_auto_metrics.md,"−2,69",reports/3d2/comparisons.csv,row=7;col=diff_a,100
-reports/4b_llm_auto_metrics.md,"−4,83",reports/3d2/comparisons.csv,row=7;col=holm_ci_lo,100
-reports/4b_llm_auto_metrics.md,"−0,64",reports/3d2/comparisons.csv,row=7;col=holm_ci_hi,100
 docs/demo_script.md,43,reports/llm/auto_metrics.json,key=items,1
 docs/demo_script.md,"+7,68",reports/3d2/comparisons.csv,row=2;col=diff_a,-100
+reports/4b_llm_auto_metrics.md#d48,2,reports/llm/d48_semantic_errors.json,key=semantic_errors,1
+reports/4b_llm_auto_metrics.md#d48,43,reports/llm/d48_semantic_errors.json,key=items_total,1
+reports/4b_llm_auto_metrics.md#d48,"+7,68",reports/llm/d48_semantic_errors.json,key=cells.C1.rows.2.ai_diff_pp,1
+reports/4b_llm_auto_metrics.md#d48,"−7,68",reports/llm/d48_semantic_errors.json,key=cells.C1.rows.2.facts_diff_pp,1
+reports/4b_llm_auto_metrics.md#d48-c1,2,configs/3d2_prereg.yaml,key=tier_a.time_left.lt2;num=0,0.016666666666666666
+reports/4b_llm_auto_metrics.md#d48-c1,6,configs/3d2_prereg.yaml,key=tier_a.time_left.gt6;num=0,0.016666666666666666
+reports/4b_llm_auto_metrics.md#d48-c1,"+7,68",reports/llm/d48_semantic_errors.json,key=cells.C1.rows.2.ai_diff_pp,1
+reports/4b_llm_auto_metrics.md#d48-c1,"−7,68",reports/llm/d48_semantic_errors.json,key=cells.C1.rows.2.facts_diff_pp,1
+reports/4b_llm_auto_metrics.md#d48-c1,"−11,26",reports/llm/d48_semantic_errors.json,key=cells.C1.rows.2.ai_ci.0,1
+reports/4b_llm_auto_metrics.md#d48-c1,"−4,16",reports/llm/d48_semantic_errors.json,key=cells.C1.rows.2.ai_ci.1,1
+reports/4b_llm_auto_metrics.md#d48-c1,"+4,85",reports/llm/d48_semantic_errors.json,key=cells.C1.rows.1.ai_diff_pp,1
+reports/4b_llm_auto_metrics.md#d48-c1,"2,30",reports/llm/d48_semantic_errors.json,key=cells.C1.rows.1.ai_ci.0,1
+reports/4b_llm_auto_metrics.md#d48-c1,"7,38",reports/llm/d48_semantic_errors.json,key=cells.C1.rows.1.ai_ci.1,1
+reports/4b_llm_auto_metrics.md#d48-c2,"-2,69",reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.ai_diff_pp,1
+reports/4b_llm_auto_metrics.md#d48-c2,"-4,83",reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.ai_ci.0,1
+reports/4b_llm_auto_metrics.md#d48-c2,"-0,64",reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.ai_ci.1,1
+reports/4b_llm_auto_metrics.md#d48-c2,"−2,69",reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.facts_diff_pp,1
+reports/4b_llm_auto_metrics.md#d48-c2,"−4,83",reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.facts_ci.0,1
+reports/4b_llm_auto_metrics.md#d48-c2,"−0,64",reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.facts_ci.1,1

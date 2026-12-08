@@ -161,6 +161,8 @@ python scripts/build_llm_cache.py                    # sau khi chốt model và 
 ```
 Sinh trực tiếp trên dashboard: đặt `cache_only: false`; khi Ollama đang chạy, ô LLM có nút **Sinh lại trực tiếp** (thanh bên hiện "AI trên máy: sẵn sàng (model)"). Câu sinh trực tiếp qua bộ kiểm tra như thường, ghi vào `outputs/llm/live/`, không ghi đè cache đã chốt. Ollama không chạy thì nút ẩn.
 
+Chỉ số tự động của cache: `python scripts/llm_auto_metrics.py` (ghi `reports/llm/auto_metrics.json`). Câu AI qua validator nhưng sai nghĩa (D48): `python scripts/d48_semantic_errors.py` (ghi `reports/llm/d48_semantic_errors.json` từ cache và facts; nguồn số của mục D48 trong `reports/4b_llm_auto_metrics.md`, sổ tách mục này thành tài liệu con `#d48`, `#d48-c1`, `#d48-c2` trong `configs/numbers_scope.yaml`).
+
 Prompt v1 đã đóng băng (`prompt_sha256` trong `configs/llm.yaml`, D46). Khóa cache gồm sha256 của prompt và `tên@digest` của model; mục cache viết với prompt hay model khác bị bỏ qua (hiện câu mẫu), và thanh bên hiện cảnh báo vàng.
 
 ### Chạy demo trên máy khác

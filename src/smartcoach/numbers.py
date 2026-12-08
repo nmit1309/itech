@@ -34,6 +34,7 @@ _DATE = re.compile(r"\b\d{1,2}/\d{1,2}/\d{4}\b|\b\d{1,2}/\d{4}\b|\b\d{1,2}:\d{2}
 _SPLIT = re.compile(r"[\s\[\](){};|/–—×=<>≤≥~≈→←*]+")
 _NUM = re.compile(r"^(?P<sign>[+\-−]?)(?P<int>\d+)(?:(?P<sep>[.,])(?P<frac>\d+))?(?P<pct>%?)$")
 _STRIP = ".,:;!?\"'“”…"
+_IN_STRING = re.compile(r"(?<![\w.])\d+(?:\.\d+)?")   # plain numbers inside rule text (YAML strings)
 _ENUM = re.compile(r"^(\s*(?:#+\s*|>\s*)?)\d+(?:\.\d+)*[.)](?=\s)")
 
 
@@ -211,9 +212,15 @@ def resolve(path: Path, locator: str) -> float:
             raise KeyError(locator)
         return v
     if locator.startswith("key="):
+        keypath, _, nth = locator[4:].partition(";num=")
         obj = load_structured(path)
-        for k in split_key(locator[4:]):
+        for k in split_key(keypath):
             obj = obj[int(k)] if isinstance(obj, list) else obj[k]
+        if nth:   # the nth number written inside a string value, e.g. "game_clock_start < 120" (rule text)
+            found = _IN_STRING.findall(str(obj))
+            if int(nth) >= len(found):
+                raise KeyError(locator)
+            return float(found[int(nth)])
         v = _num(obj)
         if v is None:
             raise KeyError(locator)
@@ -261,8 +268,52 @@ def check_row(root: Path, row: Dict[str, str]) -> Optional[str]:
     return None
 
 
-def scan_docs(root: Path, docs: List[str]) -> Dict[str, List[Token]]:
-    return {d: extract_tokens((root / d).read_text(encoding="utf-8")) for d in docs}
+# ---------------------------------------------------------------- documents and sections of documents
+# A key of configs/numbers_scope.yaml `docs` is a file ("reports/x.md") or a section of one ("reports/x.md#d48",
+# with `file:` and `section:` the exact heading line). A section document holds the lines from its heading to the
+# next heading of the same or a higher level, minus sections nested in it that are documents of their own; the file
+# document holds every line not in a section document. The same printed number can then have different sources in
+# different sections of one file. Lines left out are blanked, so token line numbers stay those of the file.
+_HEADING = re.compile(r"^(#{1,6})\s")
+
+
+def doc_file(doc: str, spec: Optional[Dict[str, Any]] = None) -> str:
+    return (spec or {}).get("file") or doc.split("#", 1)[0]
+
+
+def section_range(lines: List[str], heading: str) -> Tuple[int, int]:
+    hits = [i for i, ln in enumerate(lines) if ln.strip() == heading.strip()]
+    m = _HEADING.match(heading.strip())
+    if len(hits) != 1 or m is None:
+        raise ValueError(f"section heading must be a markdown heading found exactly once: {heading!r} ({len(hits)})")
+    level, start = len(m.group(1)), hits[0]
+    for j in range(start + 1, len(lines)):
+        h = _HEADING.match(lines[j])
+        if h and len(h.group(1)) <= level:
+            return start, j
+    return start, len(lines)
+
+
+def doc_text(root: Path, doc: str, specs: Optional[Dict[str, Dict[str, Any]]] = None) -> str:
+    specs = specs or {}
+    rel = doc_file(doc, specs.get(doc))
+    lines = (root / rel).read_text(encoding="utf-8").splitlines()
+    ranges = {d: section_range(lines, s["section"]) for d, s in specs.items()
+              if s.get("section") and doc_file(d, s) == rel}
+    own = ranges.get(doc, (0, len(lines)))
+    keep = set(range(*own))
+    for d, (a, b) in ranges.items():
+        if d != doc and own[0] <= a and b <= own[1] and (a, b) != own:
+            keep -= set(range(a, b))
+    return "\n".join(ln if i in keep else "" for i, ln in enumerate(lines))
+
+
+def doc_exists(root: Path, doc: str, specs: Optional[Dict[str, Dict[str, Any]]] = None) -> bool:
+    return (root / doc_file(doc, (specs or {}).get(doc))).exists()
+
+
+def scan_docs(root: Path, docs: List[str], specs: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, List[Token]]:
+    return {d: extract_tokens(doc_text(root, d, specs)) for d in docs}
 
 
 def unregistered(tokens: Dict[str, List[Token]], registry: List[Dict[str, str]],

@@ -96,7 +96,28 @@ docs:
   # Giai đoạn 4B, lớp LLM: chỉ số tự động của cache demo (prereg configs/llm_eval_prereg.yaml)
   reports/4b_llm_auto_metrics.md:
     scope: strict
-    sources: [reports/llm/auto_metrics.json, reports/3d2/comparisons.csv]   # comparisons: số trích trong câu AI sai nghĩa (D48)
+    sources: [reports/llm/auto_metrics.json]
+  # Mục D48 của báo cáo trên là tài liệu riêng (numbers.doc_text): số của nó lấy từ reports/llm/d48_semantic_errors.json
+  # (scripts/d48_semantic_errors.py) và ngưỡng của bản đăng ký 3d-2; KHÔNG được lấy từ auto_metrics.json (số đếm lý do
+  # trượt), dù cùng chữ số in ra (check_numbers: forbidden_sources). Nhãn ô ("hiệp 1") ở reports/numbers_ignore.csv.
+  "reports/4b_llm_auto_metrics.md#d48":
+    scope: strict
+    file: reports/4b_llm_auto_metrics.md
+    section: "## Câu qua validator nhưng sai nghĩa (D48)"
+    sources: [reports/llm/d48_semantic_errors.json]
+    forbidden_sources: [reports/llm/auto_metrics.json]
+  "reports/4b_llm_auto_metrics.md#d48-c1":
+    scope: strict
+    file: reports/4b_llm_auto_metrics.md
+    section: "### C1: thời gian còn lại của hiệp"
+    sources: [reports/llm/d48_semantic_errors.json, configs/3d2_prereg.yaml]
+    forbidden_sources: [reports/llm/auto_metrics.json]
+  "reports/4b_llm_auto_metrics.md#d48-c2":
+    scope: strict
+    file: reports/4b_llm_auto_metrics.md
+    section: "### C2: hiệp"
+    sources: [reports/llm/d48_semantic_errors.json, configs/3d2_prereg.yaml]
+    forbidden_sources: [reports/llm/auto_metrics.json]
   # Giai đoạn 4B: kịch bản demo; số của mô hình lấy đúng nguồn của configs/dashboard_numbers.yaml, số LLM từ auto_metrics
   docs/demo_script.md:
     scope: strict
@@ -137,6 +158,7 @@ scripts:
   reports/repro_check: "scripts/reproduce.sh fast (bản clone mới)"
   reports/derived_numbers.json: scripts/derive_numbers.py
   reports/llm/auto_metrics.json: scripts/llm_auto_metrics.py
+  reports/llm/d48_semantic_errors.json: scripts/d48_semantic_errors.py
   scripts/check_numbers.py: scripts/check_numbers.py
   configs: "(config, đặt tay)"
   data/real/events_v1: scripts/build_real_possessions.py
