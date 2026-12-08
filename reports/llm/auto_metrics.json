@@ -1,0 +1,75 @@
+{
+ "label": "KHÁM PHÁ",
+ "prompt_sha256": "eb126907d0668e976173c75cc4ec5c800cfa486579a97a08666623dc869c3e65",
+ "model": "qwen3:8b@500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+ "items": 43,
+ "no_answer": 0,
+ "requests": 50,
+ "failed_requests": 0,
+ "median_request_duration_s": 28.0,
+ "total_request_minutes": 24.3,
+ "all": {
+  "n": 43,
+  "first_call_pass": 36,
+  "first_call_pass_pct": 83.72,
+  "template": 4,
+  "template_pct": 9.3,
+  "refusals": 0,
+  "retry": 7,
+  "retry_pct": 16.28,
+  "unknown_numbers": 0,
+  "median_item_duration_s": 28.4
+ },
+ "possession": {
+  "n": 40,
+  "first_call_pass": 33,
+  "first_call_pass_pct": 82.5,
+  "template": 4,
+  "template_pct": 10.0,
+  "refusals": 0,
+  "retry": 7,
+  "retry_pct": 17.5,
+  "unknown_numbers": 0,
+  "median_item_duration_s": 28.3
+ },
+ "possession_not_tuned": {
+  "n": 35,
+  "first_call_pass": 28,
+  "first_call_pass_pct": 80.0,
+  "template": 4,
+  "template_pct": 11.43,
+  "refusals": 0,
+  "retry": 7,
+  "retry_pct": 20.0,
+  "unknown_numbers": 0,
+  "median_item_duration_s": 28.7
+ },
+ "context_overview": {
+  "n": 3,
+  "first_call_pass": 3,
+  "first_call_pass_pct": 100.0,
+  "template": 0,
+  "template_pct": 0.0,
+  "refusals": 0,
+  "retry": 0,
+  "retry_pct": 0.0,
+  "unknown_numbers": 0,
+  "median_item_duration_s": 29.0
+ },
+ "failure_reasons": {
+  "phần đặc trưng quá dài": 9,
+  "câu ghép quá dài": 7,
+  "nhắc quá 3 đặc trưng": 6,
+  "nhắc hạng 4–5 mà bỏ hạng 3": 2,
+  "thiếu đặc trưng có |SHAP| lớn nhất": 1
+ },
+ "failed_attempts": 11,
+ "template_items": [
+  "0021500024_0048",
+  "0021500265_0158",
+  "0021500495_0133",
+  "0021500544_0264"
+ ],
+ "stop_rule_template_pct_gt": 10,
+ "stop_rule_triggered": false
+}
