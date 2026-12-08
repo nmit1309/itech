@@ -1,2 +1,5 @@
+# 4B mục 4 (08/12/2026): checkout LF ở mọi máy. Bundle và gói demo kiểm sha256 của file text (ví dụ
+# configs/feature_dictionary_vi.yaml); core.autocrlf=true trên Windows đổi sang CRLF khi clone làm lệch sha256.
+* text=auto eol=lf
 *.sh text eol=lf
 reports/3.5b-0/tables.md export-ignore

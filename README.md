@@ -176,13 +176,12 @@ Trên máy khác, ba bước:
 git clone <url> smartcoach-model && cd smartcoach-model && git checkout <commit>
 # 2. tạo venv từ file khóa môi trường
 python -m venv .venv && source .venv/Scripts/activate      # PowerShell: .venv\Scripts\Activate.ps1
-pip install torch --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements-lock.txt
+pip install -r requirements-lock.txt --extra-index-url https://download.pytorch.org/whl/cpu   # torch==2.14.1+cpu chỉ có ở index CPU
 pip install -e .
 # 3. giải nén gói vào outputs/dashboard_bundle/ và outputs/llm/cache/
 python scripts/unpack_demo.py <đường dẫn>/demo_pack_<commit>.zip
 ```
-`unpack_demo.py` kiểm sha256 từng file, và kiểm `prompt_sha256`, model, digest của gói khớp `configs/llm.yaml` của bản clone; lệch thì dừng, không ghi gì. Sau đó `streamlit run app/Home.py`: không cần mạng, không cần Ollama (`cache_only: true`), thanh bên báo "AI trên máy: không chạy".
+Bản clone phải checkout LF (`.gitattributes`: `* text=auto eol=lf`); bundle kiểm sha256 của file text như `configs/feature_dictionary_vi.yaml`. `unpack_demo.py` kiểm sha256 từng file, và kiểm `prompt_sha256`, model, digest của gói khớp `configs/llm.yaml` của bản clone; lệch thì dừng, không ghi gì. Sau đó `streamlit run app/Home.py`: không cần mạng, không cần Ollama (`cache_only: true`), thanh bên báo "AI trên máy: không chạy".
 
 ## Huấn luyện (Phase 3.2)
 Chạy trong thư mục `smartcoach-model`, đã activate venv. Hiện chỉ có model `dummy` để kiểm thử framework; mọi kết quả trên synthetic đều là "SYNTHETIC - không dùng cho báo cáo".
@@ -238,8 +237,7 @@ git clone --branch v1.2-results https://github.com/nmit1309/itech.git smartcoach
 
 ```bash
 python -m venv .venv && source .venv/Scripts/activate
-pip install torch --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements-lock.txt
+pip install -r requirements-lock.txt --extra-index-url https://download.pytorch.org/whl/cpu   # torch==2.14.1+cpu chỉ có ở index CPU
 pip install -e .
 ```
 

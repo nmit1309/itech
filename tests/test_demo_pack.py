@@ -111,3 +111,11 @@ def test_scripts_exit_2_on_mismatch(tmp_path, monkeypatch):
     _rewrite(z, bad, lambda n, d: d + b"!" if n.endswith("k1.json") else d)
     assert mod.main([str(bad), "--check-only"]) == 2
     assert mod.main([str(z), "--check-only"]) == 0
+
+
+def test_checkout_is_lf_everywhere_so_hashed_text_inputs_match_on_a_fresh_clone():
+    """A fresh Windows clone with core.autocrlf=true wrote CRLF and the bundle refused to load (4B mục 4)."""
+    from pathlib import Path
+    root = Path(dp.__file__).resolve().parents[2]
+    lines = (root / ".gitattributes").read_text(encoding="utf-8").splitlines()
+    assert "* text=auto eol=lf" in lines
