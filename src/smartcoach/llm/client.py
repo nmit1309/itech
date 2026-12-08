@@ -23,7 +23,8 @@ import re
 import time
 import urllib.request
 from dataclasses import dataclass
-from typing import Callable, Dict, Optional, Protocol
+from pathlib import Path
+from typing import Callable, Dict, List, Optional, Protocol
 from zoneinfo import ZoneInfo
 
 from smartcoach.llm import cache
@@ -328,6 +329,30 @@ def shown(f: Facts, part: str) -> str:
     return compose(f, part) if isinstance(f, PossessionFacts) else part
 
 
+def entry_matches(entry: Dict, cfg: LLMConfig) -> bool:
+    """A cache entry is usable only if it was written under this prompt text and this model (name and digest);
+    otherwise the item is treated as not cached (4B, mục 4)."""
+    return (entry.get("prompt_sha256") == PROMPT_SHA256 and entry.get("provider") == cfg.provider
+            and entry.get("model") == cfg.model and (entry.get("model_digest") or "") == (cfg.model_digest or ""))
+
+
+def stale_entries(cfg: LLMConfig) -> List[str]:
+    """File names of cache entries that do not match the prompt / model of the config (shown in the sidebar)."""
+    d = Path(cfg.cache_dir)
+    if not d.is_dir():
+        return []
+    out = []
+    for p in sorted(d.glob("*.json")):
+        try:
+            e = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            out.append(p.name)
+            continue
+        if not entry_matches(e, cfg):
+            out.append(p.name)
+    return out
+
+
 def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = None, tag: str = "",
             now: Optional[Callable[[], dt.datetime]] = None, sleep: Callable[[float], None] = time.sleep,
             read_cache: bool = True, timer: Callable[[], float] = time.perf_counter) -> Dict:
@@ -337,6 +362,8 @@ def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = No
     live, không phải cache đã chốt). Sổ gọi ghi thời gian chạy (giây) của mỗi request."""
     key = key_for(f, cfg)
     hit = cache.read(cfg.cache_dir, key) if read_cache else None
+    if hit is not None and not entry_matches(hit, cfg):
+        hit = None                                   # written under another prompt or model: not cached
     if hit is not None:
         return {**hit, "shown_source": SOURCE_CACHE, "key": key}
     if cfg.cache_only or make_llm is None:

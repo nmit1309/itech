@@ -71,3 +71,8 @@ outputs/dashboard_bundle
 # 4B-3: ảnh chụp màn hình dashboard (trang Possession có thể hiện nhãn người), chỉ local
 outputs/dashboard_screens
 outputs/llm
+# 4B demo pack (CHỨA NHÃN NGƯỜI: không commit, không chia sẻ công khai) and its unpack staging dir
+outputs/demo_pack_*.zip
+outputs/.demo_unpack_tmp/
+# 4B-6 rating packs: the key (item_id -> possession, source) and filled sheets stay local
+outputs/llm_eval/private/

@@ -43,7 +43,7 @@ Có 11 lần gọi trượt.
 | Nhắc hạng bốn hoặc năm mà bỏ hạng ba | 2 |
 | Thiếu đặc trưng có \|SHAP\| lớn nhất | 1 |
 
-Không có lần gọi nào trượt vì số lạ, từ cấm, tên lớp, tên trường, ngoặc lồng hay chiều tăng/giảm. Lỗi chủ yếu là model viết quá dài và kể quá nhiều đặc trưng.
+Mọi lần gọi trượt (11/50) đều do độ dài hoặc cách chọn đặc trưng (số lượng, thứ tự); không lần nào trượt vì số lạ, sai chiều, từ cấm hay tên trường. Lỗi chủ yếu là model viết quá dài và kể quá nhiều đặc trưng; hai lần gọi chỉ trượt vì bỏ đặc trưng hạng ba hoặc thiếu đặc trưng có |SHAP| lớn nhất.
 
 ## Hạn chế
 - Model mở cỡ nhỏ, chỉ chạy CPU; kết quả gắn với digest model và `prompt_sha256` trong prereg.

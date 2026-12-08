@@ -26,11 +26,16 @@ def page(title: str) -> Optional[Bundle]:
 
 
 def local_status_sidebar() -> None:
-    """Dòng trạng thái AI trên máy (chỉ khi provider: ollama). Không bao giờ báo lỗi đỏ."""
+    """Dòng trạng thái AI trên máy (chỉ khi provider: ollama). Không bao giờ báo lỗi đỏ.
+    Cache có mục lệch prompt_sha256 hoặc model/digest so với config: cảnh báo vàng; các mục đó coi như chưa có cache."""
+    from smartcoach.llm import client as llm_client
     from smartcoach.llm import local
     from smartcoach.llm.config import load_config
 
     cfg = load_config()
+    stale = llm_client.stale_entries(cfg)
+    if stale:
+        st.sidebar.warning(text.LLM_STALE_CACHE.format(n=len(stale)))
     if cfg.provider != "ollama":
         return
     s = local.status(cfg)

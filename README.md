@@ -161,6 +161,29 @@ python scripts/build_llm_cache.py                    # sau khi chốt model và 
 ```
 Sinh trực tiếp trên dashboard: đặt `cache_only: false`; khi Ollama đang chạy, ô LLM có nút **Sinh lại trực tiếp** (thanh bên hiện "AI trên máy: sẵn sàng (model)"). Câu sinh trực tiếp qua bộ kiểm tra như thường, ghi vào `outputs/llm/live/`, không ghi đè cache đã chốt. Ollama không chạy thì nút ẩn.
 
+Prompt v1 đã đóng băng (`prompt_sha256` trong `configs/llm.yaml`, D46). Khóa cache gồm sha256 của prompt và `tên@digest` của model; mục cache viết với prompt hay model khác bị bỏ qua (hiện câu mẫu), và thanh bên hiện cảnh báo vàng.
+
+### Chạy demo trên máy khác
+> **Gói demo chứa nhãn người** (trong bundle) và cache LLM. Chỉ chép tay giữa máy của nhóm; **không chia sẻ công khai**, không đưa lên git hay dịch vụ lưu trữ công khai.
+
+Trên máy đã có bundle và cache, đóng gói (zip tất định, kèm `demo_manifest.json` với sha256 từng file, commit, `prompt_sha256`, model và digest):
+```bash
+python scripts/pack_demo.py      # ghi outputs/demo_pack_<commit>.zip (gitignore)
+```
+Trên máy khác, ba bước:
+```bash
+# 1. clone đúng commit ghi trong tên gói
+git clone <url> smartcoach-model && cd smartcoach-model && git checkout <commit>
+# 2. tạo venv từ file khóa môi trường
+python -m venv .venv && source .venv/Scripts/activate      # PowerShell: .venv\Scripts\Activate.ps1
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements-lock.txt
+pip install -e .
+# 3. giải nén gói vào outputs/dashboard_bundle/ và outputs/llm/cache/
+python scripts/unpack_demo.py <đường dẫn>/demo_pack_<commit>.zip
+```
+`unpack_demo.py` kiểm sha256 từng file, và kiểm `prompt_sha256`, model, digest của gói khớp `configs/llm.yaml` của bản clone; lệch thì dừng, không ghi gì. Sau đó `streamlit run app/Home.py`: không cần mạng, không cần Ollama (`cache_only: true`), thanh bên báo "AI trên máy: không chạy".
+
 ## Huấn luyện (Phase 3.2)
 Chạy trong thư mục `smartcoach-model`, đã activate venv. Hiện chỉ có model `dummy` để kiểm thử framework; mọi kết quả trên synthetic đều là "SYNTHETIC - không dùng cho báo cáo".
 

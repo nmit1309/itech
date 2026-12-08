@@ -651,7 +651,8 @@ def test_llm_box_note_for_ai_text_and_for_template(tmp_path, monkeypatch, case):
     body = "Văn bản giả của AI cho mục tổng quan." if case == "ai" else template(f)
     cache.write(c.cache_dir, client.key_for(f, c),
                 {"text": body, "source": "LLM" if case == "ai" else "mẫu", "attempts": [{}, {}],
-                 "refused": False, "validator": {"ok": True, "errors": []}})
+                 "refused": False, "validator": {"ok": True, "errors": []}, "prompt_sha256": PROMPT_SHA256,
+                 "provider": c.provider, "model": c.model, "model_digest": c.model_digest})
     _load.cache_clear()
     at = AppTest.from_file(str(ROOT / "app/Home.py"), default_timeout=120).run()
     assert not at.exception
@@ -1390,3 +1391,18 @@ def test_prereg_sample_follows_the_rule():
     pool = sorted((x for x in demo if x not in tuned),
                   key=lambda x: hashlib.sha256((x + "llm-eval-v1").encode()).hexdigest())
     assert p["human_rating"]["sample"] == pool[:30]
+
+
+def test_cache_entry_of_another_prompt_or_digest_is_ignored_and_listed(tmp_path):
+    c = ocfg(tmp_path)
+    out = client.explain(poss(), c, make_llm=lambda: FakeLLM([GOOD]))
+    assert client.stale_entries(c) == []
+    p = Path(c.cache_dir) / f"{out['key']}.json"
+    e = json.loads(p.read_text(encoding="utf-8"))
+    for bad in ({"prompt_sha256": "0" * 64}, {"model_digest": "f" * 64}):
+        p.write_text(json.dumps({**e, **bad}), encoding="utf-8")
+        assert client.stale_entries(c) == [p.name]
+        again = client.explain(poss(), ocfg(tmp_path, cache_only=True))
+        assert again["shown_source"] == "mẫu"                    # treated as not cached
+    p.write_text(json.dumps(e), encoding="utf-8")
+    assert client.explain(poss(), ocfg(tmp_path, cache_only=True))["shown_source"] == "cache"
