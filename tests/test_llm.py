@@ -1121,7 +1121,7 @@ def test_cache_key_changes_with_one_character_of_the_prompt():
 
 
 def test_explain_misses_a_cache_written_under_another_prompt(tmp_path, monkeypatch):
-    c = ocfg(tmp_path)
+    c = ocfg(tmp_path, prompt_sha256=None)      # no frozen hash: the guard tested below would stop the call
     client.explain(poss(), c, make_llm=lambda: FakeLLM([GOOD]))
     monkeypatch.setattr(client, "PROMPT_SHA256", "0" * 64)                  # the prompt text changed
     fake = FakeLLM([GOOD])
@@ -1346,3 +1346,17 @@ def test_possession_page_shows_exactly_the_payload_and_the_composed_note(tmp_pat
     assert any(t.LLM_COMPOSED_NOTE == str(c.value) for c in at.caption)
     assert any(template(f) == str(m.value) for m in at.markdown)
     _load.cache_clear()
+
+
+def test_frozen_prompt_sha256_in_config_matches_the_code():
+    """D46: prompt v1 frozen on 08/12/2026; changing the prompt text breaks this test (then: D-log, new version)."""
+    from smartcoach.llm import prompt as pr
+    c = load_config()
+    assert c.prompt_version == pr.PROMPT_VERSION == "v1"
+    assert c.prompt_sha256 == pr.PROMPT_SHA256 == pr.prompt_sha256()
+
+
+def test_client_refuses_to_call_with_a_prompt_that_differs_from_the_frozen_hash(tmp_path):
+    c = ocfg(tmp_path, prompt_sha256="0" * 64)
+    with pytest.raises(AssertionError, match="prompt_sha256"):
+        client.explain(poss(), c, make_llm=lambda: FakeLLM([GOOD]))

@@ -345,6 +345,7 @@ def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = No
                 "key": key, "validator": validate(part, f, cfg.max_words).to_dict(), "attempts": [],
                 "cached": False, "refused": False}
     assert cfg.prompt_version == PROMPT_VERSION, "configs/llm.yaml prompt_version differs from prompt.py"
+    assert cfg.prompt_sha256 in (None, PROMPT_SHA256), "configs/llm.yaml prompt_sha256 differs from prompt.py (D46)"
     clock = now or (lambda: dt.datetime.now(dt.timezone.utc))
     _check_limits(cfg, quota_day(clock()))
     llm = make_llm()

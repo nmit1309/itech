@@ -10,12 +10,17 @@
 # phi thương mại.
 # Khóa API: biến môi trường GEMINI_API_KEY (hoặc ANTHROPIC_API_KEY) hoặc .streamlit/secrets.toml (gitignore).
 # Không commit khóa.
-# Tái lập dựa trên cache theo hash (sha256 của facts sắp xếp khóa + prompt_version + provider + model).
+# Tái lập dựa trên cache theo hash (sha256 của facts sắp xếp khóa + prompt_sha256 + provider + model; D46).
 
 # Đổi sang Ollama (model mở chạy trên máy) ngày 08/12/2026, vẫn trước khi đóng băng prompt và commit prereg: D45.
 # Khối gemini và anthropic giữ nguyên để dùng lại.
 provider: ollama
+# ĐÓNG BĂNG 08/12/2026 (D46), trước khi commit configs/llm_eval_prereg.yaml. Mọi thay đổi prompt hay model sau đó là
+# sai lệch, ghi D-log. prompt_sha256 = sha256 của toàn bộ văn bản prompt: system prompt SYSTEM_V1 cộng lời nhắc TASK
+# của cả ba loại (src/smartcoach/llm/prompt.py, prompt_text()); test kiểm rằng code khớp giá trị này, và client từ
+# chối gọi LLM nếu không khớp.
 prompt_version: v1
+prompt_sha256: eb126907d0668e976173c75cc4ec5c800cfa486579a97a08666623dc869c3e65
 max_words: 120
 # cache và sổ gọi (gitignore, không nằm trong outputs/dashboard_bundle để build lại bundle không xóa cache)
 cache_dir: outputs/llm/cache

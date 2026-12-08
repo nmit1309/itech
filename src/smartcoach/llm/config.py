@@ -49,6 +49,8 @@ class LLMConfig:
     keep_alive: Optional[str] = None
     # ứng viên chưa chốt: tên -> digest (llm_trial.py --model <tên>)
     candidates: Optional[dict] = None
+    # sha256 của toàn bộ văn bản prompt khi đóng băng (D46); client so với prompt.PROMPT_SHA256 trước khi gọi
+    prompt_sha256: Optional[str] = None
 
     @property
     def model_id(self) -> str:
