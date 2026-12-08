@@ -79,13 +79,17 @@ def bundle_dir(tmp_path_factory):
     return d
 
 
+SEGMENTED = ("dim", "cell")      # 4B-UI: the context page uses segmented buttons (same keys as the former selectboxes)
+
+
 def _run(bundle_dir, page, monkeypatch, **widgets):
     from streamlit.testing.v1 import AppTest
     monkeypatch.setenv("SMARTCOACH_BUNDLE", str(bundle_dir))
     monkeypatch.setenv("SMARTCOACH_LLM_CACHE_DIR", str(bundle_dir / "llm_cache_empty"))   # no cached LLM text
     at = AppTest.from_file(str(ROOT / PAGES[page]), default_timeout=120).run()
     for key, value in widgets.items():
-        at.selectbox(key=key).set_value(value).run()
+        w = at.button_group(key=key) if key in SEGMENTED else at.selectbox(key=key)   # 4B-UI: dim/cell segmented
+        w.set_value(value).run()
     assert not at.exception, [e.value for e in at.exception]
     assert not at.error, [e.value for e in at.error]
     return at
@@ -194,7 +198,7 @@ def test_possession(bundle_dir, monkeypatch, which):
 @pytest.mark.parametrize("dim,cell", [(d, c) for d, cells in ctx.DIMENSIONS.items() for c in cells])
 def test_context_page(bundle_dir, monkeypatch, dim, cell):
     at = _run(bundle_dir, "ctx", monkeypatch, dim=dim)
-    at.selectbox(key="cell").set_value(cell).run()
+    at.button_group(key="cell").set_value(cell).run()
     assert not at.exception and not at.error
     shown = _shown(at)
     hit = ctx.comparison_for_cell(dim, cell)
@@ -219,7 +223,7 @@ def test_context_page_passes_exactly_two_overall(bundle_dir, monkeypatch):
     seen = {}
     for dim, cell in (("time_left", "lt2"), ("quarter", "q1")):
         at = _run(bundle_dir, "ctx", monkeypatch, dim=dim)
-        at.selectbox(key="cell").set_value(cell).run()
+        at.button_group(key="cell").set_value(cell).run()
         df = at.dataframe[0].value
         for t, s in zip(df["lớp được model phân loại"], df["kết luận"]):
             seen[(ctx.comparison_for_cell(dim, cell)[0], t)] = s
@@ -354,3 +358,22 @@ def test_source_chip_on_every_demo_possession(bundle_dir, monkeypatch):
         assert not at.exception and not at.error, pid
         chips = re.findall(r'<span class="sc-chip">([^<]*)</span>', _raw_html(at))
         assert chips == [src] and src in ("M4 B0", "OOF"), (pid, chips)
+
+
+
+def test_context_bars_in_registration_order_with_exactly_two_passing(bundle_dir, monkeypatch):
+    """4B-UI: the eight registered comparisons as diverging bars, in registration order (C1, C2; tactics in the fixed
+    order), never by size; exactly the two passing ones (C1 isolation, C1 motion offense) marked 'ok'."""
+    from smartcoach.dashboard.data import TACTICS4
+    for dim, cell in (("time_left", "gt6"), ("quarter", "q2"), ("quarter", "q4")):
+        at = _run(bundle_dir, "ctx", monkeypatch, dim=dim, cell=cell)
+        bars = re.findall(r'<li class="([^"]*)" data-cmp="(C\d)" data-tactic="([a-z_]+)"', _raw_html(at))
+        assert [(c, t) for _, c, t in bars] == [(c, t) for c in ("C1", "C2") for t in TACTICS4]
+        passed = [(c, t) for k, c, t in bars if "pass" in k.split()]
+        assert passed == [("C1", "isolation"), ("C1", "motion_offense")]
+        status = re.findall(r'<li class="([^"]*)"[^>]*>.*?<span class="sc-status">([^<]*)</span></li>', _raw_html(at))
+        assert [s for k, s in status if "pass" in k.split()] == ["Đạt quy tắc kết luận"] * 2
+        assert all(s != "Đạt quy tắc kết luận" for k, s in status if "pass" not in k.split())
+    c = pd.read_parquet(bundle_dir / "context.parquet")
+    by_size = c.reindex(c["diff_pp"].abs().sort_values(ascending=False).index)
+    assert list(ctx.registered_order(c)["tactic"]) != list(by_size["tactic"])    # the order is not the size order

@@ -134,21 +134,21 @@ h1, h2, h3, .stApp h1, .stApp h2, .stApp h3 {{ font-family: {FONT_DISPLAY}; font
 .sc-panel {{ background: var(--sc-panel); border: 1px solid var(--sc-line); padding: 0.9rem 1.1rem; margin-bottom: 0.8rem; }}
 .sc-panel .sc-body {{ color: var(--sc-text); line-height: 1.5; }}
 
-/* diverging bars (context page) */
+/* diverging bars (context page): name | value on one line, the axis on its own line, then the status */
 .sc-div {{ list-style: none; padding: 0; margin: 0; }}
-.sc-div li {{ display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr minmax(8rem, 11rem); column-gap: 0.8rem;
-  align-items: center; padding: 0.45rem 0; border-top: 1px solid var(--sc-line); margin: 0; }}
+.sc-div li {{ display: grid; grid-template-columns: 1fr auto; column-gap: 0.8rem; row-gap: 0.25rem;
+  align-items: baseline; padding: 0.55rem 0 0.5rem 0; border-top: 1px solid var(--sc-line); margin: 0; }}
 .sc-div li.dim {{ opacity: 0.45; }}
 .sc-div .sc-name {{ font-weight: 600; color: var(--sc-text); }}
 .sc-div .sc-cid {{ color: var(--sc-muted); font-size: 0.78rem; letter-spacing: 0.12em; margin-right: 0.4rem; }}
-.sc-div .sc-axis {{ position: relative; height: 22px; }}
+.sc-div .sc-axis {{ grid-column: 1 / 3; grid-row: 2; position: relative; height: 18px; display: block; }}
 .sc-div .sc-zero {{ position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--sc-muted); }}
-.sc-div .sc-bar {{ position: absolute; top: 6px; height: 10px; background: var(--sc-muted); }}
+.sc-div .sc-bar {{ position: absolute; top: 4px; height: 10px; background: var(--sc-muted); }}
 .sc-div li.pass .sc-bar {{ background: var(--sc-ok); }}
-.sc-div .sc-ci {{ position: absolute; top: 10px; height: 2px; background: var(--sc-text); opacity: 0.8; }}
-.sc-div .sc-num {{ font-family: {FONT_DISPLAY}; font-style: italic; font-weight: 800; font-size: 1.1rem; color: var(--sc-text); }}
-.sc-div .sc-cis {{ color: var(--sc-muted); font-size: 0.8rem; display: block; }}
-.sc-div .sc-status {{ grid-column: 1 / 4; font-size: 0.8rem; color: var(--sc-muted); }}
+.sc-div .sc-ci {{ position: absolute; top: 8px; height: 2px; background: var(--sc-text); opacity: 0.8; }}
+.sc-div .sc-num {{ font-family: {FONT_DISPLAY}; font-style: italic; font-weight: 800; font-size: 1.15rem; color: var(--sc-text); }}
+.sc-div .sc-cis {{ color: var(--sc-muted); font-size: 0.8rem; margin-left: 0.5rem; }}
+.sc-div .sc-status {{ grid-column: 1 / 3; grid-row: 3; font-size: 0.8rem; color: var(--sc-muted); }}
 .sc-div li.pass .sc-status {{ color: var(--sc-ok); font-weight: 600; letter-spacing: 0.06em; }}
 
 /* segmented control: skewed segments, selected in accent */
@@ -172,7 +172,6 @@ h1, h2, h3, .stApp h1, .stApp h2, .stApp h3 {{ font-family: {FONT_DISPLAY}; font
   .sc-hero .sc-title {{ font-size: 2.4rem; }}
   .sc-hero .sc-title.long {{ font-size: 1.6rem; }}
   .stApp h1 {{ font-size: 2rem; }}
-  .sc-div li {{ grid-template-columns: 1fr; }}
 }}
 """
 

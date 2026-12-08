@@ -105,3 +105,18 @@ def comparison_for_cell(dimension: str, cell: str) -> Optional[Tuple[str, str]]:
             if dim == dimension and cell in cells:
                 return cid, side
     return None
+
+
+# ---------------------------------------------------------------- 4B-UI: registration order (never by size)
+REGISTERED_ORDER = ["C1", "C2"]       # configs/3d2_prereg.yaml comparisons.list (tier A; C3, C4 not run)
+
+
+def registered_order(table: pd.DataFrame) -> pd.DataFrame:
+    """Rows in registration order: comparison as listed in the prereg, then the four tactics in the project's fixed
+    order (data.TACTICS4). Never sorted by the size of the difference, so the page is not a ranking."""
+    from smartcoach.dashboard.data import TACTICS4
+    key_c = table["comparison"].map({c: i for i, c in enumerate(REGISTERED_ORDER)})
+    key_t = table["tactic"].map({t: i for i, t in enumerate(TACTICS4)})
+    if key_c.isna().any() or key_t.isna().any():
+        raise ValueError("context table has a comparison or tactic outside the registered list")
+    return table.assign(_c=key_c, _t=key_t).sort_values(["_c", "_t"]).drop(columns=["_c", "_t"]).reset_index(drop=True)

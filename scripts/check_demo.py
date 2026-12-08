@@ -73,9 +73,9 @@ def check(app_root: Path = ROOT) -> dict:
     shown_ctx = set()
     for dim, cells in ctx.DIMENSIONS.items():          # every cell of every dimension: both comparisons appear
         for cell in cells:
-            at.selectbox(key="dim").set_value(dim)
+            at.button_group(key="dim").set_value(dim)        # 4B-UI: segmented buttons, same keys
             at.run()
-            at.selectbox(key="cell").set_value(cell)
+            at.button_group(key="cell").set_value(cell)
             at.run()
             _common(at, f"Bối cảnh {dim}/{cell}", errs, notes)
             md = [str(m.value) for m in at.markdown]
