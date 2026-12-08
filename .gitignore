@@ -79,3 +79,6 @@ outputs/.demo_unpack_tmp/
 # 4B-6 rating packs: the key (item_id -> possession, source) and filled sheets stay local
 # gói chấm sinh lại từ cache demo; private/key.csv là khóa, không phát cho người chấm
 outputs/llm_eval/
+# GH-ITECH (09/12/2026): kết quả kiểm tra demo cục bộ và mockup UI (có chữ "KHUYẾN NGHỊ" và số EV, trái D41), chỉ local
+outputs/demo_check.json
+docs/ui/
