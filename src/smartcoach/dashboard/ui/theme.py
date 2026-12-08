@@ -64,8 +64,8 @@ h1, h2, h3, .stApp h1, .stApp h2, .stApp h3 {{ font-family: {FONT_DISPLAY}; font
 /* banner (fixed warning strip): keep it a st.warning, restyle it */
 [data-testid="stAlertContentWarning"] {{ color: var(--sc-text); }}
 [data-testid="stAlert"] {{ border-radius: 2px; }}
-[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) {{ background: rgba(255, 107, 26, 0.10);
-  border-left: 3px solid var(--sc-accent); }}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {{
+  background: rgba(255, 107, 26, 0.09) !important; border-left: 3px solid var(--sc-accent); border-radius: 0; }}
 
 /* bordered containers, expanders, tables */
 [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stExpander"] details {{ background: var(--sc-panel);

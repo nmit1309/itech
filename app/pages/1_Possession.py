@@ -4,8 +4,10 @@ import pandas as pd
 import streamlit as st
 
 from smartcoach.dashboard import plots, text, ui
-from smartcoach.dashboard.data import CLASSES5, TACTICS4
-from smartcoach.dashboard.view import CLASS_VI, class_caveat, fmt, fmt_clock, prediction, trajectory, waterfall_items
+from smartcoach.dashboard.data import CLASSES5
+from smartcoach.dashboard.ui import components as uc
+from smartcoach.dashboard.view import (CLASS_VI, fmt, fmt_clock, poss_notes, prediction, prob_rows,
+                                       trajectory, waterfall_items)
 
 b = ui.page(text.POSS_TITLE)
 if b is not None:
@@ -34,8 +36,16 @@ if b is not None:
 
     row = P.set_index("possession_id").loc[pid]
     pr = prediction(row)
-    left, right = st.columns([3, 2])
+    wf = waterfall_items(b, pid)
+    left, right = st.columns([11, 9], gap="large")
     with left:
+        uc.hero(text.POSS_HERO_LABEL, CLASS_VI[pr["pred5"]], fmt(pr["probs"][pr["pred5"]], 2), text.POSS_HERO_UNIT,
+                chips=[pr["source_key"]])
+        st.caption(text.POSS_SOURCE.format(source=pr["source"]))
+        st.caption(text.POSS_NOT_TRUTH)
+        if pr["pred5"] == "ambiguous":
+            st.caption(text.POSS_FORCED.format(cls=CLASS_VI[pr["pred4"]]))
+        uc.label(text.POSS_COURT)
         traj, holder = trajectory(b, pid)
         st.plotly_chart(plots.court_animation(traj, holder), width="stretch", key="court")
         st.caption(text.LEGEND_NOTE)
@@ -46,27 +56,19 @@ if b is not None:
         if row["interp_ratio"] > 0:
             st.caption(text.POSS_INTERP.format(pct=fmt(row["interp_ratio"] * 100, 1, pct=True)))
     with right:
-        st.markdown(text.POSS_LABEL.format(cls=CLASS_VI[pr["pred5"]]))
-        st.caption(text.POSS_SOURCE.format(source=pr["source"]))
-        st.caption(text.POSS_NOT_TRUTH)
-        if pr["pred5"] == "ambiguous":
-            st.caption(text.POSS_FORCED.format(cls=CLASS_VI[pr["pred4"]]))
-        probs = pd.DataFrame({"lớp": [CLASS_VI[c] for c in CLASSES5],
-                              "xác suất": [fmt(pr["probs"][c], 2) for c in CLASSES5]})
-        st.dataframe(probs, hide_index=True, width="stretch")
-        for shown in {pr["pred5"], pr["pred4"]}:
-            cav = class_caveat(shown, g)
-            if cav:
-                st.warning(cav)
+        uc.label(text.POSS_PROBS)
+        uc.bar_list(prob_rows(pr))
+        if wf is not None:
+            ui.llm_box(b, "possession", pid)
+        notes = poss_notes(row, pr, g)
+        if notes:
+            uc.label(text.POSS_NOTES)
+            uc.note_list(notes)
         if isinstance(row["human_label"], str):
             verdict = "khớp" if row["human_label"] == pr["pred5"] else "không khớp"
             st.info(text.POSS_HUMAN.format(cls=CLASS_VI[row["human_label"]], verdict=verdict))
-        if row["weak_rule_empty"]:
-            st.caption(text.FLAG_RULE_EMPTY)
-        if row["excluded_from_fit"]:
-            st.caption(text.FLAG_EXCLUDED)
 
-    wf = waterfall_items(b, pid)
+    uc.label(text.POSS_SHAP)
     if wf is None:
         st.info(text.SHAP_NONE)
     else:
@@ -82,6 +84,4 @@ if b is not None:
             "nhóm": [it["group"] for it in wf["items"]],
         }), hide_index=True, width="stretch",
             column_config={text.LEVEL_COLUMN: st.column_config.TextColumn(help=text.LEVEL_HELP)})
-
-    if wf is not None:
-        ui.llm_box(b, "possession", pid)
+    ui.footer(b)

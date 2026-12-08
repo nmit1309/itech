@@ -337,3 +337,20 @@ def test_nothing_is_loaded_from_the_network(bundle_dir, monkeypatch):
         at = _run(bundle_dir, page, monkeypatch)
         assert not NET.search(_raw_html(at)), page
         assert not NET.search("\n".join(str(m.value) for m in at.markdown)), page
+
+
+def test_source_chip_on_every_demo_possession(bundle_dir, monkeypatch):
+    """4B-UI: the hero always carries the prediction source chip (M4 B0 or OOF), on all 40 demo possessions."""
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setenv("SMARTCOACH_BUNDLE", str(bundle_dir))
+    monkeypatch.setenv("SMARTCOACH_LLM_CACHE_DIR", str(bundle_dir / "llm_cache_empty"))
+    P = pd.read_parquet(bundle_dir / "possessions.parquet")
+    demo = P[P["in_demo"]]
+    assert len(demo) == 40
+    at = AppTest.from_file(str(ROOT / PAGES["poss"]), default_timeout=120).run()
+    for pid, game, src in zip(demo["possession_id"], demo["game_id"], demo["pred_source"]):
+        at.selectbox(key="game").set_value(game).run()
+        at.selectbox(key="possession").set_value(pid).run()
+        assert not at.exception and not at.error, pid
+        chips = re.findall(r'<span class="sc-chip">([^<]*)</span>', _raw_html(at))
+        assert chips == [src] and src in ("M4 B0", "OOF"), (pid, chips)

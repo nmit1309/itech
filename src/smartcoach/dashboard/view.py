@@ -190,3 +190,28 @@ def class_caveat_required(pred: str, get_number) -> Optional[List[str]]:
     if pred == "isolation":
         return ["yếu nhất"]
     return None
+
+
+# ---------------------------------------------------------------- 4B-UI: what the possession page shows, as data
+def prob_rows(pr: Dict) -> List[Dict]:
+    """Rows of the 'Xác suất theo lớp' bar list: the five classes by probability (ties keep the class order); the
+    predicted class highlighted. Values printed with fmt (two decimals, as the former table)."""
+    order = sorted(CLASSES5, key=lambda c: -pr["probs"][c])
+    return [{"rank": str(i + 1), "name": CLASS_VI[c], "value": fmt(pr["probs"][c], 2), "frac": pr["probs"][c],
+             "highlight": c == pr["pred5"], "class": c} for i, c in enumerate(order)]
+
+
+def poss_notes(row: pd.Series, pr: Dict, get_number) -> List[str]:
+    """'Lưu ý' items written by code, word for word as before: class caveats (predicted class and the forced choice),
+    rule left empty, excluded from fit."""
+    out = []
+    for shown in dict.fromkeys([pr["pred5"], pr["pred4"]]):
+        cav = class_caveat(shown, get_number)
+        if cav:
+            out.append(cav)
+    from smartcoach.dashboard import text
+    if row["weak_rule_empty"]:
+        out.append(text.FLAG_RULE_EMPTY)
+    if row["excluded_from_fit"]:
+        out.append(text.FLAG_EXCLUDED)
+    return out
