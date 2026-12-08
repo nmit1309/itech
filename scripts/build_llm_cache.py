@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from smartcoach.dashboard.view import load_bundle  # noqa: E402
 from smartcoach.llm import cache, client  # noqa: E402
 from smartcoach.llm.config import api_key, load_config  # noqa: E402
-from smartcoach.llm.facts import build_facts, cache_key  # noqa: E402
+from smartcoach.llm.facts import build_facts  # noqa: E402
 
 PREREG = "configs/llm_eval_prereg.yaml"
 STOP_AFTER_NO_ANSWER = 2
@@ -48,7 +48,7 @@ def main(argv=None):
     b = load_bundle()
     todo = [(k, x, build_facts(b, k, x)) for k, x in items(b)]
     missing = [(k, x, f) for k, x, f in todo
-               if cache.read(cfg.cache_dir, cache_key(f, cfg.prompt_version, cfg.provider, cfg.model_id)) is None]
+               if cache.read(cfg.cache_dir, client.key_for(f, cfg)) is None]
     print(f"provider {cfg.provider}, model {cfg.model_id if cfg.model else '(trống)'}: {len(todo)} mục, "
           f"đã có cache {len(todo) - len(missing)}, còn {len(missing)}")
     if args.dry_run or not missing:

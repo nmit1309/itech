@@ -169,11 +169,29 @@ def build_facts(b: Bundle, kind: str, key: str) -> Facts:
 
 
 # ---------------------------------------------------------------- serialisation and cache key
+# D46: for a possession the LLM writes only part (b), the features. (a) class + probability + the rule sentence and
+# (c) the class caveat are written by code (llm/compose.py), so these fields are not sent to the LLM.
+NOT_SENT = {"possession": ("weak_rule_empty", "class_caveat", "caveat_required")}
+
+
 def facts_json(f: Facts) -> str:
-    """Deterministic JSON (sorted keys, no None fields): what is sent to the API and hashed."""
+    """Deterministic JSON (sorted keys, no None fields) of the whole facts: hashed into the cache key."""
     return json.dumps(f.model_dump(exclude_none=True), ensure_ascii=False, sort_keys=True, indent=1)
 
 
-def cache_key(f: Facts, prompt_version: str, provider: str, model: str) -> str:
-    raw = "\n".join((facts_json(f), prompt_version, provider, model))
+def payload(f: Facts) -> dict:
+    """The part of the facts sent to the LLM (and shown under "Xem dữ liệu đưa cho AI")."""
+    d = f.model_dump(exclude_none=True)
+    for k in NOT_SENT.get(f.kind, ()):
+        d.pop(k, None)
+    return d
+
+
+def payload_json(f: Facts) -> str:
+    return json.dumps(payload(f), ensure_ascii=False, sort_keys=True, indent=1)
+
+
+def cache_key(f: Facts, prompt_sha256: str, provider: str, model: str) -> str:
+    """sha256 of the whole facts + sha256 of the prompt text (D46: was prompt_version) + provider + model."""
+    raw = "\n".join((facts_json(f), prompt_sha256, provider, model))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()

@@ -12,9 +12,10 @@ from smartcoach.dashboard import bundle as bd
 from smartcoach.llm import cache, client
 from smartcoach.llm.config import load_config
 from smartcoach.llm.facts import (ContextFacts, ContextRow, Feature, Metric, OverviewFacts, PossessionFacts,
-                                  build_facts, cache_key, facts_json)
-from smartcoach.llm.prompt import PROMPT_VERSION, SYSTEM_V1, user_message
-from smartcoach.llm.templates import template
+                                  build_facts, cache_key, facts_json, payload_json)
+from smartcoach.llm.prompt import PROMPT_SHA256, PROMPT_VERSION, SYSTEM_V1, user_message
+from smartcoach.llm.compose import compose
+from smartcoach.llm.templates import template, template_part
 from smartcoach.llm.validator import validate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,7 +72,8 @@ def ctxf() -> ContextFacts:
 # the two features with the largest |SHAP| (D46: the validator wants both, each in its own sentence or same sign)
 FEAT2 = (" Đặc trưng A ở mức cao (59 ft) làm tăng khả năng model chọn lớp này (đóng góp SHAP +0,90). Đặc trưng B ở "
          "mức thấp (6,1 ft) làm giảm khả năng model chọn lớp này (đóng góp SHAP −0,56).")
-GOOD = "Pha 0021500002_0086 (đồng hồ 7:41) được model phân loại là fast break, với xác suất 0,38." + FEAT2
+# D46: for a possession the LLM writes part (b) only; ids and clocks are still ignored by the number check
+GOOD = FEAT2.strip() + " Pha 0021500002_0086 bắt đầu lúc 7:41."
 
 
 # what may leave the machine for one possession (D43: no human label, no tracking, no blind-pack id)
@@ -114,7 +116,7 @@ def test_good_text_passes_ids_and_clock_ignored():
     ("Pha được model phân loại là fast break; đội dùng chiến thuật này.", "từ cấm"),
     ("Pha được model phân loại là fast break; tối ưu.", "từ cấm"),
     ("Pha được model phân loại là fast break, nhiều điểm.", "từ cấm"),
-    ("Pha này là fast break với xác suất 0,38.", "model phân loại"),
+    ("Đặc trưng A làm tăng khả năng, với xác suất 0,38.", "câu đầu/câu cuối"),   # D46: (a) owns "xác suất"
     ("Pha được model phân loại là fast break. " + "từ " * 120, "quá dài"),
 ])
 def test_validator_rejects(bad, why):
@@ -155,8 +157,9 @@ def test_templates_pass_validator_on_synthetic_facts():
               ctxf(), OverviewFacts(messages=["A: x", "B: y", "C: z"], metrics=[Metric(name="m", value="0,491",
                                                                                        registry_key="k")],
                                     limitations=["hạn chế"])):
-        r = validate(template(f), f)
+        r = validate(template_part(f), f)          # D46: the template's (b) for a possession
         assert r.ok, (template(f), r.errors)
+        assert len(template(f).split()) <= 120
 
 
 @pytest.mark.skipif(not REAL, reason="locked inputs not on this machine")
@@ -172,14 +175,16 @@ def test_templates_pass_validator_on_every_demo_fact(tmp_path_factory):
     n_human = n_two = 0
     for kind, key in items:
         f = build_facts(b, kind, key)
-        r = validate(template(f), f)
+        r = validate(template_part(f), f)
         assert r.ok, (key, r.errors)
-        sent = facts_json(f)
+        assert len(template(f).split()) <= 120, key
+        sent = payload_json(f)                                       # D46: what goes to the LLM
         assert not any(i in sent for i in blind), key                # no blind-pack id goes to the API
         assert_no_private(sent)
         if kind == "possession":                                     # the human label is in the bundle, not in facts
             row = b.possessions.set_index("possession_id").loc[key]
             assert "human_label" in b.possessions.columns and set(json.loads(sent)) <= POSSESSION_KEYS, key
+            assert not {"weak_rule_empty", "class_caveat", "caveat_required"} & set(json.loads(sent)), key
             for x in json.loads(sent)["top_features"]:                # level, but no threshold or sample size
                 assert set(x) == FEATURE_KEYS and x["level"] in ("thấp", "trung bình", "cao"), key
             t = template(f)                                          # the three parts of the template
@@ -187,7 +192,9 @@ def test_templates_pass_validator_on_every_demo_fact(tmp_path_factory):
             assert ") (" not in t, key                                   # 1b (D46): no nested parentheses
             assert t.count(" ở mức ") in (2, 3) and ("Luật gán nhãn" in t) == f.weak_rule_empty, key
             n_two += t.count(" ở mức ") == 2
-            assert (f.class_caveat is None) or t.endswith(f.class_caveat), key
+            assert (f.class_caveat is None and "Lưu ý" not in t) or t.endswith("Lưu ý: " + f.class_caveat), key
+            for tok in f.caveat_required or []:                      # D46: was a validator check
+                assert tok in t, key
             if isinstance(row["human_label"], str):
                 n_human += 1
     assert n_human > 0                                               # the check above saw labelled possessions
@@ -230,9 +237,10 @@ def test_llm_pass_then_cache_hit(tmp_path):
     c = cfg(tmp_path)
     fake = FakeLLM([GOOD])
     out = client.explain(poss(), c, make_llm=lambda: fake)
-    assert out["shown_source"] == "LLM" and out["text"] == GOOD and len(fake.calls) == 1
+    assert out["shown_source"] == "LLM" and out["part"] == GOOD and len(fake.calls) == 1
+    assert out["text"] == compose(poss(), GOOD)                      # D46: (a) + (b) + (c)
     again = client.explain(poss(), c, make_llm=lambda: pytest.fail("called despite cache"))
-    assert again["shown_source"] == "cache" and again["text"] == GOOD
+    assert again["shown_source"] == "cache" and again["text"] == compose(poss(), GOOD)
     # Gemini free tier: 0 USD, but tokens are logged for every call
     rows = [json.loads(x) for x in Path(c.ledger).read_text(encoding="utf-8").splitlines()]
     assert len(rows) == 1 and rows[0]["cost_usd"] == 0 and cache.spent_usd(c.ledger) == 0
@@ -359,7 +367,7 @@ def test_payload_for_every_demo_item_has_no_blind_id(tmp_path_factory, tmp_path)
     c = cfg(tmp_path, daily_request_limit=None)
     for pid in b.possessions.loc[b.possessions["in_demo"], "possession_id"]:
         f = build_facts(b, "possession", pid)
-        fake = FakeLLM([template(f)])
+        fake = FakeLLM([template_part(f)])
         client.explain(f, c, make_llm=lambda: fake)
         assert not any(i in fake.calls[0] for i in blind) and "human_label" not in fake.calls[0], pid
     _load.cache_clear()
@@ -641,7 +649,7 @@ def test_llm_box_note_for_ai_text_and_for_template(tmp_path, monkeypatch, case):
     c = patched()
     f = build_facts(load_bundle(), "overview", "overview")
     body = "Văn bản giả của AI cho mục tổng quan." if case == "ai" else template(f)
-    cache.write(c.cache_dir, cache_key(f, c.prompt_version, c.provider, c.model_id),
+    cache.write(c.cache_dir, client.key_for(f, c),
                 {"text": body, "source": "LLM" if case == "ai" else "mẫu", "attempts": [{}, {}],
                  "refused": False, "validator": {"ok": True, "errors": []}})
     _load.cache_clear()
@@ -851,9 +859,9 @@ def test_ollama_end_to_end_cache_key_has_the_digest_and_only_timeouts_are_retrie
     http = FakeHTTP()
     out = client.explain(poss(), c, make_llm=lambda: client.OllamaLLM(c, urlopen=http), sleep=lambda s: None)
     assert out["source"] == "LLM" and out["model_digest"] == DIGEST[:12] and out["seed"] == c.seed
-    assert out["key"] == cache_key(poss(), c.prompt_version, "ollama", f"m:7b@{DIGEST[:12]}")
+    assert out["key"] == cache_key(poss(), PROMPT_SHA256, "ollama", f"m:7b@{DIGEST[:12]}")
     other = ocfg(tmp_path, model_digest="ff" + DIGEST[2:12])
-    assert cache_key(poss(), c.prompt_version, "ollama", other.model_id) != out["key"]
+    assert cache_key(poss(), PROMPT_SHA256, "ollama", other.model_id) != out["key"]
     # HTTP 500/503 from the local server: the server answered, so no retry; the request is in the ledger
     err = urllib.error.HTTPError("http://localhost:11434/api/chat", 503, "busy", {}, None)
     http = FakeHTTP(error=err)
@@ -957,14 +965,15 @@ def test_live_generation_never_touches_the_locked_cache(tmp_path, monkeypatch):
     monkeypatch.setattr("smartcoach.llm.config.ROOT", tmp_path)
     lc = ui.live_config(c)
     assert lc.cache_dir == tmp_path / "outputs/llm/live" and not lc.cache_only
-    other = GOOD.replace("0,38", "0,37")
+    other = GOOD.replace("7:41", "7:42")
+    assert other != GOOD
     live = client.explain(poss(), lc, make_llm=lambda: FakeLLM([other]), read_cache=False)
-    assert live["source"] == "LLM" and live["text"] == other and live["key"] == locked["key"]
+    assert live["source"] == "LLM" and live["part"] == other and live["key"] == locked["key"]
     assert {p.name: p.read_bytes() for p in (tmp_path / "cache").glob("*")} == before
     assert (tmp_path / "outputs/llm/live" / f"{locked['key']}.json").exists()
     # read_cache=False: a second click calls the model again
     again = client.explain(poss(), lc, make_llm=lambda: FakeLLM([GOOD]), read_cache=False)
-    assert again["text"] == GOOD
+    assert again["part"] == GOOD
     caps = ui.llm_captions({**live, "live": True})
     assert t.LLM_SOURCE.format(source=t.SOURCE_LIVE) in caps and t.LLM_AI_NOTE in caps
 
@@ -1041,27 +1050,83 @@ CAV_PNR = ("Precision lớp pick-and-roll của M4 trên nhãn người thấp (
 CAV_ISO = "Isolation là lớp yếu nhất trên nhãn người."
 
 
-def test_check_caveat_tokens_required():
-    pnr = poss(pred_class="pick-and-roll", class_caveat=CAV_PNR, caveat_required=["0,383"])
-    ok = "Pha này được model phân loại là pick-and-roll (xác suất 0,19). Precision của lớp này chỉ 0,383." + FEAT2
-    assert validate(ok, pnr).ok, validate(ok, pnr).errors
-    r = validate("Pha này được model phân loại là pick-and-roll (xác suất 0,19). Lớp này hay bị nhầm.", pnr)
-    assert not r.ok and any("0,383" in e and "cảnh báo" in e for e in r.errors)
-    iso = poss(pred_class="isolation", class_caveat=CAV_ISO, caveat_required=["yếu nhất"])
-    assert validate("Pha này được model phân loại là isolation (xác suất 0,00), lớp yếu nhất trên nhãn người."
-                    + FEAT2, iso).ok
-    r = validate("Pha này được model phân loại là isolation (xác suất 0,00).", iso)
-    assert not r.ok and any("yếu nhất" in e for e in r.errors)
-    assert validate("Pha này được model phân loại là fast break (xác suất 0,38)." + FEAT2, poss()).ok   # no caveat
+def test_compose_caveat_is_copied_with_the_prefix():
+    """D46: the class caveat is part (c), written by code: verbatim after "Lưu ý: ", with every required token."""
+    pnr = poss(pred_class="pick-and-roll", class_caveat=CAV_PNR, caveat_required=["0,383"],
+               prob={**poss().prob, "pick-and-roll": "0,19"})
+    t = compose(pnr, FEAT2)
+    assert t.endswith(" Lưu ý: " + CAV_PNR) and "0,383" in t
+    iso = poss(pred_class="isolation", class_caveat=CAV_ISO, caveat_required=["yếu nhất"],
+               prob={**poss().prob, "isolation": "0,00"})
+    t = compose(iso, FEAT2)
+    assert t.endswith(" Lưu ý: " + CAV_ISO) and all(x in t for x in iso.caveat_required)
+    assert "Lưu ý" not in compose(poss(), FEAT2) and compose(poss(), FEAT2).endswith("(đóng góp SHAP −0,56).")
 
 
-def test_check_weak_rule_empty_needs_luat():
-    f = poss(weak_rule_empty=True)
-    ok = "Pha này được model phân loại là fast break (xác suất 0,38). Luật gán nhãn tự động không đưa ra nhãn." + FEAT2
-    assert validate(ok, f).ok
-    r = validate("Pha này được model phân loại là fast break (xác suất 0,38).", f)
-    assert not r.ok and any("luật" in e for e in r.errors)
-    assert validate("Pha này được model phân loại là fast break (xác suất 0,38)." + FEAT2, poss(weak_rule_empty=False)).ok
+def test_compose_part_a_and_rule_sentence():
+    t = compose(poss(weak_rule_empty=True), FEAT2)
+    assert t.startswith("Pha này được model phân loại là fast break, với xác suất 0,38. Luật gán nhãn tự động "
+                        "không đưa ra nhãn cho pha này, nên nhãn hoàn toàn do model. Đặc trưng A ở mức cao")
+    t = compose(poss(), FEAT2)
+    assert t.startswith("Pha này được model phân loại là fast break, với xác suất 0,38. Đặc trưng A") and "uật" not in t
+
+
+def test_validator_no_longer_checks_caveat_or_rule_in_part_b():
+    """(b) is validated alone: the caveat and the rule sentence are not its job (and their words are banned)."""
+    iso = poss(pred_class="isolation", class_caveat=CAV_ISO, caveat_required=["yếu nhất"], weak_rule_empty=True)
+    assert validate(FEAT2, iso).ok, validate(FEAT2, iso).errors
+    for w in ("cảnh báo", "Lưu ý", "xác suất", "luật"):
+        r = validate(FEAT2 + f" Có {w} ở đây.", iso)
+        assert not r.ok and any("câu đầu/câu cuối" in e for e in r.errors), (w, r.errors)
+
+
+def test_payload_drops_the_fields_written_by_code():
+    f = poss(class_caveat=CAV_ISO, caveat_required=["yếu nhất"], weak_rule_empty=True)
+    sent = json.loads(payload_json(f))
+    assert not {"weak_rule_empty", "class_caveat", "caveat_required"} & set(sent)
+    assert {"pred_class", "prob", "top_features", "shap_note"} <= set(sent)
+    m = user_message(f)
+    assert "yếu nhất" not in m and "weak_rule_empty" not in m and payload_json(f) in m
+    assert json.loads(payload_json(ctxf())) == json.loads(facts_json(ctxf()))      # (ii), (iii): unchanged
+
+
+def test_part_b_limits_80_words_3_features_whole_text_120():
+    long_b = FEAT2 + " Đặc trưng C ở mức trung bình (84 ft) làm tăng khả năng model chọn lớp này (đóng góp SHAP +0,49)."         + " Thêm" * 40
+    r = validate(long_b, poss())
+    assert not r.ok and any("phần đặc trưng quá dài" in e for e in r.errors), r.errors
+    f4 = poss(top_features=[*poss().top_features,
+                            _feat("Đặc trưng D", "3", "lần", "+0,20", "cao")])
+    four = FEAT2 + (" Đặc trưng C ở mức trung bình (84 ft) và Đặc trưng D ở mức cao (3 lần) đều làm tăng khả năng "
+                    "model chọn lớp này (đóng góp SHAP lần lượt +0,49 và +0,20).")
+    r = validate(four, f4)
+    assert not r.ok and any("tối đa 3" in e for e in r.errors), r.errors
+    assert validate(four.split(" và Đặc trưng D")[0] + " làm tăng khả năng model chọn lớp này (đóng góp SHAP +0,49).",
+                    f4).ok
+    # (b) under 80 words but (a) + (b) + (c) over 120
+    big = poss(weak_rule_empty=True, class_caveat=CAV_PNR + " " + "x " * 40, pred_class="pick-and-roll",
+               prob={**poss().prob, "pick-and-roll": "0,19"})
+    r = validate(FEAT2, big)
+    assert not r.ok and any("câu ghép quá dài" in e for e in r.errors), r.errors
+
+
+def test_cache_key_changes_with_one_character_of_the_prompt():
+    from smartcoach.llm import prompt as pr
+    assert pr.PROMPT_SHA256 == pr.prompt_sha256() and len(pr.PROMPT_SHA256) == 64
+    flipped = pr.SYSTEM_V1.replace("Tối đa 120 từ", "Tối đa 121 từ")
+    assert flipped != pr.SYSTEM_V1 and pr.prompt_sha256(flipped) != pr.PROMPT_SHA256
+    task = {**pr.TASK, "possession": pr.TASK["possession"] + " "}
+    assert pr.prompt_sha256(task=task) != pr.PROMPT_SHA256
+    k = lambda h: cache_key(poss(), h, "ollama", "m@d")
+    assert k(pr.prompt_sha256(flipped)) != k(pr.PROMPT_SHA256)
+
+
+def test_explain_misses_a_cache_written_under_another_prompt(tmp_path, monkeypatch):
+    c = ocfg(tmp_path)
+    client.explain(poss(), c, make_llm=lambda: FakeLLM([GOOD]))
+    monkeypatch.setattr(client, "PROMPT_SHA256", "0" * 64)                  # the prompt text changed
+    fake = FakeLLM([GOOD])
+    out = client.explain(poss(), c, make_llm=lambda: fake)
+    assert out["shown_source"] == "LLM" and len(fake.calls) == 1
 
 
 @pytest.mark.parametrize("bad", [
@@ -1097,14 +1162,14 @@ def test_check_unit_after_shap_rejected(bad):
 
 
 def test_check_unit_after_feature_value_passes():
-    ok = "Pha này được model phân loại là fast break (xác suất 0,38)." + FEAT2
+    ok = FEAT2.strip()
     assert validate(ok, poss()).ok, validate(ok, poss()).errors
     # the printed value of a feature that happens to equal a SHAP keeps its own unit
     f = poss(top_features=[*poss().top_features[:2],
                            poss().top_features[2].model_copy(update={"value": "0,90", "unit": "ft"})])
-    assert validate("Pha này được model phân loại là fast break (xác suất 0,38)." + FEAT2 + " Đặc trưng C (0,90 ft).",
+    assert validate(FEAT2.strip() + " Đặc trưng C (0,90 ft).",
                     f).ok
-    assert not validate("Pha này được model phân loại là fast break (xác suất 0,38)." + FEAT2 + " Đặc trưng C (0,90 lần).",
+    assert not validate(FEAT2.strip() + " Đặc trưng C (0,90 lần).",
                         f).ok
 
 
@@ -1118,14 +1183,17 @@ def test_template_has_the_three_parts():
     assert t.endswith(CAV_ISO) and "**" not in t and "đầu ra của model" not in t and "đẩy" not in t
 
 
-def test_system_prompt_has_the_three_part_structure_and_keeps_the_old_rules():
-    for s in ("Viết đúng 3 phần", "(a) \"Pha này được model phân loại là <lớp>, với xác suất <p>.\"",
-              "luật gán nhãn tự động không đưa ra nhãn cho pha này, nên nhãn hoàn toàn do model",
-              "(đóng góp SHAP <±x>)", "Đơn vị chỉ đi với giá trị đặc trưng, không bao giờ đi với SHAP",
-              "(c) Nếu có class_caveat thì nêu đủ ý, giữ nguyên con số trong đó", "không markdown",
+def test_system_prompt_asks_only_for_the_features_and_keeps_the_old_rules():
+    """D46: (a) and (c) are written by code, so the prompt has no instruction about them any more."""
+    for s in ("bạn chỉ viết phần đặc trưng", "tối đa 80 từ", "(đóng góp SHAP <±x>)",
+              "Đơn vị chỉ đi với giá trị đặc trưng, không bao giờ đi với SHAP", "không markdown",
               "không gạch đầu dòng", "không in đậm", "\"đầu ra của model\"", "Tối đa 120 từ",
-              "Chỉ dùng thông tin và con số có trong khối FACTS", "Nếu FACTS có cảnh báo lớp, nêu cảnh báo đó"):
-        assert s.replace("Viết đúng", "viết đúng") in SYSTEM_V1 or s in SYSTEM_V1, s
+              "Chỉ dùng thông tin và con số có trong khối FACTS",
+              "không viết các chữ \"xác suất\", \"luật\", \"cảnh báo\", \"lưu ý\""):
+        assert s in SYSTEM_V1, s
+    for gone in ("(a)", "(c)", "class_caveat", "weak_rule_empty", "Nếu FACTS có cảnh báo lớp",
+                 "luật gán nhãn tự động không đưa ra nhãn"):
+        assert gone not in SYSTEM_V1, gone
 
 
 # ---------------------------------------------------------------- D46: last fixes before the freeze
@@ -1144,9 +1212,9 @@ R2_P1 = PossessionFacts(
                   _feat("Tốc độ lớn nhất của người gần bóng", "18,3", "ft/s", "+0,57", "cao"),
                   _feat("Độ dao động diện tích đội hình tấn công", "104", "ft²", "+0,51", "thấp"),
                   _feat("Khoảng cách tới hậu vệ gần nhất (trung bình)", "9,9", "ft", "+0,28", "cao")])
+# D46: only part (b) is validated, so the round-2 texts start at the first feature
 R2_P1_TEXT = (
-    "Pha này được model phân loại là fast break (xác suất 0,69). Luật gán nhãn tự động không đưa ra nhãn cho pha này, "
-    "nên nhãn hoàn toàn do model. Tốc độ bóng trung bình ở mức cao (16,1 ft/s) làm tăng khả năng model chọn fast "
+    "Tốc độ bóng trung bình ở mức cao (16,1 ft/s) làm tăng khả năng model chọn fast "
     "break (đóng góp SHAP +1,18). Tốc độ trung bình của người gần bóng ở mức cao (12,0 ft/s) làm tăng khả năng model "
     "chọn fast break (đóng góp SHAP +0,75). Độ dao động diện tích đội hình tấn công ở mức thấp (104 ft²) làm tăng khả "
     "năng model chọn fast break (đóng góp SHAP +0,51).")
@@ -1160,8 +1228,7 @@ R2_P4 = PossessionFacts(
                   _feat("Số lần đổi người gần bóng", "2", "lần", "+0,69", "thấp"),
                   _feat("Độ dao động tốc độ người gần bóng", "2,5", "ft/s", "+0,34", "thấp")])
 R2_P4_TEXT = (
-    "Pha này được model phân loại là isolation (xác suất 0,68). Luật gán nhãn tự động không đưa ra nhãn cho pha này, "
-    "nên nhãn hoàn toàn do model. Tốc độ bóng trung bình ở mức thấp (7,7 ft/s) làm tăng khả năng model chọn isolation "
+    "Tốc độ bóng trung bình ở mức thấp (7,7 ft/s) làm tăng khả năng model chọn isolation "
     "(đóng góp SHAP +1,28). Tốc độ trung bình của người gần bóng ở mức thấp (3,3 ft/s) làm tăng khả năng model chọn "
     "isolation (đóng góp SHAP +1,01). Quãng dịch chuyển dọc sân của bóng ở mức thấp (38 ft) làm tăng khả năng model "
     "chọn isolation (đóng góp SHAP +0,89). Class caveat: Isolation là lớp yếu nhất trên nhãn người.")
@@ -1179,10 +1246,10 @@ def test_d46_round2_phase1_fails_rank4_without_rank3():
 
 
 def test_d46_top_two_features_required_case_insensitive():
-    only_a = "Pha này được model phân loại là fast break, với xác suất 0,38." + FEAT2.split(". Đặc trưng B")[0] + "."
+    only_a = FEAT2.split(". Đặc trưng B")[0].strip() + "."
     r = validate(only_a, poss())
     assert not r.ok and any("Đặc trưng B" in e and "lớn nhất" in e for e in r.errors), r.errors
-    assert validate("Pha này được model phân loại là fast break, với xác suất 0,38." + FEAT2.lower(), poss()).ok
+    assert validate(FEAT2.lower(), poss()).ok
 
 
 def test_d46_round2_phase4_fails_on_a_field_name():
@@ -1199,7 +1266,7 @@ def test_d46_field_names_rejected(field):
 
 
 def test_d46_direction_per_sentence():
-    base = "Pha này được model phân loại là fast break, với xác suất 0,38."
+    base = ""
     wrong = (" Đặc trưng A ở mức cao (59 ft) làm giảm khả năng model chọn lớp này (đóng góp SHAP +0,90). Đặc trưng B "
              "ở mức thấp (6,1 ft) làm giảm khả năng model chọn lớp này (đóng góp SHAP −0,56).")
     r = validate(base + wrong, poss())
@@ -1222,7 +1289,8 @@ def test_d46_direction_per_sentence():
 
 def test_d46_direction_ignores_a_probability_equal_to_a_shap():
     f = poss(prob={**poss().prob, "fast break": "0,90"})
-    assert validate("Pha này được model phân loại là fast break, với xác suất 0,90." + FEAT2, f).ok
+    # an unsigned 0,90 that is not after "SHAP" is the probability, not a SHAP: no direction check on its sentence
+    assert validate(FEAT2 + " Model chọn lớp này ở mức 0,90.", f).ok, validate(FEAT2 + " Model chọn lớp này ở mức 0,90.", f).errors
 
 
 def test_d46_nested_parentheses_rejected():
@@ -1236,7 +1304,7 @@ def test_d46_template_has_no_nested_parentheses_for_ambiguous():
              top_features=[x.model_copy(update={"name": x.name + " (trung bình)"}) for x in poss().top_features])
     t = template(f)
     assert ") (" not in t and t.startswith("Pha này được model phân loại là ambiguous (không xác định), với xác suất")
-    assert validate(t, f).ok, validate(t, f).errors
+    assert validate(template_part(f), f).ok, validate(template_part(f), f).errors
 
 
 def test_d46_system_prompt_lines():
@@ -1244,3 +1312,37 @@ def test_d46_system_prompt_lines():
               "lượt +x và +y)", "Không đặt hai SHAP khác dấu trong cùng một câu",
               "Không viết tên trường của FACTS", "không đặt hai cặp ngoặc liền nhau"):
         assert s in SYSTEM_V1, s
+
+
+@pytest.mark.skipif(not REAL, reason="locked inputs not on this machine")
+def test_possession_page_shows_exactly_the_payload_and_the_composed_note(tmp_path, monkeypatch):
+    """D46: under the possession box, the data shown is what was sent to the LLM (no caveat, no rule flag), and the
+    page says the first and last sentences are written by the system."""
+    from streamlit.testing.v1 import AppTest
+
+    import smartcoach.llm.config as llm_config
+    from smartcoach.dashboard import text as t
+    from smartcoach.dashboard.view import _load, load_bundle
+
+    d = tmp_path / "bundle"
+    d.mkdir()
+    bd.build_bundle(d, {"commit": "test", "dirty": False, "state": "test"})
+    monkeypatch.setenv("SMARTCOACH_BUNDLE", str(d))
+    real = llm_config.load_config
+    monkeypatch.setattr(llm_config, "load_config", lambda **kw: real(cache_dir=str(tmp_path / "c"),
+                                                                     ledger=str(tmp_path / "l.jsonl"),
+                                                                     cache_only=True))
+    monkeypatch.setattr(client, "make_llm", lambda *a, **k: pytest.fail("client created"))
+    _load.cache_clear()
+    at = AppTest.from_file(str(ROOT / "app/pages/1_Possession.py"), default_timeout=120).run()
+    assert not at.exception
+    shown = [e for e in at.expander if e.label == t.LLM_FACTS_EXPANDER]
+    assert len(shown) == 1
+    code = shown[0].code[0].value
+    sent = json.loads(code)
+    assert sent["kind"] == "possession"
+    f = build_facts(load_bundle(), "possession", sent["possession_id"])
+    assert code == payload_json(f) and not {"weak_rule_empty", "class_caveat", "caveat_required"} & set(sent)
+    assert any(t.LLM_COMPOSED_NOTE == str(c.value) for c in at.caption)
+    assert any(template(f) == str(m.value) for m in at.markdown)
+    _load.cache_clear()

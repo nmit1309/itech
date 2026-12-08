@@ -1,4 +1,4 @@
-"""Cache theo hash (sha256 của facts sắp xếp khóa + prompt_version + provider + model) và sổ gọi cộng dồn.
+"""Cache theo hash (sha256 của facts sắp xếp khóa + prompt_sha256 (D46) + provider + model) và sổ gọi cộng dồn.
 
 Mỗi mục: outputs/llm/cache/<key>.json (văn bản, nguồn LLM/mẫu, kết quả validator, các lần gọi, usage, chi phí).
 """

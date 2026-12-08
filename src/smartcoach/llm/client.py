@@ -1,5 +1,8 @@
 """Gọi LLM: cache -> (chỉ cache: câu mẫu) -> LLM -> validator -> gọi lại một lần với lỗi -> câu mẫu.
 
+D46: với pha bóng, LLM chỉ viết phần (b) (đặc trưng); câu hiển thị = (a) + (b) + (c), ghép bằng llm/compose.py.
+Khóa cache dùng sha256 của toàn bộ văn bản prompt (PROMPT_SHA256), không dùng prompt_version.
+
 Ba nhà cung cấp, chọn bằng `provider` trong configs/llm.yaml: Ollama (model mở chạy trên máy, http://localhost:11434,
 không cần khóa, mặc định từ D45), Gemini (gói miễn phí, D43, giữ lại) và Anthropic (giữ lại). Client thật chỉ được tạo
 khi thật sự gọi; với cache_only=true thì không bao giờ tạo.
@@ -25,9 +28,10 @@ from zoneinfo import ZoneInfo
 
 from smartcoach.llm import cache
 from smartcoach.llm.config import LLMConfig
-from smartcoach.llm.facts import Facts, cache_key, facts_json
-from smartcoach.llm.prompt import PROMPT_VERSION, SYSTEM_V1, user_message
-from smartcoach.llm.templates import template
+from smartcoach.llm.compose import compose
+from smartcoach.llm.facts import Facts, PossessionFacts, cache_key, facts_json, payload_json
+from smartcoach.llm.prompt import PROMPT_SHA256, PROMPT_VERSION, SYSTEM_V1, user_message
+from smartcoach.llm.templates import template_part
 from smartcoach.llm.validator import validate
 
 SOURCE_CACHE, SOURCE_LLM, SOURCE_TEMPLATE = "cache", "LLM", "mẫu"
@@ -314,6 +318,16 @@ def _check_limits(cfg: LLMConfig, day: str) -> None:
             raise DailyLimitReached(f"daily request limit reached: {n} calls on {day} >= {cfg.daily_request_limit}")
 
 
+def key_for(f: Facts, cfg: LLMConfig) -> str:
+    """Khóa cache: facts + sha256 của toàn bộ văn bản prompt (D46) + provider + model."""
+    return cache_key(f, PROMPT_SHA256, cfg.provider, cfg.model_id)
+
+
+def shown(f: Facts, part: str) -> str:
+    """Câu hiển thị: loại (i) ghép (a) + (b) + (c) bằng code (D46); loại khác là đoạn của LLM / câu mẫu."""
+    return compose(f, part) if isinstance(f, PossessionFacts) else part
+
+
 def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = None, tag: str = "",
             now: Optional[Callable[[], dt.datetime]] = None, sleep: Callable[[float], None] = time.sleep,
             read_cache: bool = True, timer: Callable[[], float] = time.perf_counter) -> Dict:
@@ -321,15 +335,15 @@ def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = No
     Lỗi tạm thời còn sau max_retries_per_item lần gọi lại: NoAnswer (không ghi cache, mục chạy lại được).
     read_cache=False: luôn gọi LLM, kể cả khi cache_dir đã có mục này (sinh lại trực tiếp; cache_dir lúc đó là thư mục
     live, không phải cache đã chốt). Sổ gọi ghi thời gian chạy (giây) của mỗi request."""
-    key = cache_key(f, cfg.prompt_version, cfg.provider, cfg.model_id)
+    key = key_for(f, cfg)
     hit = cache.read(cfg.cache_dir, key) if read_cache else None
     if hit is not None:
         return {**hit, "shown_source": SOURCE_CACHE, "key": key}
     if cfg.cache_only or make_llm is None:
-        text = template(f)
-        return {"text": text, "source": SOURCE_TEMPLATE, "shown_source": SOURCE_TEMPLATE, "key": key,
-                "validator": validate(text, f, cfg.max_words).to_dict(), "attempts": [], "cached": False,
-                "refused": False}
+        part = template_part(f)
+        return {"text": shown(f, part), "part": part, "source": SOURCE_TEMPLATE, "shown_source": SOURCE_TEMPLATE,
+                "key": key, "validator": validate(part, f, cfg.max_words).to_dict(), "attempts": [],
+                "cached": False, "refused": False}
     assert cfg.prompt_version == PROMPT_VERSION, "configs/llm.yaml prompt_version differs from prompt.py"
     clock = now or (lambda: dt.datetime.now(dt.timezone.utc))
     _check_limits(cfg, quota_day(clock()))
@@ -379,15 +393,16 @@ def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = No
             refused = reply.refusal
             break
         if res.ok:
-            text, source, final = reply.text, SOURCE_LLM, res
+            part, source, final = reply.text, SOURCE_LLM, res
             break
         errors, previous = res.errors, reply.text
     if refused or not attempts[-1]["validator"]["ok"]:
-        text, source = template(f), SOURCE_TEMPLATE
-        final = validate(text, f, cfg.max_words)
-    entry = {"text": text, "source": source, "validator": final.to_dict(), "attempts": attempts,
+        part, source = template_part(f), SOURCE_TEMPLATE
+        final = validate(part, f, cfg.max_words)
+    entry = {"text": shown(f, part), "part": part, "source": source, "validator": final.to_dict(), "attempts": attempts,
              "refused": bool(refused), "refusal": refused,
-             "kind": f.kind, "facts": facts_json(f), "prompt_version": cfg.prompt_version, "provider": cfg.provider,
+             "kind": f.kind, "facts": facts_json(f), "payload": payload_json(f), "prompt_version": cfg.prompt_version,
+             "prompt_sha256": PROMPT_SHA256, "provider": cfg.provider,
              "model": cfg.model, "model_digest": cfg.model_digest, "seed": cfg.seed, "effort": cfg.effort, "temperature": cfg.temperature,
              "thinking_level": cfg.thinking_level, "thinking_budget": cfg.thinking_budget,
              "input_tokens": sum(a["input_tokens"] for a in attempts),

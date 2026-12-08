@@ -119,10 +119,10 @@ def llm_box(b: Bundle, kind: str, key: str) -> None:
     """Ô giải thích bằng lời: cache -> câu mẫu. client chỉ tạo khi bấm nút.
     Ollama: nút [Sinh lại trực tiếp] khi cache_only=false và Ollama đang chạy (ghi vào outputs/llm/live/).
     Provider khác: nút [Sinh] khi cache_only=false và chưa có cache.
-    Dưới ô: ô mở rộng hiện đúng facts gửi cho AI (không có nhãn người, không có tracking)."""
+    Dưới ô: ô mở rộng hiện đúng phần facts gửi cho AI (payload; không có nhãn người, không có tracking)."""
     from smartcoach.llm import client as llm_client
     from smartcoach.llm.config import load_config
-    from smartcoach.llm.facts import build_facts, facts_json
+    from smartcoach.llm.facts import build_facts, payload_json
 
     cfg = load_config()
     f = build_facts(b, kind, key)
@@ -142,5 +142,7 @@ def llm_box(b: Bundle, kind: str, key: str) -> None:
         st.markdown(out["text"])
         for c in llm_captions(out):
             st.caption(c)
+        if kind == "possession":                     # D46: (a) and (c) are written by code, not by the AI
+            st.caption(text.LLM_COMPOSED_NOTE)
     with st.expander(text.LLM_FACTS_EXPANDER):
-        st.code(facts_json(f), language="json")
+        st.code(payload_json(f), language="json")    # exactly what was sent to the LLM

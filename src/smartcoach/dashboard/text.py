@@ -112,6 +112,8 @@ LLM_FALLBACK_NOTE = "Câu mẫu tự động: AI không trả lời được ho�
 LLM_BUTTON = "Sinh"
 LLM_AI_NOTE = "Văn bản do AI viết từ số liệu ở trên, đã kiểm tra tự động"
 LLM_FACTS_EXPANDER = "Xem dữ liệu đưa cho AI"
+LLM_COMPOSED_NOTE = ("Câu đầu (lớp, xác suất, luật gán nhãn) và câu cuối (Lưu ý) do hệ thống tạo từ số liệu; "
+                     "AI chỉ viết phần đặc trưng ở giữa.")
 LLM_ERROR = "Gọi LLM không thành công ({err}); hiện câu mẫu."
 LEVEL_COLUMN = "mức"
 LEVEL_HELP = "Mức so với các pha trong tập test weak: thấp, trung bình hoặc cao (chia theo tam phân vị)."

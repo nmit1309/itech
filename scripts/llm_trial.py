@@ -31,7 +31,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from smartcoach.dashboard.view import load_bundle, prediction  # noqa: E402
 from smartcoach.llm import cache, client  # noqa: E402
 from smartcoach.llm.config import api_key, load_config, with_candidate  # noqa: E402
-from smartcoach.llm.facts import build_facts, facts_json  # noqa: E402
+from smartcoach.llm.facts import build_facts, facts_json, payload_json  # noqa: E402
+from smartcoach.llm.prompt import PROMPT_SHA256  # noqa: E402
 
 
 STOP_AFTER_NO_ANSWER = 2
@@ -84,11 +85,11 @@ def main():
             continue
         streak = 0
         report.append({"possession_id": pid, "facts": json.loads(facts_json(f)), **{k: out.get(k) for k in
-                       ("text", "source", "shown_source", "validator", "attempts", "refused", "retried",
+                       ("text", "part", "source", "shown_source", "validator", "attempts", "refused", "retried",
                         "duration_s", "input_tokens", "output_tokens")}})
         print("=" * 100)
         print(f"{pid}  nguồn: {out['shown_source']}")
-        print(facts_json(f))
+        print(payload_json(f))
         for i, a in enumerate(out["attempts"], 1):
             print(f"--- lần {i}: in {a['input_tokens']} / out {a['output_tokens']} / thinking "
                   f"{a.get('thinking_tokens', 0)} token, {a.get('duration_s')} s, {a['cost_usd']:.4f} USD, "
@@ -108,7 +109,7 @@ def main():
                                     "seed": cfg.seed, "num_gpu": cfg.num_gpu, "num_ctx": cfg.num_ctx,
                                     "think": cfg.think, "effort": cfg.effort,
                                     "temperature": cfg.temperature, "thinking_level": cfg.thinking_level,
-                                    "thinking_budget": cfg.thinking_budget, "prompt_version": cfg.prompt_version,
+                                    "thinking_budget": cfg.thinking_budget, "prompt_version": cfg.prompt_version, "prompt_sha256": PROMPT_SHA256,
                                     "refused": sum(r["refused"] for r in report),
                                     "spent_this_run_usd": spent - before, "spent_total_usd": spent,
                                     "requests_sent": len(sent),

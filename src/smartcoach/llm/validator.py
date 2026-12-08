@@ -6,10 +6,9 @@
 2. Từ cấm (không phân biệt hoa thường, có và không dấu); câu phủ định vẫn tính là vi phạm.
 3. Tối đa max_words từ.
 4. Tên lớp: mọi tên lớp xuất hiện phải có trong facts.
-5. Loại (i) phải chứa "model phân loại".
+5. (bỏ từ D46: "model phân loại" nằm trong câu (a) do code viết)
 6. Không có thẻ <think> hay </think> (chế độ suy nghĩ của model mở phải tắt, D45).
-7. Loại (i) có class_caveat: câu phải chứa mọi token trong caveat_required (vd. "0,383", "yếu nhất").
-8. Loại (i) có weak_rule_empty true: câu phải chứa "luật".
+7–8. (chuyển từ D46 thành test của code ghép câu, llm/compose.py: cảnh báo bắt buộc và chữ "luật")
 9. Không markdown: **, __, # đầu dòng, gạch đầu dòng đầu dòng.
 10. Loại (i): số bằng một giá trị SHAP mà theo ngay sau là đơn vị (ft, ft/s, ft², lần, s) thì trượt, trừ khi số đó
     cũng là giá trị in của một đặc trưng có đúng đơn vị ấy.
@@ -21,6 +20,10 @@
     "SHAP", trùng trị tuyệt đối với một SHAP của facts. SHAP > 0 thì câu phải có "làm tăng" và không có "làm giảm";
     SHAP < 0 thì ngược lại; câu có hai SHAP khác dấu thì trượt.
 14. Không có ngoặc lồng: chuỗi ") (".
+Loại (i) từ D46: văn bản được kiểm là phần (b) (đặc trưng) do LLM viết; số so với phần facts gửi cho LLM (payload).
+15. (b) nhắc tối đa MAX_FEATURES = 3 đặc trưng.
+16. (b) không có các chữ B_BANNED ("cảnh báo", "lưu ý", "xác suất", "luật"): những ý đó thuộc (a) và (c).
+17. (b) tối đa MAX_WORDS_B = 80 từ; câu ghép (a) + (b) + (c) tối đa max_words = 120 từ.
 """
 
 from __future__ import annotations
@@ -32,7 +35,8 @@ from dataclasses import dataclass, field
 from typing import List, Set
 
 from smartcoach import numbers as nb
-from smartcoach.llm.facts import Facts, PossessionFacts
+from smartcoach.llm.compose import compose
+from smartcoach.llm.facts import Facts, PossessionFacts, payload
 
 # mục 4c của prompt 4B
 FORBIDDEN = ["đề xuất", "nên dùng", "nên chạy", "hiệu quả", "hiệu quả hơn", "gây ra", "dẫn đến",
@@ -96,7 +100,8 @@ def _scrub(text: str) -> str:
 
 
 def facts_numbers(f: Facts) -> List[nb.Token]:
-    return [t for s in _strings(f.model_dump(exclude_none=True)) for t in nb.extract_tokens(_scrub(s))]
+    """Numbers printed in the part of the facts sent to the LLM (payload)."""
+    return [t for s in _strings(payload(f)) for t in nb.extract_tokens(_scrub(s))]
 
 
 def classes_in(text: str) -> Set[str]:
@@ -132,6 +137,17 @@ def shap_with_unit(text: str, f: PossessionFacts) -> List[str]:
         if num in shaps and (num, unit) not in values:
             out.append(m.group(0))
     return out
+
+
+# D46: (b) of a possession: at most 3 features, at most 80 words, and none of the words of (a) and (c)
+MAX_FEATURES = 3
+MAX_WORDS_B = 80
+B_BANNED = ["cảnh báo", "lưu ý", "xác suất", "luật"]
+
+
+def b_banned_hits(text: str) -> List[str]:
+    s = _norm(text)
+    return [w for w in B_BANNED if _word_re(w).search(s)]
 
 
 FIELD_NAMES = ["class caveat", "class_caveat", "caveat", "weak_rule_empty", "shap_note", "top_features", "facts",
@@ -217,7 +233,10 @@ class Result:
 
 
 def validate(text: str, f: Facts, max_words: int = 120) -> Result:
+    """Loại (i): `text` là phần (b) do LLM viết (D46); câu ghép (a) + (b) + (c) chỉ còn kiểm độ dài.
+    Loại (ii), (iii): `text` là cả đoạn."""
     errors: List[str] = []
+    poss = isinstance(f, PossessionFacts)
     scrubbed = _scrub(text)
     scrubbed = _EXEMPT.sub(lambda m: re.sub(r"[35]", " ", m.group(0)), scrubbed)
     allowed = facts_numbers(f)
@@ -228,27 +247,32 @@ def validate(text: str, f: Facts, max_words: int = 120) -> Result:
     if hits:
         errors.append("có từ cấm: " + ", ".join(hits))
     n_words = len(text.split())
-    if n_words > max_words:
+    if poss:
+        if n_words > MAX_WORDS_B:
+            errors.append(f"phần đặc trưng quá dài: {n_words} từ, tối đa {MAX_WORDS_B}")
+        n_all = len(compose(f, text).split())
+        if n_all > max_words:
+            errors.append(f"câu ghép quá dài: {n_all} từ, tối đa {max_words}")
+    elif n_words > max_words:
         errors.append(f"quá dài: {n_words} từ, tối đa {max_words}")
-    in_facts = classes_in(json.dumps(f.model_dump(exclude_none=True), ensure_ascii=False))
+    in_facts = classes_in(json.dumps(payload(f), ensure_ascii=False))
     extra = classes_in(text) - in_facts
     if extra:
         errors.append("nhắc tên lớp không có trong FACTS: " + ", ".join(sorted(extra)))
-    if f.kind == "possession" and "model phân loại" not in _norm(text):
-        errors.append("thiếu cụm \"model phân loại\"")
     if _THINK.search(text):
         errors.append("có thẻ <think> (chế độ suy nghĩ phải tắt)")
-    if isinstance(f, PossessionFacts):
-        missing = [t for t in (f.caveat_required or []) if _norm(t) not in _norm(text)]
-        if f.class_caveat and missing:
-            errors.append("thiếu cảnh báo lớp: cần có " + ", ".join(f"\"{t}\"" for t in missing))
-        if f.weak_rule_empty and "luật" not in _norm(text):
-            errors.append("weak_rule_empty: phải nói luật gán nhãn không đưa ra nhãn (thiếu chữ \"luật\")")
+    if poss:
         bad = shap_with_unit(text, f)
         if bad:
             errors.append("đơn vị gắn vào SHAP: " + ", ".join(bad))
         errors += feature_order_errors(text, f)
         errors += direction_errors(text, f)
+        n_feat = sum(_mentions(text, x.name) for x in f.top_features)
+        if n_feat > MAX_FEATURES:
+            errors.append(f"nhắc {n_feat} đặc trưng, tối đa {MAX_FEATURES}")
+        owned = b_banned_hits(text)
+        if owned:
+            errors.append("phần đặc trưng có chữ thuộc câu đầu/câu cuối do hệ thống viết: " + ", ".join(owned))
     md = markdown_hits(text)
     if md:
         errors.append("có markdown: " + ", ".join(md))
