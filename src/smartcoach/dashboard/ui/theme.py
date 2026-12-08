@@ -17,7 +17,7 @@ TOKENS = {
     "ok": "#C8F031",        # chỉ cho "đạt quy tắc kết luận"
     "player": "#2F6BFF",    # chấm cầu thủ tấn công
     "ball": "#FF6B1A",      # bóng (viền trắng)
-    "defense": "#5B6680",   # chấm cầu thủ phòng thủ (trung tính, không trùng màu bóng)
+    "defense": "#5B6680",   # vòng rỗng cầu thủ phòng thủ (trung tính, không trùng màu bóng; phân biệt bằng hình)
     "white": "#FFFFFF",
 }
 

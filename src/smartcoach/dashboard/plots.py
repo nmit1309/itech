@@ -69,7 +69,10 @@ def _frame_traces(traj: np.ndarray, holder: np.ndarray, k: int) -> list:
                    textfont=dict(color=TOKENS["white"], size=10), textposition="middle center",
                    marker=dict(size=17, color=UI_OFFENSE, line=dict(color=TOKENS["bg"], width=1)),
                    name="tấn công", hoverinfo="skip"),
-        go.Scatter(x=de[:, 0], y=de[:, 1], mode="markers", marker=dict(size=12, color=UI_DEFENSE),
+        # 4B-UI-FIX: defenders are hollow rings (shape, not only colour, tells them from the filled, numbered
+        # attackers: defense vs player luminance contrast is only ~1.3:1)
+        go.Scatter(x=de[:, 0], y=de[:, 1], mode="markers",
+                   marker=dict(size=13, symbol="circle-open", color=UI_DEFENSE, line=dict(width=2.5)),
                    name="phòng thủ", hoverinfo="skip"),
         go.Scatter(x=[ball[0]], y=[ball[1]], mode="markers",
                    marker=dict(size=10, color=UI_BALL, line=dict(color=TOKENS["white"], width=1.5)),

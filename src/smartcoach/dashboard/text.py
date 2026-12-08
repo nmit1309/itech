@@ -87,8 +87,8 @@ SHAP_TITLE = "SHAP của lớp {cls} (log-odds, trung bình ba seed)"
 SHAP_NOTE = "SHAP giải thích cách M4 bắt chước luật weak, không nhân quả, không phải chiến thuật thật."
 SHAP_NONE = "Không có SHAP cho pha này."
 SHAP_REST = "{n} đặc trưng khác"
-LEGEND_NOTE = ("Xanh có số: tấn công, xám: phòng thủ, cam viền trắng: bóng; vòng cam: người cầm bóng (ước lượng "
-               "từ quỹ đạo); nét đứt: đường di chuyển.")
+LEGEND_NOTE = ("Chấm xanh đặc có số: tấn công; vòng rỗng xám, không số: phòng thủ; chấm cam viền trắng: bóng; "
+               "vòng cam lớn quanh một người tấn công: người cầm bóng (ước lượng từ quỹ đạo); nét đứt: đường di chuyển.")
 
 # ---------------------------------------------------------------- Bối cảnh
 CTX_TITLE = "Tra cứu bối cảnh (mô tả)"

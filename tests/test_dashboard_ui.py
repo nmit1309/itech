@@ -99,3 +99,15 @@ def test_llm_cache_still_matches_after_the_new_look():
         keys.add(k)
     assert keys == {p.stem for p in Path(cfg.cache_dir).glob("*.json")}
     assert client.stale_entries(cfg) == []
+
+
+def test_defenders_differ_from_attackers_by_shape_not_only_colour():
+    """4B-UI-FIX: attackers filled and numbered, defenders hollow rings without numbers; the legend says so."""
+    import numpy as np
+    from smartcoach.dashboard import plots, text
+    traj = np.zeros((3, 11, 2))
+    tr = {t.name: t for t in plots._frame_traces(traj, np.zeros(3, dtype=int), 0)}
+    off, de = tr["tấn công"], tr["phòng thủ"]
+    assert off.marker.symbol in (None, "circle") and list(off.text) == ["1", "2", "3", "4", "5"]
+    assert de.marker.symbol == "circle-open" and de.text is None and "text" not in de.mode
+    assert "vòng rỗng" in text.LEGEND_NOTE and "không số" in text.LEGEND_NOTE
