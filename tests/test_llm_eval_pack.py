@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 import csv
 import hashlib
 from pathlib import Path
@@ -82,6 +83,7 @@ def test_write_packs_blinds_shuffles_and_refuses_overwrite(tmp_path):
     assert [r["item_id"] for r in A] == [items[i]["item_id"] for i in np.random.default_rng(1).permutation(4)]
     assert sorted(map(lambda r: tuple(r.values()), A)) == sorted(map(lambda r: tuple(r.values()), B))
     assert all(r["score_dung_facts"] == r["ghi_chu"] == "" for r in A)
+    assert all(paths[k].read_bytes()[:3] == codecs.BOM_UTF8 for k in ("A", "B", "key"))   # utf-8-sig
     txt = paths["A"].read_text(encoding="utf-8-sig")
     assert "p1" not in txt and "mẫu" not in txt and "D2" not in txt   # hidden fields only in the key
     assert [k["possession_id"] for k in K] == ["p0", "p1", "p2", "p3"]

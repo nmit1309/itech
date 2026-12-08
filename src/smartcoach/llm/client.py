@@ -265,13 +265,14 @@ class OllamaLLM:
 
 
 # ---------------------------------------------------------------- gọi lại khi lỗi tạm thời
-def call_with_backoff(fn: Callable, cfg: LLMConfig, sleep: Callable[[float], None] = time.sleep,
+def call_with_backoff(fn: Callable, cfg: LLMConfig, sleep: Optional[Callable[[float], None]] = None,
                       on_fail: Optional[Callable[[Exception], None]] = None, budget: Optional[list] = None):
     """Gọi fn. Mỗi lần fn ném lỗi thì on_fail(e) (ghi sổ lượt gửi lỗi). Lỗi 429 hoặc 503: chờ (retryDelay của
     server, nếu không thì backoff_initial_s nhân đôi, tối đa backoff_max_s) rồi gọi lại, nếu budget[0] (số lần gọi
     lại còn lại của mục, dùng chung giữa các lượt) còn > 0; hết thì NoAnswer. 429 hạn mức ngày: DailyLimitReached
     ngay. Lỗi khác: ném lại nguyên trạng."""
     budget = budget if budget is not None else [cfg.max_retries_per_item]
+    sleep = sleep or time.sleep   # looked up at call time, so tests can patch client.time.sleep
     wait = cfg.backoff_initial_s
     while True:
         try:
@@ -360,7 +361,7 @@ def stale_entries(cfg: LLMConfig) -> List[str]:
 
 
 def explain(f: Facts, cfg: LLMConfig, make_llm: Optional[Callable[[], LLM]] = None, tag: str = "",
-            now: Optional[Callable[[], dt.datetime]] = None, sleep: Callable[[float], None] = time.sleep,
+            now: Optional[Callable[[], dt.datetime]] = None, sleep: Optional[Callable[[float], None]] = None,
             read_cache: bool = True, timer: Callable[[], float] = time.perf_counter) -> Dict:
     """Văn bản cho một facts, kèm nguồn hiển thị (cache / LLM / mẫu). Không gọi make_llm khi có cache hoặc cache_only.
     Lỗi tạm thời còn sau max_retries_per_item lần gọi lại: NoAnswer (không ghi cache, mục chạy lại được).

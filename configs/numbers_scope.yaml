@@ -96,7 +96,7 @@ docs:
   # Giai đoạn 4B, lớp LLM: chỉ số tự động của cache demo (prereg configs/llm_eval_prereg.yaml)
   reports/4b_llm_auto_metrics.md:
     scope: strict
-    sources: [reports/llm/auto_metrics.json]
+    sources: [reports/llm/auto_metrics.json, reports/3d2/comparisons.csv]   # comparisons: số trích trong câu AI sai nghĩa (D48)
   # Giai đoạn 4B: kịch bản demo; số của mô hình lấy đúng nguồn của configs/dashboard_numbers.yaml, số LLM từ auto_metrics
   docs/demo_script.md:
     scope: strict

@@ -45,7 +45,7 @@ Nhãn huấn luyện do luật hình học gán, và nhiều đặc trưng của
 Tập E-main có 217 pha, do hai người trong nhóm gán chia đôi rồi rà chéo; không có hai nhãn độc lập trên cùng một pha nên chưa có kappa. Mọi kết quả trên nhãn người là tạm thời cho tới khi có kappa của gói mù do người ngoài nhóm gán. Isolation là lớp yếu nhất; precision lớp pick-and-roll của M4 chỉ 0,383.
 
 ### LLM có bịa số không?
-Mọi số trong câu AI phải trùng một số trong dữ liệu gửi cho nó; bộ kiểm tra chặn nếu không. Trên cache demo, số lạ (số không có trong dữ liệu gửi đi) ở mọi lần gọi: không có. Đạt bộ kiểm tra ngay lần gọi đầu: 83,72%; phải dùng câu mẫu: 9,3%. Câu đầu (lớp, xác suất) và câu "Lưu ý" do code viết, nên hai phần này không thể sai số.
+Không bịa số mới, nhưng có viết sai nghĩa. Mọi số trong câu AI phải trùng một số trong dữ liệu gửi cho nó; bộ kiểm tra chặn nếu không. Trên cache demo, số lạ (số không có trong dữ liệu gửi đi) ở mọi lần gọi: không có. Đạt bộ kiểm tra ngay lần gọi đầu: 83,72%; phải dùng câu mẫu: 9,3%. Câu đầu (lớp, xác suất) và câu "Lưu ý" do code viết, nên hai phần này không thể sai số. Nhưng bộ kiểm tra kiểm số và hình thức, không kiểm nghĩa: 2/43 câu qua bộ kiểm tra mà vẫn sai nghĩa. Ở ô bối cảnh C1, AI chép đúng con số nhưng đổi dấu (viết +7,68 thay vì −7,68), vì bộ kiểm tra của loại này so số theo trị tuyệt đối. Ở ô C2, AI nói một lớp đạt quy tắc kết luận trong khi không lớp nào đạt. Hai câu này đã được thay bằng câu mẫu (D48).
 
 ### Có câu nào AI viết sai không?
 Có. Bộ kiểm tra chặn 11/50 lần gọi. Bảng lý do trượt (`reports/4b_llm_auto_metrics.md`):
