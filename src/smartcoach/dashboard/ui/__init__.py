@@ -45,9 +45,19 @@ def page(title: str) -> Optional[Bundle]:
         st.error(f"Không nạp được bundle dashboard: {e}")
         return None
     st.warning(text.banner(b.get_number))
+    runtime_strip(b)
     st.title(title)
     local_status_sidebar()
     return b
+
+
+def runtime_strip(b: Bundle) -> None:
+    """D50: a runtime file of the manifest (view.RUNTIME_INPUTS, model_page_artifacts) changed since the build:
+    one warning strip naming the files; the page keeps running. Build-time inputs are checked by check_demo only."""
+    from smartcoach.dashboard.view import runtime_changed
+    changed = runtime_changed(b)
+    if changed:
+        st.warning(text.STALE_RUNTIME.format(files=", ".join(f"`{f}`" for f in changed)))
 
 
 def local_status_sidebar() -> None:

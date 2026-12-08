@@ -18,6 +18,11 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, str(ROOT / "src"))
 
+from smartcoach import envcheck  # noqa: E402  (thư viện chuẩn; chạy trước mọi gói ngoài, D50)
+
+if __name__ == "__main__" and envcheck.check():
+    sys.exit(2)
+
 from smartcoach import demo_pack as dp  # noqa: E402
 
 

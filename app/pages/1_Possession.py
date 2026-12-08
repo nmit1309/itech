@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from smartcoach.dashboard import plots, text, ui
+from smartcoach.dashboard.bundle import BundleError
 from smartcoach.dashboard.data import CLASSES5
 from smartcoach.dashboard.ui import components as uc
 from smartcoach.dashboard.view import (CLASS_VI, fmt, fmt_clock, poss_notes, prediction, prob_rows,
@@ -46,8 +47,11 @@ if b is not None:
         if pr["pred5"] == "ambiguous":
             st.caption(text.POSS_FORCED.format(cls=CLASS_VI[pr["pred4"]]))
         uc.label(text.POSS_COURT)
-        traj, holder = trajectory(b, pid)
-        st.plotly_chart(plots.court_animation(traj, holder), width="stretch", key="court")
+        try:   # D50: non-demo tracking comes from the pkl, refused when its sha256 changed (strip at the top)
+            traj, holder = trajectory(b, pid)
+            st.plotly_chart(plots.court_animation(traj, holder), width="stretch", key="court")
+        except BundleError:
+            st.info(text.STALE_SECTION)
         st.caption(text.LEGEND_NOTE)
         if b.direction_normalized:
             st.caption(text.POSS_DIRECTION)

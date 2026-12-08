@@ -13,6 +13,12 @@ BANNER = (
 )
 
 
+# D50: a file the app reads while running differs from the sha256 written in the bundle manifest
+STALE_RUNTIME = ("**File đã đổi sau khi dựng bundle:** {files}. Nội dung trang có thể không khớp bundle; "
+                 "dựng lại bundle (scripts/build_dashboard_bundle.py) rồi chạy scripts/check_demo.py --fresh-clone.")
+STALE_SECTION = "Phần này không hiển thị vì file nguồn đã đổi sau khi dựng bundle (xem dải cảnh báo ở đầu trang)."
+
+
 def fill(template: str, get_number) -> str:
     """Replace every {key} by the printed registry number (KeyError for an unknown key)."""
     import string

@@ -84,10 +84,8 @@ def _load(path: str) -> Bundle:
     d = Path(path)
     man = load_manifest(d, verify=True)
     numbers = json.loads((d / "numbers.json").read_text(encoding="utf-8"))
+    # sha256 of this file is checked with the other runtime files (runtime_changed): a strip, not an error (D50)
     fdict = yaml.safe_load((ROOT / "configs" / "feature_dictionary_vi.yaml").read_text(encoding="utf-8"))["features"]
-    want = man["inputs_sha256"].get("configs/feature_dictionary_vi.yaml")
-    if want and sha256_of(ROOT / "configs" / "feature_dictionary_vi.yaml") != want:
-        raise BundleError("configs/feature_dictionary_vi.yaml changed after the bundle was built; rebuild the bundle")
     return Bundle(dir=d, manifest=man, numbers=numbers,
                   possessions=pd.read_parquet(d / "possessions.parquet"),
                   shap=pd.read_parquet(d / "shap_detail.parquet").set_index("possession_id"),
@@ -97,6 +95,58 @@ def _load(path: str) -> Bundle:
 
 def load_bundle() -> Bundle:
     return _load(str(bundle_dir()))
+
+
+# ---------------------------------------------------------------- declared files (D50)
+# Every file the bundle manifest declares falls in one of two kinds.
+# - runtime: the app reads it while running (the Mô hình page files of model_page_artifacts_sha256, which include
+#   docs/limitations.md, and RUNTIME_INPUTS of inputs_sha256). A changed file shows a warning strip on every page
+#   (ui.page); the page keeps running. model_page_file still refuses to hand out a changed file.
+# - build-time: the rest of inputs_sha256. Only build_dashboard_bundle.py reads them. A changed file means the
+#   bundle is stale: scripts/check_demo.py reports "bundle cũ" and fails; the pages say nothing.
+# A file that is absent and listed in LOCAL_ONLY (gitignored, not on a demo machine) is not a mismatch.
+RUNTIME_INPUTS = (
+    "configs/feature_dictionary_vi.yaml",       # view._load: feature names and groups on every page
+    "configs/labeling.yaml",                    # view.trajectory: holder track of non-demo possessions
+    "data/real/possessions_unlabeled.pkl",      # view.trajectory: tracking of non-demo possessions
+)
+LOCAL_ONLY_PREFIXES = ("data/real/", "data/annotations/", "outputs/3.5b/private/", "outputs/3d/", "outputs/shap/")
+
+
+@lru_cache(maxsize=256)
+def _sha_cached(path: str, mtime_ns: int, size: int) -> str:
+    return sha256_of(Path(path))
+
+
+def _sha(p: Path) -> str:
+    st_ = p.stat()
+    return _sha_cached(str(p), st_.st_mtime_ns, st_.st_size)
+
+
+def runtime_declared(man: Dict) -> Dict[str, str]:
+    out = {rel: man["inputs_sha256"][rel] for rel in RUNTIME_INPUTS if rel in man["inputs_sha256"]}
+    out.update(man.get("model_page_artifacts_sha256", {}))
+    return out
+
+
+def build_time_declared(man: Dict) -> Dict[str, str]:
+    return {rel: h for rel, h in man["inputs_sha256"].items() if rel not in RUNTIME_INPUTS}
+
+
+def changed_files(declared: Dict[str, str], root: Path = ROOT) -> Tuple[List[str], List[str]]:
+    """(changed, absent_local): changed = sha256 differs, or the file is missing and is not LOCAL_ONLY."""
+    changed, absent = [], []
+    for rel, want in sorted(declared.items()):
+        p = Path(root) / rel
+        if not p.exists():
+            (absent if rel.startswith(LOCAL_ONLY_PREFIXES) else changed).append(rel)
+        elif _sha(p) != want:
+            changed.append(rel)
+    return changed, absent
+
+
+def runtime_changed(b: Bundle, root: Path = ROOT) -> List[str]:
+    return changed_files(runtime_declared(b.manifest), root)[0]
 
 
 def model_page_file(b: Bundle, rel: str) -> Path:

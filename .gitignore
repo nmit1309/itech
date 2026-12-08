@@ -68,6 +68,7 @@ outputs/shap/
 # Giai đoạn 4 (4B): bundle dashboard chứa nhãn người (160 pha) và cache LLM, không công khai; khóa API không bao giờ commit
 outputs/dashboard_bundle
 outputs/dashboard_bundle_bak_*
+outputs/fresh_clone_check/
 .streamlit/secrets.toml
 # 4B-3: ảnh chụp màn hình dashboard (trang Possession có thể hiện nhãn người), chỉ local
 outputs/dashboard_screens
