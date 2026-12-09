@@ -82,3 +82,6 @@ outputs/llm_eval/
 # GH-ITECH (09/12/2026): kết quả kiểm tra demo cục bộ và mockup UI (có chữ "KHUYẾN NGHỊ" và số EV, trái D41), chỉ local
 outputs/demo_check.json
 docs/ui/
+# 09/12/2026: tài liệu chỉ local. paper_local: bản thảo bài báo; local_review: checklist duyệt bản đầy đủ (lộ nhãn người, có hướng dẫn A, B chưa được đọc), chỉ commit bản lược sau khi tính kappa
+docs/paper_local/
+docs/local_review/
