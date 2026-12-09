@@ -145,6 +145,7 @@ docs:
   reports/3d-1_report.md: {scope: inventory}
   reports/4_report.md: {scope: inventory}
   reports/deviations.md: {scope: inventory}
+  reports/4b_report.md: {scope: inventory}   # tổng kết 4B: số chép từ các báo cáo strict nêu trong từng mục
   reports/test_reads_log.md: {scope: inventory}
 
 # Producing script per source prefix (longest prefix wins)

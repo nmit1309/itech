@@ -140,7 +140,13 @@ After completing subsequent phases, you'll be able to:
 python scripts/build_dashboard_bundle.py   # dựng outputs/dashboard_bundle/ (gitignore, có nhãn người: chỉ chạy local)
 streamlit run app/Home.py
 ```
-Bốn trang: Tổng quan, Possession, Tra cứu bối cảnh (mô tả), Mô hình. Bản v0 một trang (`app/streamlit_app.py`, `reports/4_report.md`) đã bỏ. Kế hoạch: `docs/stage4_plan.md`.
+Bốn trang: Tổng quan, Possession, Tra cứu bối cảnh (mô tả), Mô hình. Bản v0 một trang (`app/streamlit_app.py`, `reports/4_report.md`) đã bỏ. Kế hoạch: `docs/stage4_plan.md`. Báo cáo tổng kết 4B: `reports/4b_report.md`.
+
+**Tóm tắt chế độ chạy**
+- **Mặc định: chế độ cache.** `configs/llm.yaml` có `cache_only: true`: câu giải thích lấy từ cache đã sinh sẵn và đã đánh giá; không gọi model.
+- **Demo không cần mạng:** sau khi giải nén gói demo (mục "Chạy demo trên máy khác"), `streamlit run app/Home.py` chạy được khi không có mạng và không có Ollama.
+- **Chế độ AI trực tiếp (D53), chỉ để trình diễn:** bật bằng biến môi trường `SMARTCOACH_LLM_LIVE=1`, cần Ollama với đúng model và digest. Câu sinh trực tiếp không ghi vào cache và không dùng trong số liệu đánh giá (chi tiết ở mục dưới).
+- **Bundle chứa nhãn người, không công khai.** `outputs/dashboard_bundle/` và gói demo `outputs/demo_pack_*.zip` nằm trong gitignore; chỉ chép tay giữa máy của nhóm.
 
 ### Lớp LLM (giải thích bằng lời)
 - **Chạy demo không cần mạng và không cần Ollama:** mặc định `cache_only: true`, dashboard chỉ đọc cache đã sinh sẵn (`outputs/llm/cache/`); mục chưa có cache hiện câu mẫu tất định.
@@ -174,7 +180,24 @@ Trên máy đã có bundle và cache, đóng gói (zip tất định, kèm `demo
 ```bash
 python scripts/pack_demo.py      # ghi outputs/demo_pack_<commit>.zip (gitignore)
 ```
-Trên máy khác, ba bước:
+Trên máy khác, ba bước. Windows PowerShell 5.1 (không hỗ trợ `&&`; mỗi lệnh một dòng, lệnh cài thư viện và lệnh cài gói chạy riêng):
+```powershell
+# 1. clone đúng commit ghi trong tên gói
+git clone <url> smartcoach-model
+cd smartcoach-model
+git checkout <commit>
+# 2. tạo venv từ file khóa môi trường
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-lock.txt --extra-index-url https://download.pytorch.org/whl/cpu
+python -m pip install -e .
+python -c "import sys, yaml, pandas, pyarrow, streamlit, plotly; print(sys.executable)"
+# 3. giải nén gói
+python scripts/unpack_demo.py <đường dẫn>\demo_pack_<commit>.zip
+```
+Lệnh `pip install -r` báo lỗi thì sửa và chạy lại nó, chưa chạy `pip install -e .` (torch==2.14.1+cpu chỉ có ở index CPU). Đường dẫn in ra ở lệnh kiểm phải nằm trong `.venv` của bản clone.
+
+Git Bash:
 ```bash
 # 1. clone đúng commit ghi trong tên gói
 git clone <url> smartcoach-model && cd smartcoach-model && git checkout <commit>
@@ -197,6 +220,11 @@ Kiểm demo tự động (4 trang, 40 pha demo, Streamlit AppTest; Ollama tắt)
 Theo `configs/llm_eval_prereg.yaml`: 30 pha, chỉ đọc cache demo, không gọi LLM.
 ```bash
 python scripts/export_llm_eval_pack.py   # ghi outputs/llm_eval/rating_A.csv, rating_B.csv và khóa outputs/llm_eval/private/key.csv (gitignore)
+```
+Tính điểm (đã chạy 09/12/2026; báo cáo `reports/4b_llm_eval.md`, KHÁM PHÁ; D56: hai phiếu trùng nhau, báo như một phiếu đồng thuận, không tính kappa):
+```bash
+python scripts/llm_eval_score.py blind     # không mở khóa; ghi ratings_A_final.csv, ratings_B_final.csv và reports/llm/llm_eval_scores.json
+python scripts/llm_eval_score.py unblind   # sau bước blind và sau khi đủ bản tự khai: tách theo nguồn câu (không mù)
 ```
 Phát `rating_A.csv` cho A, `rating_B.csv` cho B, kèm `docs/llm_eval_rubric.md`. **Không phát `key.csv`.** Gói đã có thì script từ chối ghi đè (`--overwrite` chỉ dùng khi chưa phát).
 
