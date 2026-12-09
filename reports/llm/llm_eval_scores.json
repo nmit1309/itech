@@ -365,5 +365,112 @@
    "a01d7ba0",
    "a4db5343"
   ]
+ },
+ "unblinded": {
+  "label": "KHÔNG MÙ, khám phá (D55); n câu mẫu quá nhỏ, không kiểm định",
+  "key_sha256": "3bfb4d6fcebcbdddbb5234b644ed547918b56db108fcb73837c2bad51d82a23e",
+  "key_ids_match": true,
+  "key_possessions_match_prereg_sample": true,
+  "self_declaration": {
+   "A": {
+    "da_xem_nguon": "không",
+    "da_xem_auto_metrics": "khong",
+    "da_xem_demo_check": "khong",
+    "de_y_the_nguon_dashboard": "khong"
+   },
+   "B": {
+    "da_xem_nguon": "không",
+    "da_xem_auto_metrics": "khong",
+    "da_xem_demo_check": "khong",
+    "de_y_the_nguon_dashboard": "khong"
+   }
+  },
+  "self_declaration_sha256": "7bd6be5b26a17652297576e8276107454683ae948bca1cbf1bad53fb8019d352",
+  "by_source": {
+   "AI": {
+    "n": 26,
+    "dung_facts": {
+     "n": 26,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 26
+     },
+     "mean": 3.0,
+     "n_3": 26,
+     "pct_3": 100.0
+    },
+    "de_hieu": {
+     "n": 26,
+     "dist": {
+      "1": 0,
+      "2": 6,
+      "3": 20
+     },
+     "mean": 2.77,
+     "n_3": 20,
+     "pct_3": 76.92
+    },
+    "khong_noi_qua": {
+     "n": 26,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 26
+     },
+     "mean": 3.0,
+     "n_3": 26,
+     "pct_3": 100.0
+    }
+   },
+   "câu mẫu": {
+    "n": 4,
+    "dung_facts": {
+     "n": 4,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 4
+     },
+     "mean": 3.0,
+     "n_3": 4,
+     "pct_3": 100.0
+    },
+    "de_hieu": {
+     "n": 4,
+     "dist": {
+      "1": 0,
+      "2": 2,
+      "3": 2
+     },
+     "mean": 2.5,
+     "n_3": 2,
+     "pct_3": 50.0
+    },
+    "khong_noi_qua": {
+     "n": 4,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 4
+     },
+     "mean": 3.0,
+     "n_3": 4,
+     "pct_3": 100.0
+    }
+   }
+  },
+  "de_hieu_2_by_source": {
+   "AI": 6,
+   "câu mẫu": 2
+  },
+  "repeat3_by_source": {
+   "AI": 6,
+   "câu mẫu": 2
+  },
+  "hau_ve_explanations_by_source": {
+   "AI": 3,
+   "câu mẫu": 1
+  }
  }
 }
