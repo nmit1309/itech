@@ -259,3 +259,8 @@ reports/4b_llm_auto_metrics.md#d48-c2,"-0,64",reports/llm/d48_semantic_errors.js
 reports/4b_llm_auto_metrics.md#d48-c2,"−2,69",reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.facts_diff_pp,1
 reports/4b_llm_auto_metrics.md#d48-c2,"−4,83",reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.facts_ci.0,1
 reports/4b_llm_auto_metrics.md#d48-c2,"−0,64",reports/llm/d48_semantic_errors.json,key=cells.C2.rows.0.facts_ci.1,1
+reports/review_v2_bootstrap_seed_sensitivity.md,"0,226",reports/review_v2/metrics/paired.csv,row=1;col=ci_hi,1
+reports/review_v2_bootstrap_seed_sensitivity.md,102,reports/review_v2_seed_sensitivity/summary.json,key=official.n,1
+reports/review_v2_bootstrap_seed_sensitivity.md,9,reports/review_v2_seed_sensitivity/summary.json,key=official.n_units,1
+reports/review_v2_bootstrap_seed_sensitivity.md,1,reports/review_v2_seed_sensitivity/summary.json,key=seeds.first,1
+reports/review_v2_bootstrap_seed_sensitivity.md,40,reports/review_v2_seed_sensitivity/summary.json,key=seeds.count,1

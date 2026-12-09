@@ -70,3 +70,6 @@ paper/tables/table_controls_constants.md,3,"hằng số thiết kế đặt trư
 reports/4b_llm_auto_metrics.md#d48-c2,1,"nhãn ô bối cảnh ('hiệp 1', nhóm tham chiếu của C2), tên hạng mục, không phải số đo"
 reports/4b_llm_auto_metrics.md#d48-c2,4,"nhãn ô bối cảnh ('hiệp 4 hoặc hiệp phụ', nhóm so sánh của C2), tên hạng mục, không phải số đo"
 reports/4b_llm_auto_metrics.md#d48-c2,0,"mốc 0 trong câu trạng thái trích nguyên văn từ facts (CI không chứa 0), là giá trị so của quy tắc, không phải số đo"
+reports/review_v2_bootstrap_seed_sensitivity.md,0,"mốc so sánh 0 (cận dưới so với 0), không phải số đo"
+reports/review_v2_bootstrap_seed_sensitivity.md,3,"số seed của M4 (thiết kế 42/43/44), không phải số đo"
+reports/review_v2_bootstrap_seed_sensitivity.md,4,"số lớp chiến thuật (macro-F1 4 lớp), hằng số thiết kế"
