@@ -1,0 +1,41 @@
+{
+ "source": "reports/3.5c/run1/1c_points.csv",
+ "statistic": "mean and sample sd (ddof=1) over seeds",
+ "models": {
+  "M1_majority": {
+   "n_seeds": 3,
+   "weak_test_macro_f1_mean": 0.12334248724990193,
+   "weak_test_macro_f1_sd": 0.0
+  },
+  "M2_xgboost_T_only": {
+   "n_seeds": 3,
+   "weak_test_macro_f1_mean": 0.27327028806641424,
+   "weak_test_macro_f1_sd": 0.010697930627058053
+  },
+  "M4_xgboost_all21": {
+   "n_seeds": 3,
+   "weak_test_macro_f1_mean": 0.49630706342913633,
+   "weak_test_macro_f1_sd": 0.0124553873812871
+  },
+  "M5_xgboost_noncircular7": {
+   "n_seeds": 3,
+   "weak_test_macro_f1_mean": 0.3034520780266607,
+   "weak_test_macro_f1_sd": 0.0355296649488612
+  },
+  "M6_lstm_resample32_h64_e40": {
+   "n_seeds": 3,
+   "weak_test_macro_f1_mean": 0.5560849462745404,
+   "weak_test_macro_f1_sd": 0.01772914706637333
+  },
+  "X_lstm_raw_h64_e40": {
+   "n_seeds": 3,
+   "weak_test_macro_f1_mean": 0.5591399667381663,
+   "weak_test_macro_f1_sd": 0.016377033480128082
+  },
+  "X_xgboost_circular14": {
+   "n_seeds": 3,
+   "weak_test_macro_f1_mean": 0.4919060363348958,
+   "weak_test_macro_f1_sd": 0.004740508643791088
+  }
+ }
+}
