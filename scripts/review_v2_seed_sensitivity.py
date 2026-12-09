@@ -9,7 +9,7 @@ Chỉ đổi seed và số lần lặp:
     reports/review_v2/metrics/paired.csv;
   - rồi 40 seed (1..40), mỗi seed với n = 2000 (như config) và n = 20000.
 
-  python scripts/review_v2_seed_sensitivity.py --out outputs/review_v2_seed/<run>
+  python scripts/review_v2_seed_sensitivity.py --out outputs/3.5b_v2/seed_<run>
 
 Khoảng 1 phút, cây sạch. Ghi seeds.csv và summary.json vào --out (gitignore); bản commit chép sang
 reports/review_v2_seed_sensitivity/ và được báo ở reports/review_v2_bootstrap_seed_sensitivity.md.
