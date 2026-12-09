@@ -279,6 +279,14 @@ def fresh_clone(pack: Path = None, keep: bool = False) -> int:
         print("fresh clone: ĐẠT" if ok else "fresh clone: KHÔNG ĐẠT")
 
 
+def summary_line(r: dict) -> str:
+    """Console summary. Only the NUMBER of template items, never their ids: A and B are rating a sample that
+    overlaps the demo, and the ids next to the source would unblind them (D55)."""
+    return (f"4 trang, {r['checked']}/{r['demo_possessions']} pha demo kiểm, nguồn {r['sources']}, "
+            f"số câu mẫu {len(r['template_items'])}, ô bối cảnh có trên trang {r['context_cells_shown']}, "
+            f"{r['seconds']} s")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", default=None)
@@ -300,8 +308,7 @@ def main(argv=None) -> int:
     r = check()
     if a.json:
         Path(a.json).write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"4 trang, {r['checked']}/{r['demo_possessions']} pha demo kiểm, nguồn {r['sources']}, "
-          f"câu mẫu {r['template_items']}, ô bối cảnh có trên trang {r['context_cells_shown']}, {r['seconds']} s")
+    print(summary_line(r))
     for n in r["notes"]:
         print("ghi chú:", n)
     for e in r["errors"]:
