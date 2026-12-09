@@ -1,7 +1,8 @@
 """Trạng thái AI chạy trên máy (Ollama) cho dashboard, và thời gian chạy điển hình lấy từ sổ gọi.
 
 status(): GET /api/tags, timeout 1 s, kết quả giữ 30 s. "Sẵn sàng" khi server trả lời và model trong config có trên
-máy với digest khớp; mọi trường hợp khác là "không chạy". Không bao giờ ném lỗi (dashboard không báo lỗi đỏ).
+máy với digest khớp; mọi trường hợp khác là "không chạy", kèm lý do (reason, D53: chế độ AI trực tiếp hiện lý do khi
+ẩn nút). Không bao giờ ném lỗi (dashboard không báo lỗi đỏ).
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ import json
 import statistics
 import time
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, Optional, Tuple
 
@@ -25,6 +26,13 @@ STATUS_TTL_S = 30.0
 class Status:
     ready: bool
     model: str = ""
+    reason: str = field(default="", compare=False)   # why not ready (empty when ready)
+
+
+REASON_NO_CONFIG = "cấu hình chưa có model hoặc digest"
+REASON_DOWN = "Ollama không chạy trên máy"
+REASON_NO_MODEL = "model {model} chưa có trong Ollama"
+REASON_DIGEST = "digest của {model} trong Ollama khác digest đã chốt"
 
 
 _memo: Dict[Tuple[str, str, str], Tuple[float, Status]] = {}
@@ -32,19 +40,19 @@ _memo: Dict[Tuple[str, str, str], Tuple[float, Status]] = {}
 
 def _probe(cfg: LLMConfig, urlopen: Callable) -> Status:
     if not cfg.model or not cfg.model_digest:
-        return Status(False)
+        return Status(False, reason=REASON_NO_CONFIG)
     req = urllib.request.Request(cfg.base_url.rstrip("/") + "/api/tags", method="GET")
     try:
         with urlopen(req, timeout=STATUS_TIMEOUT_S) as r:
             tags = json.loads(r.read().decode("utf-8")).get("models", [])
     except Exception:   # not running, refused, timeout, bad JSON: all mean "not running" here
-        return Status(False)
+        return Status(False, reason=REASON_DOWN)
     want = cfg.model_digest.lower().removeprefix("sha256:")
     for m in tags:
         if cfg.model in (m.get("name"), m.get("model")):
             ok = len(want) >= 12 and str(m.get("digest", "")).lower().startswith(want)
-            return Status(ok, cfg.model if ok else "")
-    return Status(False)
+            return Status(True, cfg.model) if ok else Status(False, reason=REASON_DIGEST.format(model=cfg.model))
+    return Status(False, reason=REASON_NO_MODEL.format(model=cfg.model))
 
 
 def status(cfg: LLMConfig, urlopen: Optional[Callable] = None, clock: Callable[[], float] = time.monotonic) -> Status:

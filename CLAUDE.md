@@ -299,6 +299,7 @@ Kế hoạch: `docs/stage4_plan.md`; tổng hợp kết quả: `docs/tong_hop_ke
 ("mục 4c" là mục validator của prompt 4B: danh sách từ cấm nằm ở `src/smartcoach/llm/validator.py` khi viết xong.)
 - Số hiển thị: `configs/dashboard_numbers.yaml` (strict trong `configs/numbers_scope.yaml`, nguồn tay ở `reports/numbers_manual.csv`). Từ điển đặc trưng: `configs/feature_dictionary_vi.yaml`.
 - Gitignore: `outputs/dashboard_bundle/` (chứa nhãn người, cache LLM), `.streamlit/secrets.toml` (khóa API). Không bao giờ commit khóa.
+- Chế độ AI trực tiếp (D53, chỉ trình diễn): bật bằng `SMARTCOACH_LLM_LIVE=1` lúc khởi động, logic ở `src/smartcoach/llm/live.py`; ghi vào `outputs/llm_live/` (gitignore), không bao giờ vào cache đã đóng băng; không script đánh giá nào đọc thư mục đó. `configs/llm.yaml` giữ `cache_only: true`.
 - Mỗi mốc 4B: pytest đạt, `python scripts/check_numbers.py` exit 0, commit, push `origin/stage4-dashboard` (không `--force`), không merge vào `smartcoach-model`.
 
 ## Rủi ro đã biết

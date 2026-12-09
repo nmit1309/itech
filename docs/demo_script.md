@@ -33,6 +33,27 @@ Câu nói xuyên suốt: **"được model phân loại là …"**. Không nói 
 
 **Phút cuối: Hạn chế và kết.** Nhãn người do hai người trong nhóm gán, chưa có kappa; không có tỉ số hay kết quả pha bóng, nên không có tầng gợi ý chiến thuật; AI chạy trên máy là model mở cỡ nhỏ.
 
+## Trình diễn AI trực tiếp (tùy chọn, D53)
+
+Chế độ chỉ để trình diễn; không đổi kết quả đã đóng băng. Mặc định dashboard chỉ đọc cache. Chỉ bật khi Ollama đang chạy trên máy trình bày, với đúng model và digest đã chốt trong `configs/llm.yaml`.
+
+Khởi động (Windows PowerShell, trong thư mục repo, venv đã kích hoạt):
+
+```powershell
+$env:SMARTCOACH_LLM_LIVE = "1"
+streamlit run app/Home.py
+```
+
+Tắt: đóng Streamlit, chạy `Remove-Item Env:SMARTCOACH_LLM_LIVE`, rồi chạy lại `streamlit run app/Home.py`.
+
+- Thanh bên phải ghi **"Chế độ AI trực tiếp"**. Nếu thay vào đó là "Chế độ AI trực tiếp không bật được: …" (Ollama không chạy, model chưa có hoặc digest lệch), dashboard đang ở chế độ cache: trình bày như kịch bản chính, không sửa gì trước hội đồng.
+- **Chỉ trình diễn trực tiếp một pha**: pha `0021500494_0065` ở phút thứ hai. Bấm **[Sinh lại bằng AI]** trong ô "AI giải thích". Model nhỏ chạy CPU, mỗi lần gọi mất khoảng nửa phút (thời gian ước tính hiện dưới nút và trên thanh tiến trình), nên trong lúc chờ nói tiếp về hoạt cảnh và SHAP.
+- Câu sinh xong có nguồn **"AI trực tiếp, chưa được người chấm"**. Câu nói: "Câu này vừa sinh, đi qua cùng bộ kiểm tra; nó không thay câu trong cache và không được tính vào số liệu đánh giá."
+- Ô bối cảnh C1, C2 vẫn là câu mẫu tất định (D48), kể cả ở chế độ này; trang Bối cảnh không có nút.
+- Trước buổi trình bày: chạy thử một lần trên một pha khác để nạp model vào bộ nhớ (lần gọi đầu chậm hơn).
+
+**Phương án dự phòng là cache.** Quá hai phút chưa xong, hoặc có lỗi, trang tự hiện lại câu của cache và ghi lý do dưới ô; không cần làm gì. Nếu thanh bên báo không bật được, hoặc máy chậm, bỏ phần trình diễn trực tiếp và đi tiếp kịch bản chính bằng cache. Câu sinh trực tiếp được lưu riêng ở `outputs/llm_live/` (gitignore), không ghi đè cache đã đóng băng.
+
 ## Câu hỏi hội đồng có thể hỏi
 
 ### Sao không có đề xuất chiến thuật?

@@ -138,12 +138,21 @@ LEVEL_HELP = "Mức so với các pha trong tập test weak: thấp, trung bình
 # AI chạy trên máy (Ollama, D45)
 LOCAL_READY = "AI trên máy: sẵn sàng ({model})"
 LOCAL_DOWN = "AI trên máy: không chạy"
-LLM_LIVE_BUTTON = "Sinh lại trực tiếp"
-LLM_LIVE_HELP = "chạy trên máy"
-LLM_LIVE_HELP_TIME = "chạy trên máy, khoảng {seconds} giây"
-LLM_LIVE_SPINNER = "Đang sinh trên máy…"
-SOURCE_LIVE = "AI (trực tiếp)"
-LLM_LIVE_ERROR = "Sinh trực tiếp không thành công ({err}); giữ văn bản đang hiện."
+# Chế độ AI trực tiếp (D53; bật bằng SMARTCOACH_LLM_LIVE=1, chỉ để trình diễn)
+LLM_LIVE_BUTTON = "Sinh lại bằng AI"
+LLM_LIVE_HELP = "chạy trên máy, tối đa {limit} giây"
+LLM_LIVE_HELP_TIME = "chạy trên máy, khoảng {seconds} giây, tối đa {limit} giây"
+LLM_LIVE_PROGRESS = "Đang sinh bằng AI trên máy: {elapsed} giây (tối đa {limit} giây)"
+LLM_LIVE_PROGRESS_EST = "Đang sinh bằng AI trên máy: {elapsed} giây, ước tính khoảng {est} giây (tối đa {limit} giây)"
+SOURCE_LIVE = "AI trực tiếp, chưa được người chấm"
+LLM_LIVE_NOTE = ("Câu sinh trực tiếp lúc trình diễn: lưu riêng, không ghi đè cache đã đóng băng và không dùng trong "
+                 "số liệu đánh giá.")
+LLM_LIVE_ERROR = "Sinh trực tiếp không thành công ({err}); hiện văn bản của cache."
+LLM_LIVE_TIMEOUT = "Quá {limit} giây chưa sinh xong; hiện văn bản của cache."
+LLM_LIVE_UNAVAILABLE = "Không sinh lại được: {reason}. Đang dùng chế độ cache."
+LIVE_MODE_ON = "Chế độ AI trực tiếp"
+LIVE_MODE_ON_NOTE = "Câu sinh trực tiếp chưa được người chấm, không dùng trong số liệu đánh giá."
+LIVE_MODE_OFF = "Chế độ AI trực tiếp không bật được: {reason}. Đang dùng chế độ cache."
 
 # ---------------------------------------------------------------- 4B-UI (chỉ hình thức): nhãn khối mới
 BRAND_SUB = "Phân loại pha tấn công"

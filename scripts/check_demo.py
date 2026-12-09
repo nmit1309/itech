@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -288,6 +289,10 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.fresh_clone:
         return fresh_clone(a.pack, a.keep)
+    from smartcoach.llm import live
+    if live.enabled():                       # D53: the demo check is always of the default (cache) mode
+        os.environ.pop(live.ENV, None)
+        print(f"ghi chú: bỏ {live.ENV} trong lượt kiểm này; check_demo kiểm chế độ mặc định (cache)")
     cfg = load_config()
     if not cfg.cache_only:
         print("dừng: configs/llm.yaml có cache_only: false; demo kiểm với cache_only: true")

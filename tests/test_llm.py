@@ -304,7 +304,8 @@ def test_only_client_imports_an_llm_sdk():
 @pytest.mark.parametrize("provider, cache_only, running, buttons", [
     ("gemini", True, False, 0), ("gemini", False, False, 1),                 # API: [Sinh] when no cache
     ("ollama", True, True, 0), ("ollama", True, False, 0),                   # demo default: never a button
-    ("ollama", False, True, 1), ("ollama", False, False, 0)])                # live button only if Ollama runs
+    # D53: the live button is gated by SMARTCOACH_LLM_LIVE=1 (not by cache_only) and is on the Possession page only
+    ("ollama", False, True, 0), ("ollama", False, False, 0)])
 def test_generate_button_only_without_cache_only(tmp_path, monkeypatch, provider, cache_only, running, buttons):
     from streamlit.testing.v1 import AppTest
 
@@ -323,15 +324,13 @@ def test_generate_button_only_without_cache_only(tmp_path, monkeypatch, provider
     monkeypatch.setattr(client, "make_llm", lambda *a, **k: pytest.fail("client created"))
     monkeypatch.setattr(local, "status", lambda c, **k: local.Status(running, "m:7b" if running else ""))
     monkeypatch.setenv("SMARTCOACH_BUNDLE", str(d))
+    monkeypatch.delenv("SMARTCOACH_LLM_LIVE", raising=False)
     at = AppTest.from_file(str(ROOT / "app/Home.py"), default_timeout=120).run()
     assert not at.exception and not at.error
     assert len(at.button) == buttons
     if provider == "ollama":
         side = [str(c.value) for c in at.sidebar.caption]
         assert side == ["AI trên máy: sẵn sàng (m:7b)" if running else "AI trên máy: không chạy"]
-        if buttons:
-            assert at.button[0].label == "Sinh lại trực tiếp"
-            assert any(str(c.value) == "chạy trên máy" for c in at.caption)   # no ledger timing yet: no seconds
     assert any("Nguồn: mẫu" in str(c.value) for c in at.caption)
     # the facts given to the AI are shown under the box, without the human label
     shown = [e for e in at.expander if e.label == "Xem dữ liệu đưa cho AI"]
@@ -957,61 +956,7 @@ def test_local_status_ready_down_and_cached(tmp_path):
     local.clear()
 
 
-def test_live_generation_never_touches_the_locked_cache(tmp_path, monkeypatch):
-    from smartcoach.dashboard import text as t
-    from smartcoach.dashboard import ui
-    c = ocfg(tmp_path)
-    locked = client.explain(poss(), c, make_llm=lambda: FakeLLM([GOOD]))              # the locked cache entry
-    before = {p.name: p.read_bytes() for p in (tmp_path / "cache").glob("*")}
-    monkeypatch.setattr("smartcoach.llm.config.ROOT", tmp_path)
-    lc = ui.live_config(c)
-    assert lc.cache_dir == tmp_path / "outputs/llm/live" and not lc.cache_only
-    other = GOOD.replace("7:41", "7:42")
-    assert other != GOOD
-    live = client.explain(poss(), lc, make_llm=lambda: FakeLLM([other]), read_cache=False)
-    assert live["source"] == "LLM" and live["part"] == other and live["key"] == locked["key"]
-    assert {p.name: p.read_bytes() for p in (tmp_path / "cache").glob("*")} == before
-    assert (tmp_path / "outputs/llm/live" / f"{locked['key']}.json").exists()
-    # read_cache=False: a second click calls the model again
-    again = client.explain(poss(), lc, make_llm=lambda: FakeLLM([GOOD]), read_cache=False)
-    assert again["part"] == GOOD
-    caps = ui.llm_captions({**live, "live": True})
-    assert t.LLM_SOURCE.format(source=t.SOURCE_LIVE) in caps and t.LLM_AI_NOTE in caps
-
-
-@pytest.mark.skipif(not REAL, reason="locked inputs not on this machine")
-def test_live_button_click_writes_live_dir_only(tmp_path, monkeypatch):
-    from streamlit.testing.v1 import AppTest
-
-    import smartcoach.llm.config as llm_config
-    from smartcoach.dashboard.view import _load
-    from smartcoach.llm import local
-
-    d = tmp_path / "bundle"
-    d.mkdir()
-    bd.build_bundle(d, {"commit": "test", "dirty": False, "state": "test"})
-    monkeypatch.setenv("SMARTCOACH_BUNDLE", str(d))
-    monkeypatch.setattr(llm_config, "ROOT", tmp_path)
-    real = llm_config.load_config
-    patched = lambda **kw: real(**{**kw, "cache_dir": str(tmp_path / "locked"), "ledger": str(tmp_path / "l.jsonl"),
-                                   "cache_only": False, "provider": "ollama", "model": "m:7b",
-                                   "model_digest": DIGEST[:12]})
-    monkeypatch.setattr(llm_config, "load_config", patched)
-    monkeypatch.setattr(local, "status", lambda c, **k: local.Status(True, "m:7b"))
-    _load.cache_clear()
-    from smartcoach.dashboard.view import load_bundle
-    f = build_facts(load_bundle(), "overview", "overview")
-    answer = template(f)                                                 # passes the validator on these facts
-    monkeypatch.setattr(client, "make_llm", lambda c, k: FakeLLM([answer]))
-    at = AppTest.from_file(str(ROOT / "app/Home.py"), default_timeout=120).run()
-    assert not any("Nguồn: AI (trực tiếp)" in str(c.value) for c in at.caption)
-    at.button[0].click().run()
-    assert not at.exception and not at.error
-    assert any(answer == str(m.value) for m in at.markdown)
-    assert any("Nguồn: AI (trực tiếp)" in str(c.value) for c in at.caption)
-    assert not at.button[0].disabled                                     # unlocked again after generating
-    assert not (tmp_path / "locked").exists() and len(list((tmp_path / "outputs/llm/live").glob("*.json"))) == 1
-    _load.cache_clear()
+# live generation (D53): tests/test_llm_live.py
 
 
 # ---------------------------------------------------------------- D45 rev.: levels, 3-part text, 4 new checks

@@ -85,3 +85,5 @@ docs/ui/
 # 09/12/2026: tài liệu chỉ local. paper_local: bản thảo bài báo; local_review: checklist duyệt bản đầy đủ (lộ nhãn người, có hướng dẫn A, B chưa được đọc), chỉ commit bản lược sau khi tính kappa
 docs/paper_local/
 docs/local_review/
+# D53: chế độ AI trực tiếp (SMARTCOACH_LLM_LIVE=1): câu sinh lúc trình diễn và sổ gọi riêng, không dùng trong đánh giá
+outputs/llm_live/
