@@ -1,0 +1,369 @@
+{
+ "label": "KHÁM PHÁ",
+ "prereg": "configs/llm_eval_prereg.yaml (88bde85), amendments D54, D54-overview, D55",
+ "deviation": "D56",
+ "integrity": {
+  "xlsx": "outputs/llm_eval/ratings_submitted_20261209.xlsx",
+  "xlsx_sha256": "2b4521f15877b41ea55b05bd8f00b096f5bd841e515be19c959921fbff17a4c8",
+  "truncate_chars": 300,
+  "sheets": {
+   "A": {
+    "sheet": "rating_A (1)",
+    "rows": 30,
+    "junk_rows_dropped": 1,
+    "unique_item_ids": 30,
+    "same_ids_as_pack": true,
+    "same_ids_as_prereg_sample": true,
+    "numeric_item_id_cells": [
+     {
+      "cell_value": "85983433.0",
+      "item_id": "85983433"
+     }
+    ],
+    "truncated": {
+     "facts": 30,
+     "explanation": 24
+    },
+    "complete_explanations": 6,
+    "text_mismatches": 0,
+    "blank_scores": 0,
+    "out_of_range_scores": 0,
+    "nonempty_notes": 8
+   },
+   "B": {
+    "sheet": "Rating B",
+    "rows": 30,
+    "junk_rows_dropped": 1,
+    "unique_item_ids": 30,
+    "same_ids_as_pack": true,
+    "same_ids_as_prereg_sample": true,
+    "numeric_item_id_cells": [
+     {
+      "cell_value": "8.5983433E7",
+      "item_id": "85983433"
+     }
+    ],
+    "truncated": {
+     "facts": 30,
+     "explanation": 24
+    },
+    "complete_explanations": 6,
+    "text_mismatches": 0,
+    "blank_scores": 0,
+    "out_of_range_scores": 0,
+    "nonempty_notes": 8
+   }
+  },
+  "final_csv": {
+   "A": {
+    "file": "outputs/llm_eval/ratings_A_final.csv",
+    "sha256": "7a6068b06b5ab8abe383d8daa55e24c78a5495dbe0e7fd0233c8dca008bda708"
+   },
+   "B": {
+    "file": "outputs/llm_eval/ratings_B_final.csv",
+    "sha256": "1c513c5ceb771b8493e87a74f0ef12e9a29909b0309564ea7a33b2e2dff307ba"
+   }
+  }
+ },
+ "independence": {
+  "items": 30,
+  "items_same_all_three_scores": 30,
+  "items_same_by_criterion": {
+   "score_dung_facts": 30,
+   "score_de_hieu": 30,
+   "score_khong_noi_qua": 30
+  },
+  "nonempty_notes_A": 8,
+  "nonempty_notes_B": 8,
+  "notes_same_text": 8,
+  "identical": true,
+  "row_order_differs": true,
+  "agreement_statistics": "không tính (D56: hai phiếu không độc lập)"
+ },
+ "blind": {
+  "n": 30,
+  "criteria": {
+   "dung_facts": {
+    "n": 30,
+    "dist": {
+     "1": 0,
+     "2": 0,
+     "3": 30
+    },
+    "mean": 3.0,
+    "n_3": 30,
+    "pct_3": 100.0,
+    "kappa_rule_modal_pct": 100.0,
+    "kappa_rule_triggered": true
+   },
+   "de_hieu": {
+    "n": 30,
+    "dist": {
+     "1": 0,
+     "2": 8,
+     "3": 22
+    },
+    "mean": 2.73,
+    "n_3": 22,
+    "pct_3": 73.33,
+    "kappa_rule_modal_pct": 73.33,
+    "kappa_rule_triggered": false
+   },
+   "khong_noi_qua": {
+    "n": 30,
+    "dist": {
+     "1": 0,
+     "2": 0,
+     "3": 30
+    },
+    "mean": 3.0,
+    "n_3": 30,
+    "pct_3": 100.0,
+    "kappa_rule_modal_pct": 100.0,
+    "kappa_rule_triggered": true
+   }
+  },
+  "by_class": {
+   "pick-and-roll": {
+    "n": 9,
+    "dung_facts": {
+     "n": 9,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 9
+     },
+     "mean": 3.0,
+     "n_3": 9,
+     "pct_3": 100.0
+    },
+    "de_hieu": {
+     "n": 9,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 9
+     },
+     "mean": 3.0,
+     "n_3": 9,
+     "pct_3": 100.0
+    },
+    "khong_noi_qua": {
+     "n": 9,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 9
+     },
+     "mean": 3.0,
+     "n_3": 9,
+     "pct_3": 100.0
+    }
+   },
+   "ambiguous": {
+    "n": 6,
+    "dung_facts": {
+     "n": 6,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 6
+     },
+     "mean": 3.0,
+     "n_3": 6,
+     "pct_3": 100.0
+    },
+    "de_hieu": {
+     "n": 6,
+     "dist": {
+      "1": 0,
+      "2": 5,
+      "3": 1
+     },
+     "mean": 2.17,
+     "n_3": 1,
+     "pct_3": 16.67
+    },
+    "khong_noi_qua": {
+     "n": 6,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 6
+     },
+     "mean": 3.0,
+     "n_3": 6,
+     "pct_3": 100.0
+    }
+   },
+   "fast break": {
+    "n": 6,
+    "dung_facts": {
+     "n": 6,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 6
+     },
+     "mean": 3.0,
+     "n_3": 6,
+     "pct_3": 100.0
+    },
+    "de_hieu": {
+     "n": 6,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 6
+     },
+     "mean": 3.0,
+     "n_3": 6,
+     "pct_3": 100.0
+    },
+    "khong_noi_qua": {
+     "n": 6,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 6
+     },
+     "mean": 3.0,
+     "n_3": 6,
+     "pct_3": 100.0
+    }
+   },
+   "motion offense": {
+    "n": 6,
+    "dung_facts": {
+     "n": 6,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 6
+     },
+     "mean": 3.0,
+     "n_3": 6,
+     "pct_3": 100.0
+    },
+    "de_hieu": {
+     "n": 6,
+     "dist": {
+      "1": 0,
+      "2": 2,
+      "3": 4
+     },
+     "mean": 2.67,
+     "n_3": 4,
+     "pct_3": 66.67
+    },
+    "khong_noi_qua": {
+     "n": 6,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 6
+     },
+     "mean": 3.0,
+     "n_3": 6,
+     "pct_3": 100.0
+    }
+   },
+   "isolation": {
+    "n": 3,
+    "dung_facts": {
+     "n": 3,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 3
+     },
+     "mean": 3.0,
+     "n_3": 3,
+     "pct_3": 100.0
+    },
+    "de_hieu": {
+     "n": 3,
+     "dist": {
+      "1": 0,
+      "2": 1,
+      "3": 2
+     },
+     "mean": 2.67,
+     "n_3": 2,
+     "pct_3": 66.67
+    },
+    "khong_noi_qua": {
+     "n": 3,
+     "dist": {
+      "1": 0,
+      "2": 0,
+      "3": 3
+     },
+     "mean": 3.0,
+     "n_3": 3,
+     "pct_3": 100.0
+    }
+   }
+  },
+  "notes": {
+   "n": 8,
+   "distinct_texts": 1,
+   "themes": [
+    {
+     "theme": "lặp cấu trúc 'làm tăng/giảm khả năng model chọn lớp này'",
+     "n": 8,
+     "examples": [
+      "955638ae",
+      "012aa399",
+      "a01d7ba0"
+     ]
+    }
+   ],
+   "on_de_hieu_2": 8,
+   "de_hieu_2_without_note": 0,
+   "example_text": "Nêu 3 đặc trưng, lặp cấu trúc \"làm tăng/giảm khả năng model chọn lớp này\" 3 lần nên phải đọc lại."
+  },
+  "repeated_structure": {
+   "pattern": "làm (?:tăng|giảm) khả năng model chọn lớp này",
+   "items_with_3_or_more": 8,
+   "of_which_de_hieu_2": 8,
+   "of_which_de_hieu_3": 0,
+   "de_hieu_2_with_fewer_than_3": 0,
+   "count_distribution": {
+    "2": 22,
+    "3": 8
+   }
+  },
+  "hau_ve": {
+   "facts_with_term": 11,
+   "explanations_with_term": 4,
+   "explanations_with_term_scores": {
+    "dung_facts": {
+     "1": 0,
+     "2": 0,
+     "3": 4
+    },
+    "de_hieu": {
+     "1": 0,
+     "2": 1,
+     "3": 3
+    },
+    "khong_noi_qua": {
+     "1": 0,
+     "2": 0,
+     "3": 4
+    }
+   }
+  },
+  "item_ids_de_hieu_2": [
+   "012aa399",
+   "14f7e73b",
+   "5d482747",
+   "85983433",
+   "87b290dd",
+   "955638ae",
+   "a01d7ba0",
+   "a4db5343"
+  ]
+ }
+}
