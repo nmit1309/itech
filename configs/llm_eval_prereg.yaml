@@ -120,3 +120,30 @@ human_rating:
 changes_after_commit: >-
   Mọi thay đổi prompt, model, validator, quy tắc lấy mẫu, rubric hay cách tính sau commit này là sai lệch và phải
   ghi D-log trước khi dùng kết quả.
+
+# ---------------------------------------------------------------- sửa đổi sau commit (mỗi mục có mã D-log)
+# Các khóa ở trên giữ nguyên; phần dưới chỉ thêm cách báo cáo và ghi chú cho bước tính điểm (reports/4b_llm_eval.md).
+amendments:
+  - id: D55   # tính mù của việc chấm (09/12/2026)
+    finding: >-
+      auto_metrics.json (từ 9439ff1), demo_check.json và thẻ nguồn trên dashboard cho phép suy ra 4 mục câu mẫu
+      trong mẫu chấm. A và B là người xây hệ thống.
+    self_declaration:
+      when: A, B tự khai TRƯỚC khi mở outputs/llm_eval/private/key.csv; chưa đủ hai bản khai thì không mở khóa
+      file: outputs/llm_eval/self_declaration.csv   # gitignore như cả thư mục outputs/llm_eval/
+      columns: [rater, da_xem_nguon, ghi_chu]
+      da_xem_nguon:
+        values: [có, không, không rõ]
+        question: >-
+          Từ lúc nhận phiếu tới khi nộp điểm, bạn có xem hay suy ra (từ auto_metrics.json, demo_check.json, thẻ nguồn
+          hoặc ghi chú dưới ô giải thích trên dashboard, hay nguồn khác) mục nào trong phiếu là câu mẫu hay câu AI không?
+    report:
+      - 'bảng theo người chấm có cột "đã xem nguồn: có/không/không rõ" cho A và cho B'
+      - 'so sánh điểm câu AI với câu mẫu (descriptive_extra) báo là KHÔNG MÙ, khám phá, với mọi giá trị tự khai'
+      - 'điểm 3 tiêu chí (per_criterion) vẫn báo như đăng ký, kèm hạn chế này'
+  - id: D54   # thuật ngữ trong phiếu chấm (09/12/2026)
+    note: >-
+      Phiếu chấm có chữ "hậu vệ" trong cột facts (tên 3 đặc trưng nearest_defender_distance_*, thuật ngữ chưa chuẩn:
+      nghĩa là người phòng thủ gần nhất, không phải vị trí hậu vệ). 4 câu hiển thị trong mẫu chấm có dùng chữ này
+      (nguồn câu không ghi ở đây). Phiếu và câu đã đóng băng không sửa; dashboard hiển thị "người phòng thủ" (D54).
+      Báo cáo ghi điều này ở Hạn chế.
