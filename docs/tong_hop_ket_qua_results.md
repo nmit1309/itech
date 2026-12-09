@@ -1,3 +1,5 @@
+> Bản chép ngày 03/12. Một số số đã được đính chính, xem docs/paper_table3_sources.md và reports/4b_report.md mục 8.
+
 # Tổng hợp kết quả để viết phần Kết quả (Results)
 
 Cập nhật ngày 03/12/2026, đến tag `v1.1-results`.
