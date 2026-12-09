@@ -211,6 +211,8 @@ def llm_box(b: Bundle, kind: str, key: str) -> None:
                 except Exception as e:   # API down, no key, rate or cost cap: keep the template
                     st.caption(text.LLM_ERROR.format(err=type(e).__name__))
         st.markdown(out["text"])
+        if kind == "overview" and text.OVERVIEW_AI_PHRASE in out["text"]:   # D54: frozen AI sentence, note below it
+            st.caption(text.OVERVIEW_AI_NOTE)
         for c in llm_captions(out):
             st.caption(c)
         if kind == "possession":                     # D46: (a) and (c) are written by code, not by the AI

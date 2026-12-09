@@ -147,3 +147,15 @@ amendments:
       nghĩa là người phòng thủ gần nhất, không phải vị trí hậu vệ). 4 câu hiển thị trong mẫu chấm có dùng chữ này
       (nguồn câu không ghi ở đây). Phiếu và câu đã đóng băng không sửa; dashboard hiển thị "người phòng thủ" (D54).
       Báo cáo ghi điều này ở Hạn chế.
+  - id: D54-overview   # lỗi nghĩa phát hiện ngoài mẫu chấm (09/12/2026)
+    loi_nghia_ngoai_mau_cham:
+      - item: ô bối cảnh C1, C2 (D48)
+        finding: câu AI sai dấu và sai trạng thái so với facts mà validator không bắt; ô chuyển sang câu mẫu
+      - item: ô tổng quan (D54)
+        finding: >-
+          câu AI qua validator nhưng diễn đạt quá mức nhẹ ("không phản ánh đúng khả năng"; bỏ qua việc play-by-play
+          nối được phần lớn possession); giữ câu, không đổi cache, thêm ghi chú hiển thị ngay dưới câu
+    report: >-
+      Báo cáo kết quả chấm có mục "Lỗi nghĩa phát hiện ngoài mẫu chấm" liệt kê các mục trên, tách khỏi điểm của mẫu
+      chấm (không cộng vào tỉ lệ nào). Bài học: validator kiểm số, từ cấm, độ dài, tên lớp; không kiểm mức độ khẳng
+      định hay dấu của hiệu.

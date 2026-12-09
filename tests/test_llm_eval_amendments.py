@@ -37,3 +37,10 @@ def test_d54_note_does_not_name_the_source_of_rated_items():
     note = {a["id"]: a for a in _load()["amendments"]}["D54"]["note"]
     assert "hậu vệ" in note and "4 câu hiển thị" in note
     assert "câu AI" not in note and "câu mẫu" not in note       # blinding: no source of rated items
+
+
+def test_meaning_errors_found_outside_the_rated_sample():
+    am = {a["id"]: a for a in _load()["amendments"]}["D54-overview"]
+    items = [x["item"] for x in am["loi_nghia_ngoai_mau_cham"]]
+    assert any("D48" in i for i in items) and any("tổng quan" in i for i in items)
+    assert "Lỗi nghĩa phát hiện ngoài mẫu chấm" in am["report"]

@@ -47,16 +47,19 @@ def test_overview_facts_read_the_frozen_wording():
 
 
 def test_new_page_wording():
-    titles = [m[0] for m in t.HOME_MESSAGES] + [t.CARD_R6[0]]
+    titles = [m[0] for m in t.HOME_MESSAGES] + [t.CARD_R6[0], t.MODEL_RANK]
     for s in titles + [m[1] for m in t.HOME_MESSAGES]:
         assert not re.search(r"\bnhờ\b", s) and "xếp hạng model sai" not in s, s
-    assert t.HOME_MESSAGES[1][0] == t.CARD_R6[0] == "Thứ hạng trên nhãn weak không khớp với nhãn người"
+    assert t.HOME_MESSAGES[1][0] == t.CARD_R6[0] == t.MODEL_RANK == "Thứ hạng trên nhãn weak không khớp với nhãn người"
     new = (titles + [m[1] for m in t.HOME_MESSAGES] + [t.HOME_RANK_EXAMPLE, t.LLM_DEFENDER_NOTE_AI,
-                                                         t.LLM_DEFENDER_NOTE, t.OVERVIEW_FACTS_NOTE]
+                                                         t.LLM_DEFENDER_NOTE, t.OVERVIEW_FACTS_NOTE, t.OVERVIEW_AI_NOTE]
            + list(t.FEATURE_DISPLAY_NAME.values()))
     from tests.test_dashboard_pages import ui_forbidden_hits
     for s in new:
         assert not forbidden_hits(s) and not ui_forbidden_hits(s), s
+    from smartcoach import numbers as nb
+    assert not nb.extract_tokens(t.OVERVIEW_AI_NOTE)                     # no typed number
+    assert t.OVERVIEW_AI_PHRASE in t.OVERVIEW_AI_NOTE
     assert t.LLM_DEFENDER_NOTE_AI == "Trong câu AI, 'hậu vệ' nghĩa là người phòng thủ"
     assert t.OVERVIEW_FACTS_NOTE == ("Đây là dữ liệu đã gửi cho AI khi sinh cache. Câu chữ trên trang đã được sửa "
                                      "sau đó (D54), nên có thể khác.")
@@ -167,6 +170,10 @@ def test_home_shows_new_wording_example_and_overview_note(monkeypatch, no_ollama
     assert "Thứ hạng trên nhãn weak không khớp với nhãn người" in html
     assert _expected_example() in html
     assert "xếp hạng model sai" not in html.replace("Test weak xếp hạng model sai", "")   # only inside facts
+    md = [str(m.value) for m in at.markdown]
+    ai = [m for m in md if t.OVERVIEW_AI_PHRASE in m]
+    assert len(ai) == 1                                                  # the frozen AI sentence, unchanged
+    assert [str(c.value) for c in at.caption].count(t.OVERVIEW_AI_NOTE) == 1
     exp = [e for e in at.expander if e.label == t.LLM_FACTS_EXPANDER]
     assert len(exp) == 1 and any(str(c.value) == t.OVERVIEW_FACTS_NOTE for c in exp[0].caption)
     _load.cache_clear()
@@ -208,4 +215,18 @@ def test_possession_note_under_text_with_old_term(monkeypatch, no_ollama):
     assert not at.exception
     caps = [str(c.value) for c in at.caption]
     assert (t.LLM_DEFENDER_NOTE_AI if ai else t.LLM_DEFENDER_NOTE) in caps
+    _load.cache_clear()
+
+
+@pytest.mark.skipif(not REAL_CACHE, reason="bundle is local only")
+def test_model_page_rank_title(monkeypatch, no_ollama):
+    from streamlit.testing.v1 import AppTest
+
+    from smartcoach.dashboard.view import _load
+    monkeypatch.setenv("SMARTCOACH_BUNDLE", str(BUNDLE))
+    _load.cache_clear()
+    at = AppTest.from_file(str(ROOT / "app/pages/3_Mo_hinh.py"), default_timeout=120).run()
+    assert not at.exception
+    heads = [str(h.value) for h in at.subheader]
+    assert t.MODEL_RANK in heads and not any("xếp hạng model sai" in h for h in heads)
     _load.cache_clear()

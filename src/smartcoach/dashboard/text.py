@@ -160,7 +160,7 @@ CTX_SIDE = "Ô này là {side} của phép {cid}: {x} so với {ref}."
 # ---------------------------------------------------------------- Mô hình
 MODEL_TITLE = "Về mô hình"
 MODEL_CIRC = "Circularity: ba bằng chứng"
-MODEL_RANK = "Test weak xếp hạng model sai"
+MODEL_RANK = "Thứ hạng trên nhãn weak không khớp với nhãn người"   # D54 (trước: "… xếp hạng model sai")
 MODEL_WEAK_CLASS = "Lớp yếu nhất: isolation"
 MODEL_CONF = "Ma trận nhầm lẫn của M4 trên E-main trừ gói mù (ép chọn bốn lớp)"
 MODEL_CONF_NOTE = ("Ma trận chỉ để minh họa. Hiệu chỉnh tỉ lệ bằng ma trận này cho CI rất rộng, không xác định "
@@ -187,6 +187,11 @@ LLM_DEFENDER_NOTE_AI = "Trong câu AI, 'hậu vệ' nghĩa là người phòng t
 LLM_DEFENDER_NOTE = "Trong câu trên, 'hậu vệ' nghĩa là người phòng thủ"
 OVERVIEW_FACTS_NOTE = ("Đây là dữ liệu đã gửi cho AI khi sinh cache. Câu chữ trên trang đã được sửa sau đó (D54), "
                        "nên có thể khác.")
+# D54: câu AI tổng quan (đóng băng trong cache) diễn đạt quá mức nhẹ; ghi chú chỉ ở lớp hiển thị
+OVERVIEW_AI_PHRASE = "không phản ánh đúng"
+OVERVIEW_AI_NOTE = ("Ghi chú: 'không phản ánh đúng' nên hiểu là thứ hạng trên nhãn weak không khớp với nhãn người "
+                    "(liên hệ yếu, khoảng tin cậy chứa giá trị không). Play-by-play nối được phần lớn possession, "
+                    "nhưng phần còn thiếu bị lệch về isolation nên không dùng để đánh giá chiến thuật nào tốt hơn.")
 LLM_STALE_CACHE = ("Cache giải thích có {n} mục viết với prompt hoặc model khác cấu hình hiện tại; các mục đó "
                    "không được dùng (hiện câu mẫu).")
 LLM_COMPOSED_NOTE = ("Câu đầu (lớp, xác suất, luật gán nhãn) và câu cuối (Lưu ý) do hệ thống tạo từ số liệu; "
