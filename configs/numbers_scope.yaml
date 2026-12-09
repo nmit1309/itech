@@ -101,6 +101,10 @@ docs:
   reports/4b_llm_auto_metrics.md:
     scope: strict
     sources: [reports/llm/auto_metrics.json]
+  # Giai đoạn 4B, lớp LLM: chấm câu giải thích bởi người (prereg configs/llm_eval_prereg.yaml, mục human_rating; D56)
+  reports/4b_llm_eval.md:
+    scope: strict
+    sources: [reports/llm/llm_eval_scores.json, configs/llm_eval_prereg.yaml]
   # Mục D48 của báo cáo trên là tài liệu riêng (numbers.doc_text): số của nó lấy từ reports/llm/d48_semantic_errors.json
   # (scripts/d48_semantic_errors.py) và ngưỡng của bản đăng ký 3d-2; KHÔNG được lấy từ auto_metrics.json (số đếm lý do
   # trượt), dù cùng chữ số in ra (check_numbers: forbidden_sources). Nhãn ô ("hiệp 1") ở reports/numbers_ignore.csv.
