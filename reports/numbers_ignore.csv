@@ -73,3 +73,4 @@ reports/4b_llm_auto_metrics.md#d48-c2,0,"mốc 0 trong câu trạng thái trích
 reports/review_v2_bootstrap_seed_sensitivity.md,0,"mốc so sánh 0 (cận dưới so với 0), không phải số đo"
 reports/review_v2_bootstrap_seed_sensitivity.md,3,"số seed của M4 (thiết kế 42/43/44), không phải số đo"
 reports/review_v2_bootstrap_seed_sensitivity.md,4,"số lớp chiến thuật (macro-F1 4 lớp), hằng số thiết kế"
+reports/4b_llm_eval.md,80%,"ngưỡng của quy tắc kappa (kappa_rule) trong prereg configs/llm_eval_prereg.yaml, dạng chuỗi; hằng số thiết kế, không phải số đo"

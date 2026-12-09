@@ -5,7 +5,7 @@ Nhãn: **KHÁM PHÁ**. Không dùng làm bằng chứng rằng câu giải thíc
 ## 1. Thiết kế
 
 - Đăng ký trước: `configs/llm_eval_prereg.yaml`, commit `88bde85` (08/12/2026), mục `human_rating`. Amendment: D55 (tính mù, bản tự khai), D54 (chữ "hậu vệ" trong phiếu), D54-overview (lỗi nghĩa phát hiện ngoài mẫu chấm).
-- Mẫu: 30 pha loại (i) của tập demo, không thuộc 5 pha đã dùng để chỉnh prompt, chọn theo quy tắc sha256 tất định của prereg. Câu được chấm là câu hiển thị cho huấn luyện viên: (a) câu đầu do code viết, (b) phần giải thích đặc trưng do LLM viết, (c) câu "Lưu ý" do code viết. Mục nào hiển thị câu mẫu thì chấm câu mẫu.
+- Mẫu: 30 pha loại (i) của tập demo, không thuộc các pha đã dùng để chỉnh prompt (`tuning_items`), chọn theo quy tắc sha256 tất định của prereg. Câu được chấm là câu hiển thị cho huấn luyện viên: (a) câu đầu do code viết, (b) phần giải thích đặc trưng do LLM viết, (c) câu "Lưu ý" do code viết. Mục nào hiển thị câu mẫu thì chấm câu mẫu.
 - Thang 1–3, ba tiêu chí: "đúng với facts", "dễ hiểu với huấn luyện viên", "không nói quá". Rubric `docs/llm_eval_rubric.md` nhắc người chấm tập trung vào phần (b) (D49).
 - Người chấm: A và B, cũng là người xây hệ thống.
 - Sai lệch phát sinh khi tính điểm: **D56** (hai phiếu trùng nhau hoàn toàn, báo như một phiếu đồng thuận) và **D57** (bản tự khai nộp khác định dạng amendment D55).

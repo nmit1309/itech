@@ -264,3 +264,13 @@ reports/review_v2_bootstrap_seed_sensitivity.md,102,reports/review_v2_seed_sensi
 reports/review_v2_bootstrap_seed_sensitivity.md,9,reports/review_v2_seed_sensitivity/summary.json,key=official.n_units,1
 reports/review_v2_bootstrap_seed_sensitivity.md,1,reports/review_v2_seed_sensitivity/summary.json,key=seeds.first,1
 reports/review_v2_bootstrap_seed_sensitivity.md,40,reports/review_v2_seed_sensitivity/summary.json,key=seeds.count,1
+reports/4b_llm_eval.md,30,reports/llm/llm_eval_scores.json,key=blind.n,1
+reports/4b_llm_eval.md,1,reports/llm/llm_eval_scores.json,key=blind.notes.distinct_texts,1
+reports/4b_llm_eval.md,2,reports/llm/llm_eval_scores.json,key=unblinded.de_hieu_2_by_source.câu mẫu,1
+reports/4b_llm_eval.md,3,reports/llm/llm_eval_scores.json,key=blind.by_class.isolation.n,1
+reports/4b_llm_eval.md,6,reports/llm/llm_eval_scores.json,key=integrity.sheets.A.complete_explanations,1
+reports/4b_llm_eval.md,8,reports/llm/llm_eval_scores.json,key=blind.notes.n,1
+reports/4b_llm_eval.md,11,reports/llm/llm_eval_scores.json,key=blind.hau_ve.facts_with_term,1
+reports/4b_llm_eval.md,24,reports/llm/llm_eval_scores.json,key=integrity.sheets.A.truncated.explanation,1
+reports/4b_llm_eval.md,100%,reports/llm/llm_eval_scores.json,key=blind.criteria.dung_facts.pct_3,1
+reports/4b_llm_eval.md,5,reports/llm/llm_eval_scores.json,key=blind.by_class.ambiguous.de_hieu.dist.2,1
