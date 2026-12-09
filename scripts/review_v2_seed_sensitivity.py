@@ -104,6 +104,9 @@ def run(out: Path) -> int:
 
 
 def main(argv=None) -> int:
+    import sys
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")   # Windows console: Vietnamese flag line
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     return run(Path(ap.parse_args(argv).out))

@@ -81,6 +81,10 @@ docs:
     sources: [reports/review_v2/summary.json, reports/review_v2/transitions.csv, reports/review_v2/notes_groups.csv,
               reports/review_v2/metrics/summary.csv, reports/review_v2/metrics/paired.csv,
               reports/review_v2/metrics/info.json, reports/3.5b/metrics/summary.csv, reports/3.5b/metrics/paired.csv]
+  reports/review_v2_bootstrap_seed_sensitivity.md:
+    scope: strict
+    sources: [reports/review_v2_seed_sensitivity/summary.json, reports/review_v2_seed_sensitivity/seeds.csv,
+              reports/review_v2/metrics/paired.csv, configs/eval_manual_35b.yaml]
   reports/shap_report.md:
     scope: strict
     sources: [reports/shap/summary.json, reports/shap/3a_global.csv, reports/shap/3a_spearman.csv,
