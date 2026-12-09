@@ -63,7 +63,7 @@ if b is not None:
         top = pc[pc["rank"] <= 5]
         st.dataframe(pd.DataFrame({
             "lớp": top["class"].map(CLASS_VI), "hạng": top["rank"].astype(str),
-            "đặc trưng": top["feature"].map(lambda f: b.features[f]["vi_name"]),
+            "đặc trưng": top["feature"].map(lambda f: text.feature_name(f, b.features[f]["vi_name"])),
             "nhóm": top["feature"].map(lambda f: b.features[f]["group"]),
             "trung bình |SHAP|": [fmt(v, 3) for v in top["mean_abs_shap"]], "chiều": top["direction"],
         }), hide_index=True, width="stretch")

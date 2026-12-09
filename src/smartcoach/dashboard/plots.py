@@ -118,7 +118,8 @@ def court_animation(traj: np.ndarray, holder: np.ndarray, title: str = "") -> go
 
 def shap_waterfall(wf: dict, rest_label: str, title: str) -> go.Figure:
     """Horizontal waterfall: base value, top features, then the rest summed (log-odds of one class)."""
-    labels = [it["vi_name"] for it in wf["items"]] + [rest_label]
+    from smartcoach.dashboard.text import feature_name   # D54: display name, facts keep vi_name
+    labels = [feature_name(it["feature"], it["vi_name"]) for it in wf["items"]] + [rest_label]
     deltas = [it["shap"] for it in wf["items"]] + [wf["rest"]]
     fig = go.Figure(go.Waterfall(
         orientation="h", y=labels[::-1], x=deltas[::-1], base=wf["expected_value"],

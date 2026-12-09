@@ -149,9 +149,10 @@ def _plain(s: str) -> str:
 
 def overview_facts(b: Bundle) -> OverviewFacts:
     g = b.get_number
-    messages = [_plain(f"{t}: {text.fill(body, g)}") for t, body in text.HOME_MESSAGES]
+    # D54: frozen wording (text.*_FACTS_V1), not the page strings, so the overview cache key does not change
+    messages = [_plain(f"{t}: {text.fill(body, g)}") for t, body in text.HOME_MESSAGES_FACTS_V1]
     metrics = []
-    for title, body in (text.CARD_R3, text.CARD_R4, text.CARD_R5, text.CARD_R6):
+    for title, body in text.CARDS_FACTS_V1:
         for key in _KEY.findall(body):
             metrics.append(Metric(name=f"{title}: {b.numbers[key]['label']}", value=g(key), registry_key=key))
     return OverviewFacts(messages=messages, metrics=metrics,

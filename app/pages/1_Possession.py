@@ -81,7 +81,7 @@ if b is not None:
                         width="stretch", key="shap")
         st.caption(text.SHAP_NOTE)
         st.dataframe(pd.DataFrame({
-            "đặc trưng": [it["vi_name"] for it in wf["items"]],
+            "đặc trưng": [text.feature_name(it["feature"], it["vi_name"]) for it in wf["items"]],
             "giá trị": [f"{fmt(it['value'], it['decimals'])} {it['unit']}" for it in wf["items"]],
             text.LEVEL_COLUMN: [it["level"] for it in wf["items"]],
             "SHAP": [fmt(it["shap"], 2, sign=True) for it in wf["items"]],

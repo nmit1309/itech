@@ -158,6 +158,29 @@ def model_page_file(b: Bundle, rel: str) -> Path:
     return p
 
 
+RANK_FILE = "reports/3.5c/run1/1c_points.csv"
+
+
+def vi_list(xs) -> str:
+    """[3, 4, 6] -> "3, 4 và 6"."""
+    xs = [str(int(x)) for x in xs]
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " và " + xs[-1]
+
+
+def lstm_rank_example(b: Bundle) -> str:
+    """D54: the Home example of the weak-vs-human rank mismatch. The three M6 (LSTM) runs of 1c_points.csv (21 model x
+    seed runs; the exploratory X_lstm_raw runs are not M6), ordered by rank on test weak. Empty if the file changed."""
+    from smartcoach.dashboard import text
+    try:
+        pts = pd.read_csv(model_page_file(b, RANK_FILE))
+    except BundleError:
+        return ""
+    m6 = pts[pts["model"].str.startswith("M6_")].sort_values(["rank_weak", "rank_emain"])
+    if m6.empty:
+        return ""
+    return text.HOME_RANK_EXAMPLE.format(weak=vi_list(m6["rank_weak"]), human=vi_list(m6["rank_emain"]), n=len(pts))
+
+
 # ---------------------------------------------------------------- possession
 def prediction(row: pd.Series) -> Dict:
     """Prediction shown for a possession: M4 B0 when it has SHAP, else OOF; always with its source."""

@@ -22,6 +22,7 @@ from smartcoach import numbers as nb
 from smartcoach.dashboard import bundle as bd
 from smartcoach.dashboard import context as ctx
 from smartcoach.dashboard import text
+from smartcoach.dashboard import view
 from smartcoach.dashboard.ui.components import visible_text
 from smartcoach.dashboard.view import fmt
 
@@ -146,7 +147,12 @@ def test_home(bundle_dir, monkeypatch):
     for key in ("r3_m4_macro_f1", "r3_m4_minus_m3", "r4_m3_ambiguous_n", "r5_gap_human", "r6_spearman_all",
                 "c1_isolation_diff_pp", "c1_motion_diff_pp"):
         assert nums[key]["printed"] in shown, key
-    assert _unexplained(shown, _registry(bundle_dir)) == []
+    # D54: the LSTM example reads the M6 rank cells and the row count of 1c_points.csv (sha256 in the manifest)
+    pts = pd.read_csv(ROOT / view.RANK_FILE)
+    m6 = pts[pts["model"].str.startswith("M6_")]
+    ranks = {str(int(v)) for v in list(m6["rank_weak"]) + list(m6["rank_emain"])} | {str(len(pts))}
+    assert view.lstm_rank_example(view._load(str(bundle_dir))) in " ".join(shown.split())
+    assert _unexplained(shown, _registry(bundle_dir) | ranks) == []
     assert all(x in shown for x in text.LIMITATIONS + text.LIMITATIONS_HOME_ONLY)   # D51
     assert not forbidden_hits(shown)
 

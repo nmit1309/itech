@@ -19,11 +19,14 @@ STALE_RUNTIME = ("**File đã đổi sau khi dựng bundle:** {files}. Nội dun
 STALE_SECTION = "Phần này không hiển thị vì file nguồn đã đổi sau khi dựng bundle (xem dải cảnh báo ở đầu trang)."
 
 
-def fill(template: str, get_number) -> str:
-    """Replace every {key} by the printed registry number (KeyError for an unknown key)."""
+def fill(template: str, get_number, extra=None) -> str:
+    """Replace every {key} by the printed registry number (KeyError for an unknown key). `extra`: values that are not
+    registry numbers but come from an artifact by code (D54: the LSTM rank example), used only by the page."""
     import string
+    extra = extra or {}
     keys = [f for _, f, _, _ in string.Formatter().parse(template) if f]
-    return template.format(**{k: get_number(k) for k in keys})
+    out = template.format(**{k: extra[k] if k in extra else get_number(k) for k in keys})
+    return " ".join(out.split()) if extra else out   # an empty extra value leaves no double space
 
 
 def banner(get_number) -> str:
@@ -32,13 +35,15 @@ def banner(get_number) -> str:
 
 
 # ---------------------------------------------------------------- Home (Tổng quan)
+# D54: câu chữ hiển thị đã sửa (bỏ "nhờ", đổi "xếp hạng model sai"). Facts tổng quan gửi AI đọc bản đóng băng
+# HOME_MESSAGES_FACTS_V1 / CARDS_FACTS_V1 bên dưới, không đọc các chuỗi này, để khóa cache của ô tổng quan không đổi.
 HOME_MESSAGES = [
-    ("Model hơn luật weak trên nhãn người, nhờ các pha luật bỏ trống",
+    ("Model hơn luật weak trên nhãn người, chủ yếu ở các pha luật bỏ trống",
      "Trên nhãn người, M4 hơn luật weak {r3_m4_minus_m3} macro-F1. Trên các pha luật có quyết định, hai bên ngang "
      "nhau ({r4_m4_minus_m3_decided}); lợi thế nằm ở các pha luật bỏ trống."),
-    ("Test trên nhãn weak xếp hạng model sai",
+    ("Thứ hạng trên nhãn weak không khớp với nhãn người",
      "Thứ hạng trên test weak và trên nhãn người chỉ tương quan Spearman {r6_spearman_all}; bỏ M1 còn "
-     "{r6_spearman_without_m1}. Vì vậy phải đánh giá trên nhãn người."),
+     "{r6_spearman_without_m1}. {lstm_rank_example} Vì vậy phải đánh giá trên nhãn người."),
     ("Circularity đo được hai lần, nhỏ đi nhưng vẫn còn",
      "Khoảng cách all21 − noncircular7 là {r5_gap_weak_test} trên test weak và {r5_gap_human} trên nhãn người."),
 ]
@@ -53,7 +58,7 @@ CARD_R5 = ("Circularity",
            "all21 − noncircular7: **{r5_gap_weak_test}** trên test weak, **{r5_gap_human}** [{r5_gap_human_ci_lo}; "
            "{r5_gap_human_ci_hi}] trên nhãn người. Nhóm circular14 mang **{r5_shap_circular14_share}** |SHAP| "
            "(chia đều: {r5_shap_equal_split_share}).")
-CARD_R6 = ("Test weak xếp hạng model sai",
+CARD_R6 = ("Thứ hạng trên nhãn weak không khớp với nhãn người",
            "Spearman giữa hạng trên test weak và hạng trên nhãn người: **{r6_spearman_all}**; bỏ M1: "
            "**{r6_spearman_without_m1}** [{r6_spearman_without_m1_ci_lo}; {r6_spearman_without_m1_ci_hi}].")
 CARD_CONTEXT = ("Bối cảnh thời gian (3d-2, mô tả)",
@@ -78,6 +83,54 @@ LIMITATIONS_HOME_ONLY = [
     "bộ kiểm tra nhưng sai nghĩa; các câu đó đã được thay bằng câu mẫu, và độ đúng nghĩa được đánh giá riêng bằng "
     "người chấm.",
 ]
+
+# D54: ví dụ LSTM của thông điệp thứ hai trên Home. Hạng lấy bằng code từ bảng hạng của 3.5c (view.RANK_FILE, file có
+# sha256 trong manifest, đọc qua view.model_page_file), không gõ tay; không có trong numbers.json nên không qua fill.
+HOME_RANK_EXAMPLE = ("Ba lượt chạy LSTM (M6) xếp hạng {weak} trên test weak, nhưng {human} trên nhãn người "
+                     "(trong {n} lượt model × seed).")
+
+# D54: BẢN ĐÓNG BĂNG của câu chữ tổng quan đã gửi cho AI khi sinh cache. llm/facts.py chỉ đọc hai hằng này.
+# KHÔNG sửa: sửa một ký tự là đổi facts và khóa cache của ô tổng quan (Home sẽ hiện câu mẫu thay câu AI).
+HOME_MESSAGES_FACTS_V1 = (
+    ("Model hơn luật weak trên nhãn người, nhờ các pha luật bỏ trống",
+     "Trên nhãn người, M4 hơn luật weak {r3_m4_minus_m3} macro-F1. Trên các pha luật có quyết định, hai bên ngang "
+     "nhau ({r4_m4_minus_m3_decided}); lợi thế nằm ở các pha luật bỏ trống."),
+    ("Test trên nhãn weak xếp hạng model sai",
+     "Thứ hạng trên test weak và trên nhãn người chỉ tương quan Spearman {r6_spearman_all}; bỏ M1 còn "
+     "{r6_spearman_without_m1}. Vì vậy phải đánh giá trên nhãn người."),
+    ("Circularity đo được hai lần, nhỏ đi nhưng vẫn còn",
+     "Khoảng cách all21 − noncircular7 là {r5_gap_weak_test} trên test weak và {r5_gap_human} trên nhãn người."),
+)
+CARDS_FACTS_V1 = (
+    ("Kết quả chính trên nhãn người",
+     "macro-F1 của M4 trên E-main: **{r3_m4_macro_f1} ± {r3_m4_macro_f1_sd}** (trung bình ± độ lệch chuẩn qua "
+     "ba seed). M4 − M3 (luật weak): **{r3_m4_minus_m3}** [{r3_m4_minus_m3_ci_lo}; {r3_m4_minus_m3_ci_hi}]."),
+    ("Lợi thế nằm ở đâu (khám phá)",
+     "Luật weak (M3) trả ambiguous ở **{r4_m3_ambiguous_n}/{r4_emain_n}** pha. Trên các pha luật có quyết định: "
+     "M4 − M3 = **{r4_m4_minus_m3_decided}** [{r4_m4_minus_m3_decided_ci_lo}; {r4_m4_minus_m3_decided_ci_hi}]. "
+     "Ép M4 chọn một trong bốn lớp: macro-F1 **{r4_m4_forced4_macro_f1}**."),
+    ("Circularity",
+     "all21 − noncircular7: **{r5_gap_weak_test}** trên test weak, **{r5_gap_human}** [{r5_gap_human_ci_lo}; "
+     "{r5_gap_human_ci_hi}] trên nhãn người. Nhóm circular14 mang **{r5_shap_circular14_share}** |SHAP| "
+     "(chia đều: {r5_shap_equal_split_share})."),
+    ("Test weak xếp hạng model sai",
+     "Spearman giữa hạng trên test weak và hạng trên nhãn người: **{r6_spearman_all}**; bỏ M1: "
+     "**{r6_spearman_without_m1}** [{r6_spearman_without_m1_ci_lo}; {r6_spearman_without_m1_ci_hi}]."),
+)
+
+# D54: tên hiển thị của đặc trưng (chỉ lớp hiển thị: nhãn SHAP, bảng đặc trưng). configs/feature_dictionary_vi.yaml
+# giữ "hậu vệ": vi_name ở đó vào facts gửi AI và khóa cache (sửa yaml đổi khóa 15/43 mục pha bóng và sha256 runtime
+# của bundle). Câu AI và câu mẫu đã lưu giữ nguyên chữ cũ; ô AI có ghi chú.
+FEATURE_DISPLAY_NAME = {
+    "nearest_defender_distance_mean": "Khoảng cách tới người phòng thủ gần nhất (trung bình)",
+    "nearest_defender_distance_min": "Khoảng cách tới người phòng thủ gần nhất (nhỏ nhất)",
+    "nearest_defender_distance_std": "Độ dao động khoảng cách tới người phòng thủ",
+}
+
+
+def feature_name(feature: str, vi_name: str) -> str:
+    """Tên hiển thị của một đặc trưng: tên đã sửa nếu có, nếu không là vi_name của từ điển."""
+    return FEATURE_DISPLAY_NAME.get(feature, vi_name)
 
 # ---------------------------------------------------------------- Possession
 POSS_TITLE = "Xem possession"
@@ -128,6 +181,12 @@ LLM_FALLBACK_NOTE = "Câu mẫu tự động: AI không trả lời được ho�
 LLM_BUTTON = "Sinh"
 LLM_AI_NOTE = "Văn bản do AI viết từ số liệu ở trên, đã kiểm tra tự động"
 LLM_FACTS_EXPANDER = "Xem dữ liệu đưa cho AI"
+# D54: ghi chú cho chữ cũ còn trong facts và câu đã đóng băng
+DEFENDER_TERM_OLD = "hậu vệ"
+LLM_DEFENDER_NOTE_AI = "Trong câu AI, 'hậu vệ' nghĩa là người phòng thủ"
+LLM_DEFENDER_NOTE = "Trong câu trên, 'hậu vệ' nghĩa là người phòng thủ"
+OVERVIEW_FACTS_NOTE = ("Đây là dữ liệu đã gửi cho AI khi sinh cache. Câu chữ trên trang đã được sửa sau đó (D54), "
+                       "nên có thể khác.")
 LLM_STALE_CACHE = ("Cache giải thích có {n} mục viết với prompt hoặc model khác cấu hình hiện tại; các mục đó "
                    "không được dùng (hiện câu mẫu).")
 LLM_COMPOSED_NOTE = ("Câu đầu (lớp, xác suất, luật gán nhãn) và câu cuối (Lưu ý) do hệ thống tạo từ số liệu; "

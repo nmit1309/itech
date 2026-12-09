@@ -215,6 +215,10 @@ def llm_box(b: Bundle, kind: str, key: str) -> None:
             st.caption(c)
         if kind == "possession":                     # D46: (a) and (c) are written by code, not by the AI
             st.caption(text.LLM_COMPOSED_NOTE)
+        if kind == "possession" and text.DEFENDER_TERM_OLD in out["text"].lower():   # D54: old term kept in frozen text
+            st.caption(text.LLM_DEFENDER_NOTE_AI if out["source"] == llm_client.SOURCE_LLM else text.LLM_DEFENDER_NOTE)
     if not out.get("fixed_template"):                # nothing is sent to the AI for a template-only box (D48)
         with st.expander(text.LLM_FACTS_EXPANDER):
+            if kind == "overview":                   # D54: the page wording changed after the cache was made
+                st.caption(text.OVERVIEW_FACTS_NOTE)
             st.code(payload_json(f), language="json")    # exactly what was sent to the LLM
