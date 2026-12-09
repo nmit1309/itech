@@ -1776,6 +1776,20 @@ dashboard_numbers-1730,configs/dashboard_numbers.yaml,"0,383",0.383,,1.0,3,repor
 4b_llm_auto_metrics-1758,reports/4b_llm_auto_metrics.md,6,6.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.nhắc quá 3 đặc trưng,9439ff1,scripts/llm_auto_metrics.py,manual
 4b_llm_auto_metrics-1759,reports/4b_llm_auto_metrics.md,2,2.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.nhắc hạng 4–5 mà bỏ hạng 3,9439ff1,scripts/llm_auto_metrics.py,manual
 4b_llm_auto_metrics-1760,reports/4b_llm_auto_metrics.md,1,1.0,,1.0,0,reports/llm/auto_metrics.json,key=failure_reasons.thiếu đặc trưng có |SHAP| lớn nhất,9439ff1,scripts/llm_auto_metrics.py,manual
+paper_table3_sources-1877,docs/paper_table3_sources.md,"0,168",0.168,,1.0,3,reports/3.5b/metrics/summary.csv,row=9;col=f1_pick_and_roll_mean,0386a20,scripts/evaluate_stage2_single.py score,manual
+paper_table3_sources-1878,docs/paper_table3_sources.md,"0,606",0.606,,1.0,3,reports/3.5b/metrics/summary.csv,row=9;col=f1_motion_offense_mean,0386a20,scripts/evaluate_stage2_single.py score,manual
+paper_table3_sources-1879,docs/paper_table3_sources.md,"0,472",0.472,,1.0,3,reports/3.5b/metrics/summary.csv,row=21;col=f1_pick_and_roll_mean,0386a20,scripts/evaluate_stage2_single.py score,manual
+paper_table3_sources-1880,docs/paper_table3_sources.md,"0,583",0.583,,1.0,3,reports/3.5b/metrics/summary.csv,row=21;col=f1_fast_break_mean,0386a20,scripts/evaluate_stage2_single.py score,manual
+paper_table3_sources-1881,docs/paper_table3_sources.md,"0,303",0.303,,1.0,3,reports/paper_table3/weak_test_summary.json,key=models.M5_xgboost_noncircular7.weak_test_macro_f1_mean,e5400e8,scripts/paper_table3_sources.py,manual
+paper_table3_sources-1882,docs/paper_table3_sources.md,"0,545",0.545,,1.0,3,reports/3.5b/metrics/summary.csv,row=33;col=f1_motion_offense_mean,0386a20,scripts/evaluate_stage2_single.py score,manual
+paper_table3_sources-1883,docs/paper_table3_sources.md,"0,311",0.311,,1.0,3,reports/3.5b/metrics/summary.csv,row=39;col=f1_isolation_mean,0386a20,scripts/evaluate_stage2_single.py score,manual
+paper_table3_sources-1884,docs/paper_table3_sources.md,"0,618",0.618,,1.0,3,reports/3.5b/metrics/summary.csv,row=39;col=f1_motion_offense_mean,0386a20,scripts/evaluate_stage2_single.py score,manual
+paper_table3_sources-1885,docs/paper_table3_sources.md,"0,559",0.559,,1.0,3,reports/paper_table3/weak_test_summary.json,key=models.X_lstm_raw_h64_e40.weak_test_macro_f1_mean,e5400e8,scripts/paper_table3_sources.py,manual
+paper_table3_sources-1886,docs/paper_table3_sources.md,"0,016",0.016,,1.0,3,reports/paper_table3/weak_test_summary.json,key=models.X_lstm_raw_h64_e40.weak_test_macro_f1_sd,e5400e8,scripts/paper_table3_sources.py,manual
+paper_table3_sources-1887,docs/paper_table3_sources.md,"0,325",0.325,,1.0,3,reports/3.5b/metrics/summary.csv,row=45;col=f1_isolation_mean,0386a20,scripts/evaluate_stage2_single.py score,manual
+paper_table3_sources-1888,docs/paper_table3_sources.md,"0,565",0.565,,1.0,3,reports/3.5b/metrics/summary.csv,row=45;col=f1_motion_offense_mean,0386a20,scripts/evaluate_stage2_single.py score,manual
+paper_table3_sources-1889,docs/paper_table3_sources.md,"0,012",0.012,,1.0,3,reports/paper_table3/weak_test_summary.json,key=models.M4_xgboost_all21.weak_test_macro_f1_sd,e5400e8,scripts/paper_table3_sources.py,manual
+paper_table3_sources-1890,docs/paper_table3_sources.md,"0,344",0.344,,1.0,3,reports/3.5b/metrics/summary.csv,row=45;col=f1_fast_break_mean,0386a20,scripts/evaluate_stage2_single.py score,manual
 4b_llm_eval-1853,reports/4b_llm_eval.md,30,30.0,,1.0,0,reports/llm/llm_eval_scores.json,key=blind.n,8448b3d,,manual
 4b_llm_eval-1854,reports/4b_llm_eval.md,1,1.0,,1.0,0,reports/llm/llm_eval_scores.json,key=blind.notes.distinct_texts,8448b3d,,manual
 4b_llm_eval-1855,reports/4b_llm_eval.md,3,3.0,,1.0,0,reports/llm/llm_eval_scores.json,key=blind.by_class.isolation.n,8448b3d,,manual

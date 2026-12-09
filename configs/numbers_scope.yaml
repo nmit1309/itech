@@ -101,6 +101,11 @@ docs:
   reports/4b_llm_auto_metrics.md:
     scope: strict
     sources: [reports/llm/auto_metrics.json]
+  # Nguồn của 12 số Bảng 3 bản thảo chưa có trong sổ (bản thảo chỉ local; HR-FIX bước 5); weak test tính lại một lần
+  # từ 1c_points.csv (scripts/paper_table3_sources.py), không lấy số 4 chữ số đã làm tròn
+  docs/paper_table3_sources.md:
+    scope: strict
+    sources: [reports/3.5b/metrics/summary.csv, reports/paper_table3/weak_test_summary.json]
   # Giai đoạn 4B, lớp LLM: chấm câu giải thích bởi người (prereg configs/llm_eval_prereg.yaml, mục human_rating; D56)
   reports/4b_llm_eval.md:
     scope: strict
@@ -167,6 +172,8 @@ scripts:
   reports/derived_numbers.json: scripts/derive_numbers.py
   reports/llm/auto_metrics.json: scripts/llm_auto_metrics.py
   reports/llm/d48_semantic_errors.json: scripts/d48_semantic_errors.py
+  reports/llm/llm_eval_scores.json: "scripts/llm_eval_score.py blind, unblind"
+  reports/paper_table3: scripts/paper_table3_sources.py
   scripts/check_numbers.py: scripts/check_numbers.py
   configs: "(config, đặt tay)"
   data/real/events_v1: scripts/build_real_possessions.py

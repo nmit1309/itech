@@ -274,3 +274,17 @@ reports/4b_llm_eval.md,11,reports/llm/llm_eval_scores.json,key=blind.hau_ve.fact
 reports/4b_llm_eval.md,24,reports/llm/llm_eval_scores.json,key=integrity.sheets.A.truncated.explanation,1
 reports/4b_llm_eval.md,100%,reports/llm/llm_eval_scores.json,key=blind.criteria.dung_facts.pct_3,1
 reports/4b_llm_eval.md,5,reports/llm/llm_eval_scores.json,key=blind.by_class.ambiguous.de_hieu.dist.2,1
+docs/paper_table3_sources.md,"0,168",reports/3.5b/metrics/summary.csv,row=9;col=f1_pick_and_roll_mean,1
+docs/paper_table3_sources.md,"0,606",reports/3.5b/metrics/summary.csv,row=9;col=f1_motion_offense_mean,1
+docs/paper_table3_sources.md,"0,472",reports/3.5b/metrics/summary.csv,row=21;col=f1_pick_and_roll_mean,1
+docs/paper_table3_sources.md,"0,583",reports/3.5b/metrics/summary.csv,row=21;col=f1_fast_break_mean,1
+docs/paper_table3_sources.md,"0,303",reports/paper_table3/weak_test_summary.json,key=models.M5_xgboost_noncircular7.weak_test_macro_f1_mean,1
+docs/paper_table3_sources.md,"0,545",reports/3.5b/metrics/summary.csv,row=33;col=f1_motion_offense_mean,1
+docs/paper_table3_sources.md,"0,311",reports/3.5b/metrics/summary.csv,row=39;col=f1_isolation_mean,1
+docs/paper_table3_sources.md,"0,618",reports/3.5b/metrics/summary.csv,row=39;col=f1_motion_offense_mean,1
+docs/paper_table3_sources.md,"0,559",reports/paper_table3/weak_test_summary.json,key=models.X_lstm_raw_h64_e40.weak_test_macro_f1_mean,1
+docs/paper_table3_sources.md,"0,016",reports/paper_table3/weak_test_summary.json,key=models.X_lstm_raw_h64_e40.weak_test_macro_f1_sd,1
+docs/paper_table3_sources.md,"0,325",reports/3.5b/metrics/summary.csv,row=45;col=f1_isolation_mean,1
+docs/paper_table3_sources.md,"0,565",reports/3.5b/metrics/summary.csv,row=45;col=f1_motion_offense_mean,1
+docs/paper_table3_sources.md,"0,012",reports/paper_table3/weak_test_summary.json,key=models.M4_xgboost_all21.weak_test_macro_f1_sd,1
+docs/paper_table3_sources.md,"0,344",reports/3.5b/metrics/summary.csv,row=45;col=f1_fast_break_mean,1
