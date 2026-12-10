@@ -2,6 +2,11 @@
 # pip install torch --index-url https://download.pytorch.org/whl/cpu)
 # For CUDA version, use: pip install torch --index-url https://download.pytorch.org/whl/cu121
 
+# Cài chính gói smartcoach (src/) ở chế độ editable: Streamlit Community Cloud chỉ cài file này, không chạy
+# `pip install -e .`, nên thiếu dòng này thì app/ báo ModuleNotFoundError: smartcoach. Phải là editable (-e):
+# mã dùng Path(__file__).parents[3] để tìm configs/ và outputs/ trong repo.
+-e .
+
 scikit-learn>=1.4.0
 scipy>=1.11.0
 xgboost>=2.0.0
