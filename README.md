@@ -228,6 +228,13 @@ python scripts/llm_eval_score.py unblind   # sau bước blind và sau khi đủ
 ```
 Phát `rating_A.csv` cho A, `rating_B.csv` cho B, kèm `docs/llm_eval_rubric.md`. **Không phát `key.csv`.** Gói đã có thì script từ chối ghi đè (`--overwrite` chỉ dùng khi chưa phát).
 
+### Triển khai lên Streamlit Community Cloud
+
+- `requirements.txt` có dòng `-e .`, nên Cloud cài luôn gói `smartcoach`. Main file path: `app/Home.py`.
+- Bundle có nhãn người nên không nằm trong git. Đóng gói bằng `python scripts/pack_cloud_bundle.py` (ghi `outputs/cloud_bundle.zip`, gitignore, in sha256), rồi để file zip ở chỗ lưu trữ riêng tư (ví dụ release asset của một repo GitHub riêng tư).
+- Khi khởi động, app đọc `SMARTCOACH_BUNDLE_URL`, `SMARTCOACH_BUNDLE_TOKEN`, `SMARTCOACH_BUNDLE_SHA256` từ App settings → Secrets, tải zip, kiểm sha256 rồi giải nén (`src/smartcoach/dashboard/remote.py`). Trên máy đã có bundle thì bước này bỏ qua.
+- Dựng lại bundle thì phải đóng gói lại, tải file mới lên và cập nhật sha256 trong Secrets.
+
 ## Huấn luyện (Phase 3.2)
 Chạy trong thư mục `smartcoach-model`, đã activate venv. Hiện chỉ có model `dummy` để kiểm thử framework; mọi kết quả trên synthetic đều là "SYNTHETIC - không dùng cho báo cáo".
 

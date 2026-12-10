@@ -87,3 +87,6 @@ docs/paper_local/
 docs/local_review/
 # D53: chế độ AI trực tiếp (SMARTCOACH_LLM_LIVE=1): câu sinh lúc trình diễn và sổ gọi riêng, không dùng trong đánh giá
 outputs/llm_live/
+
+# hướng B (Streamlit Cloud): zip bundle chứa nhãn người, chỉ để ở chỗ lưu trữ riêng tư
+outputs/cloud_bundle*.zip

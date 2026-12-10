@@ -40,8 +40,9 @@ def page(title: str) -> Optional[Bundle]:
     inject_theme()
     brand()
     try:
+        _ensure_remote_bundle()
         b = load_bundle()
-    except (BundleError, FileNotFoundError, KeyError) as e:
+    except (BundleError, FileNotFoundError, KeyError, RuntimeError) as e:
         st.error(f"Không nạp được bundle dashboard: {e}")
         return None
     st.warning(text.banner(b.get_number))
@@ -49,6 +50,14 @@ def page(title: str) -> Optional[Bundle]:
     st.title(title)
     local_status_sidebar()
     return b
+
+
+@st.cache_resource(show_spinner="Đang tải bundle dashboard…")
+def _ensure_remote_bundle() -> bool:
+    """Streamlit Cloud: tải bundle riêng tư một lần mỗi tiến trình (dashboard/remote.py). Trên máy: không làm gì.
+    Lỗi không được cache, nên lần tải lại trang sau sẽ thử lại."""
+    from smartcoach.dashboard import remote
+    return remote.ensure_bundle()
 
 
 def runtime_strip(b: Bundle) -> None:
