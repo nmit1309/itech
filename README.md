@@ -1,6 +1,6 @@
 # iTECH: SmartCoach AI
 
-Đề tài nhận diện chiến thuật tấn công bóng rổ (pick-and-roll, isolation, motion offense, fast break) từ dữ liệu tracking cầu thủ NBA mùa 2015–16 (SportVU). Sản phẩm là một dashboard **chỉ mô tả**: dashboard nhận diện chiến thuật và tra cứu bối cảnh, **không đưa ra đề xuất chiến thuật** (sai lệch D41).
+Đề tài nhận diện chiến thuật tấn công bóng rổ (pick-and-roll, isolation, motion offense, fast break) từ dữ liệu tracking cầu thủ NBA mùa 2015–16 (SportVU). Sản phẩm là một dashboard **chỉ mô tả**: dashboard nhận diện chiến thuật và tra cứu bối cảnh, **không đưa ra đề xuất chiến thuật**.
 
 Repo này là private. Nhánh `main` là **mục lục và hồ sơ đề tài**: các notebook giai đoạn đầu của nhóm và hình minh họa. Mã nguồn mô hình, báo cáo và dashboard nằm ở các nhánh khác **của chính repo này**. Nhánh `main` không có lịch sử chung với các nhánh đó.
 
