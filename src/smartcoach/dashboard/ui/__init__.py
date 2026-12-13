@@ -91,7 +91,10 @@ def local_status_sidebar() -> None:
     if cfg.provider != "ollama":
         return
     s = local.status(cfg)
-    st.sidebar.caption(text.LOCAL_READY.format(model=s.model) if s.ready else text.LOCAL_DOWN)
+    if s.ready:
+        st.sidebar.caption(text.LOCAL_READY.format(model=s.model))
+    else:
+        st.sidebar.caption(text.LOCAL_CACHE_ONLY if cfg.cache_only else text.LOCAL_DOWN)
 
 
 def _limit() -> str:

@@ -202,6 +202,8 @@ LEVEL_HELP = "Mức so với các pha trong tập test weak: thấp, trung bình
 # AI chạy trên máy (Ollama, D45)
 LOCAL_READY = "AI trên máy: sẵn sàng ({model})"
 LOCAL_DOWN = "AI trên máy: không chạy"
+# cache_only: true và không có Ollama (Streamlit Cloud, máy demo): câu giải thích vẫn đọc từ cache
+LOCAL_CACHE_ONLY = "Câu giải thích AI: đã sinh sẵn (không gọi AI trực tiếp)"
 # Chế độ AI trực tiếp (D53; bật bằng SMARTCOACH_LLM_LIVE=1, chỉ để trình diễn)
 LLM_LIVE_BUTTON = "Sinh lại bằng AI"
 LLM_LIVE_HELP = "chạy trên máy, tối đa {limit} giây"

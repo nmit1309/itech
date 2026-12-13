@@ -330,7 +330,8 @@ def test_generate_button_only_without_cache_only(tmp_path, monkeypatch, provider
     assert len(at.button) == buttons
     if provider == "ollama":
         side = [str(c.value) for c in at.sidebar.caption]
-        assert side == ["AI trên máy: sẵn sàng (m:7b)" if running else "AI trên máy: không chạy"]
+        down = "Câu giải thích AI: đã sinh sẵn (không gọi AI trực tiếp)" if cache_only else "AI trên máy: không chạy"
+        assert side == ["AI trên máy: sẵn sàng (m:7b)" if running else down]
     assert any("Nguồn: mẫu" in str(c.value) for c in at.caption)
     # the facts given to the AI are shown under the box, without the human label
     shown = [e for e in at.expander if e.label == "Xem dữ liệu đưa cho AI"]

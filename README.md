@@ -210,7 +210,7 @@ python -c "import sys, yaml, pandas, pyarrow, streamlit, plotly; print(sys.execu
 python scripts/unpack_demo.py <đường dẫn>/demo_pack_<commit>.zip
 ```
 `unpack_demo.py` và `check_demo.py` kiểm môi trường khi khởi động: ngoài venv thì in cảnh báo; thiếu gói thì in tên gói và lệnh cài (không in traceback).
-Bản clone phải checkout LF (`.gitattributes`: `* text=auto eol=lf`); bundle kiểm sha256 của file text như `configs/feature_dictionary_vi.yaml`. `unpack_demo.py` kiểm sha256 từng file, và kiểm `prompt_sha256`, model, digest của gói khớp `configs/llm.yaml` của bản clone; lệch thì dừng, không ghi gì. Sau đó `streamlit run app/Home.py`: không cần mạng, không cần Ollama (`cache_only: true`), thanh bên báo "AI trên máy: không chạy".
+Bản clone phải checkout LF (`.gitattributes`: `* text=auto eol=lf`); bundle kiểm sha256 của file text như `configs/feature_dictionary_vi.yaml`. `unpack_demo.py` kiểm sha256 từng file, và kiểm `prompt_sha256`, model, digest của gói khớp `configs/llm.yaml` của bản clone; lệch thì dừng, không ghi gì. Sau đó `streamlit run app/Home.py`: không cần mạng, không cần Ollama (`cache_only: true`), thanh bên báo "Câu giải thích AI: đã sinh sẵn (không gọi AI trực tiếp)".
 
 Kiểm demo tự động (4 trang, 40 pha demo, Streamlit AppTest; Ollama tắt): `python scripts/check_demo.py [--json <file>]`. Kịch bản trình bày: `docs/demo_script.md`.
 

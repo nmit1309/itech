@@ -3,7 +3,7 @@
 
 Kiểm:
 - không trang nào có exception hay st.error (lỗi đỏ);
-- thanh bên: "AI trên máy: không chạy" (hoặc "sẵn sàng" nếu Ollama đang chạy: báo ra), không có cảnh báo cache lệch;
+- thanh bên: "Câu giải thích AI: đã sinh sẵn (không gọi AI trực tiếp)" (hoặc "sẵn sàng" nếu Ollama đang chạy: báo ra), không có cảnh báo cache lệch;
 - mỗi pha demo: ô LLM hiện đúng câu của cache; nguồn đúng (AI: ghi chú AI; câu mẫu sau khi AI trượt: "Câu mẫu tự
   động"); có ghi chú câu đầu/câu cuối do hệ thống tạo; ô "Xem dữ liệu đưa cho AI" đúng payload;
 - Home: ô tổng quan; Bối cảnh: ô C1/C2 là câu mẫu tất định có ghi chú (D48); Mô hình: không có ô LLM.
@@ -57,8 +57,8 @@ def _common(at, where, errs, notes):
     if at.error:
         errs.append(f"{where}: lỗi đỏ {[str(e.value)[:200] for e in at.error]}")
     side = [str(c.value) for c in at.sidebar.caption]
-    if t.LOCAL_DOWN not in side:
-        notes.append(f"{where}: thanh bên không báo '{t.LOCAL_DOWN}': {side}")
+    if t.LOCAL_CACHE_ONLY not in side:
+        notes.append(f"{where}: thanh bên không báo '{t.LOCAL_CACHE_ONLY}': {side}")
     warns = [str(w.value) for w in at.sidebar.warning]
     if warns:
         errs.append(f"{where}: cảnh báo ở thanh bên {warns}")
